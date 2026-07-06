@@ -248,6 +248,8 @@ export async function POST(request: Request) {
       notifyDiscord({ event: 'soundcloud_queued', title: url, url, id, type }).catch(() => {});
     } else if (lUrl.includes('facebook.com') || lUrl.includes('fb.watch')) {
       notifyDiscord({ event: 'facebook_queued', title: url, url, id, type }).catch(() => {});
+    } else if (lUrl.includes('tubitv.com')) {
+      notifyDiscord({ event: 'tubitv_queued', title: url, url, id, type }).catch(() => {});
     } else if (url.match(/\.(jpg|jpeg|png|webp|gif|avif)(\?.*)?$/i)) {
       notifyDiscord({ event: 'direct_image_queued', title: url, url, id, type }).catch(() => {});
     }
@@ -344,11 +346,14 @@ async function startDownload(id: string, url: string, type: string, quality: str
 
   const isInstagram = url.includes('instagram.com');
   const isYouTube = url.includes('youtube.com') || url.includes('youtu.be');
+  const isTubiTV = url.includes('tubitv.com');
   // Instagram no longer supports --username/--password; use a cookies.txt file instead
   const igCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
   const hasCookies = require('fs').existsSync(igCookiesPath);
   const ytCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'youtube_cookies.txt');
   const hasYtCookies = require('fs').existsSync(ytCookiesPath);
+  const tubiCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'tubitv_cookies.txt');
+  const hasTubiCookies = require('fs').existsSync(tubiCookiesPath);
 
   // --- Instagram image post special handling ---
   if (isInstagram && !isAudio) {
@@ -465,7 +470,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
       }
 
       if (isYouTube && (!info.formats || info.formats.length === 0) && !metaOptions.cookies && hasYtCookies) {
-        metaOptions.cookies = ytCookiesPathRel;
+        metaOptions.cookies = ytCookiesOpt;
         info = await youtubedl(url, metaOptions) as any;
       }
 
@@ -669,6 +674,11 @@ async function startDownload(id: string, url: string, type: string, quality: str
   } else if (isYouTube && hasYtCookies) {
     // If we have YouTube cookies, we pass them during download to ensure it succeeds for 18+ videos
     args.push('--cookies', ytCookiesOpt);
+  } else if (isTubiTV && hasTubiCookies) {
+    // Pass TubiTV cookies for authenticated content
+    let tubiCookiesOpt = join(process.cwd(), 'data', 'tubitv_cookies.txt');
+    if (process.platform === 'win32' && tubiCookiesOpt.includes(' ')) tubiCookiesOpt = `"${tubiCookiesOpt}"`;
+    args.push('--cookies', tubiCookiesOpt);
   } else if (browserAuth && browserAuth !== 'none') {
     args.push('--cookies-from-browser', browserAuth);
   }

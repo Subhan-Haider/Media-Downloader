@@ -24,6 +24,7 @@ const NOTIFICATION_GROUPS = [
       { event: 'reddit_queued',       label: 'Reddit',       desc: 'Reddit URL queued' },
       { event: 'soundcloud_queued',   label: 'SoundCloud',   desc: 'SoundCloud URL queued' },
       { event: 'facebook_queued',     label: 'Facebook',     desc: 'Facebook URL queued' },
+      { event: 'tubitv_queued',       label: 'Tubi TV',      desc: 'Tubi TV URL queued' },
       { event: 'direct_image_queued', label: 'Direct Image', desc: 'Direct image URL queued' },
     ]
   },
@@ -85,6 +86,10 @@ export default function SettingsPage() {
   const [savingIgCookies, setSavingIgCookies] = useState(false);
   const [igCookiesSaved, setIgCookiesSaved] = useState(false);
 
+  const [tubiCookies, setTubiCookies] = useState('');
+  const [savingTubiCookies, setSavingTubiCookies] = useState(false);
+  const [tubiCookiesSaved, setTubiCookiesSaved] = useState(false);
+
   const [systemSettings, setSystemSettings] = useState<{ enableWatermark: boolean }>({ enableWatermark: true });
   const [savingWatermark, setSavingWatermark] = useState(false);
 
@@ -135,28 +140,29 @@ export default function SettingsPage() {
 
   const enabledCount = ALL_EVENTS.filter(e => isEnabled(e)).length;
 
-  const saveCookies = async (type: 'youtube' | 'instagram') => {
+  const saveCookies = async (type: 'youtube' | 'instagram' | 'tubitv') => {
     const isYt = type === 'youtube';
-    const cookieStr = isYt ? ytCookies : igCookies;
-    const setSaving = isYt ? setSavingCookies : setSavingIgCookies;
-    const setSaved = isYt ? setCookiesSaved : setIgCookiesSaved;
-    const clearCookies = isYt ? setYtCookies : setIgCookies;
+    const isIg = type === 'instagram';
+    const cookieStr = isYt ? ytCookies : isIg ? igCookies : tubiCookies;
+    const setSavingFn = isYt ? setSavingCookies : isIg ? setSavingIgCookies : setSavingTubiCookies;
+    const setSavedFn = isYt ? setCookiesSaved : isIg ? setIgCookiesSaved : setTubiCookiesSaved;
+    const clearCookiesFn = isYt ? setYtCookies : isIg ? setIgCookies : setTubiCookies;
 
-    setSaving(true);
+    setSavingFn(true);
     try {
       await fetch('/api/cookies', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ cookies: cookieStr, type }),
       });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-      clearCookies('');
+      setSavedFn(true);
+      setTimeout(() => setSavedFn(false), 2000);
+      clearCookiesFn('');
     } catch (e) {
       console.error(e);
       alert(`Failed to save ${type} cookies`);
     } finally {
-      setSaving(false);
+      setSavingFn(false);
     }
   };
 
@@ -372,6 +378,48 @@ export default function SettingsPage() {
                 {savingIgCookies ? 'Saving...' : 'Save Instagram Cookies'}
               </button>
               <div className={`save-badge ${igCookiesSaved ? 'show' : ''}`} style={{ display: 'flex' }}>
+                <Check size={14} /> Saved successfully!
+              </div>
+            </div>
+          </div>
+
+          <div className="notif-card" style={{ padding: '1.25rem', marginTop: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              <span style={{ fontSize: '1.1rem' }}>📺</span>
+              <div style={{ fontWeight: 600 }}>Tubi TV Cookies</div>
+            </div>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem 0' }}>
+              Paste your exported Tubi TV cookies here (Netscape format) to download content that requires a logged-in session.
+              Note: DRM-protected titles cannot be downloaded regardless of cookies.
+            </p>
+            <textarea
+              value={tubiCookies}
+              onChange={e => setTubiCookies(e.target.value)}
+              placeholder="# Netscape HTTP Cookie File&#10;..."
+              style={{
+                width: '100%',
+                height: '100px',
+                padding: '1rem',
+                borderRadius: '10px',
+                border: '1px solid var(--border)',
+                background: 'rgba(0,0,0,0.02)',
+                color: 'var(--foreground)',
+                fontFamily: 'monospace',
+                fontSize: '0.85rem',
+                resize: 'vertical',
+                marginBottom: '1rem'
+              }}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <button 
+                className="bulk-btn success" 
+                onClick={() => saveCookies('tubitv')}
+                disabled={savingTubiCookies || !tubiCookies.trim()}
+                style={{ opacity: (savingTubiCookies || !tubiCookies.trim()) ? 0.5 : 1 }}
+              >
+                {savingTubiCookies ? 'Saving...' : 'Save Tubi TV Cookies'}
+              </button>
+              <div className={`save-badge ${tubiCookiesSaved ? 'show' : ''}`} style={{ display: 'flex' }}>
                 <Check size={14} /> Saved successfully!
               </div>
             </div>

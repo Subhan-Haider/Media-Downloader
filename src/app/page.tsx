@@ -437,7 +437,7 @@ export default function Home() {
             <Globe size={28} />
           </div>
           <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', fontWeight: 800 }}>1000+ Sites</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>Supports YouTube, TikTok, Twitter, Instagram, Reddit, and hundreds more.</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>Supports YouTube, TikTok, Twitter, Instagram, Reddit, Tubi TV, and hundreds more.</p>
         </div>
 
         <div className="glass-panel" style={{ padding: '3rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-8px)'} onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
@@ -492,7 +492,7 @@ export default function Home() {
             <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: 700, flexShrink: 0 }}>1</div>
             <div>
               <h3 style={{ fontSize: '1.4rem', marginBottom: '0.5rem' }}>Copy the URL</h3>
-              <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>Find any public video on YouTube, TikTok, Twitter/X, SoundCloud, Vimeo, Twitch, or Streamable and copy the link from your address bar or the Share button.</p>
+              <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>Find any public video on YouTube, TikTok, Twitter/X, SoundCloud, Vimeo, Twitch, Streamable, Tubi TV, or Dailymotion and copy the link from your address bar or the Share button.</p>
             </div>
           </div>
           

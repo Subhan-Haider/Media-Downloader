@@ -25,6 +25,8 @@ export async function POST(request: Request) {
 
     const isInstagram = url.includes('instagram.com');
 
+    const isTubiTV = url.includes('tubitv.com');
+
     if (browserAuth && browserAuth !== 'none') {
       options.cookiesFromBrowser = browserAuth;
     }
@@ -32,16 +34,21 @@ export async function POST(request: Request) {
     // Check for explicit cookies files using absolute paths for fs.existsSync
     const ytCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'youtube_cookies.txt');
     const igCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
+    const tubiCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'tubitv_cookies.txt');
     
     let ytCookiesOpt = ytCookiesPathAbs;
     let igCookiesOpt = igCookiesPathAbs;
+    let tubiCookiesOpt = tubiCookiesPathAbs;
     if (process.platform === 'win32') {
       if (ytCookiesOpt.includes(' ')) ytCookiesOpt = `"${ytCookiesOpt}"`;
       if (igCookiesOpt.includes(' ')) igCookiesOpt = `"${igCookiesOpt}"`;
+      if (tubiCookiesOpt.includes(' ')) tubiCookiesOpt = `"${tubiCookiesOpt}"`;
     }
 
     if (isInstagram && fs.existsSync(igCookiesPathAbs)) {
       options.cookies = igCookiesOpt;
+    } else if (isTubiTV && fs.existsSync(tubiCookiesPathAbs)) {
+      options.cookies = tubiCookiesOpt;
     }
 
     let info: any;
@@ -58,7 +65,7 @@ export async function POST(request: Request) {
 
     // Also retry if it didn't throw but returned 0 formats
     if (isYouTube && (!info.formats || info.formats.length === 0) && !options.cookies && fs.existsSync(ytCookiesPathAbs)) {
-      options.cookies = ytCookiesPathRel;
+      options.cookies = ytCookiesOpt;
       info = await youtubedl(url, options) as any;
     }
 
