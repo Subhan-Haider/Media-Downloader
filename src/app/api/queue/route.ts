@@ -501,7 +501,6 @@ async function startDownload(id: string, url: string, type: string, quality: str
         jsRuntimes: `node:"${process.execPath}"`
       };
       let ytCookiesOpt = join(process.cwd(), 'data', 'youtube_cookies.txt');
-      if (process.platform === 'win32' && ytCookiesOpt.includes(' ')) ytCookiesOpt = `"${ytCookiesOpt}"`;
 
       if (browserAuth && browserAuth !== 'none') {
         metaOptions.cookiesFromBrowser = browserAuth;
@@ -716,10 +715,6 @@ async function startDownload(id: string, url: string, type: string, quality: str
   // but during actual download we might need them if the video is age restricted.
   let ytCookiesOpt = join(process.cwd(), 'data', 'youtube_cookies.txt');
   let igCookiesOpt = join(process.cwd(), 'data', 'instagram_cookies.txt');
-  if (process.platform === 'win32') {
-    if (ytCookiesOpt.includes(' ')) ytCookiesOpt = `"${ytCookiesOpt}"`;
-    if (igCookiesOpt.includes(' ')) igCookiesOpt = `"${igCookiesOpt}"`;
-  }
 
   if (isInstagram && hasCookies) {
     args.push('--cookies', igCookiesOpt);
@@ -729,7 +724,6 @@ async function startDownload(id: string, url: string, type: string, quality: str
   } else if (isTubiTV && hasTubiCookies) {
     // Pass TubiTV cookies for authenticated content
     let tubiCookiesOpt = join(process.cwd(), 'data', 'tubitv_cookies.txt');
-    if (process.platform === 'win32' && tubiCookiesOpt.includes(' ')) tubiCookiesOpt = `"${tubiCookiesOpt}"`;
     args.push('--cookies', tubiCookiesOpt);
   } else if (browserAuth && browserAuth !== 'none') {
     args.push('--cookies-from-browser', browserAuth);
