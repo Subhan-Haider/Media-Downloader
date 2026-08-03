@@ -295,6 +295,7 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
     
     const arrayBuffer = await response.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
     fs.writeFileSync(finalPath, buffer);
     
     await applyWatermarkPromise(finalPath, id);
@@ -672,6 +673,9 @@ async function startDownload(id: string, url: string, type: string, quality: str
     options.writeAutoSubs = true;
     options.embedSubs = true;
   }
+
+  // Ensure output directory exists before writing
+  fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
 
   updateQueueItem(id, { progress: 'Starting download...' });
 
