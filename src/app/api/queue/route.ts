@@ -646,9 +646,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
     ? 'bestaudio/best'
     : isImage
       ? null  // No format selector for images — yt-dlp handles them natively
-      : quality === 'best' 
-        ? 'bestvideo+bestaudio/best'
-        : `bestvideo[height<=${quality}]+bestaudio/best[height<=${quality}]/best`;
+      : 'bestvideo+bestaudio/best';
 
   const options: any = {
     o: outputPath,
@@ -701,10 +699,14 @@ async function startDownload(id: string, url: string, type: string, quality: str
     args.splice(1, 0, '-f', formatString);
   }
 
+  if (quality !== 'best' && !isAudio && !isImage) {
+    args.push('-S', `res:${quality},ext:mp4:m4a`);
+  } else if (!isAudio && !isImage) {
+    args.push('-S', 'ext:mp4:m4a');
+  }
+
   if (isAudio) {
     args.push('--extract-audio', '--audio-format', 'mp3');
-  } else if (!isImage) {
-    args.push('--merge-output-format', containerExt);
   }
 
   if (embedSubs) {
