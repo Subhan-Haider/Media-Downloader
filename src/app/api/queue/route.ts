@@ -391,35 +391,53 @@ async function startDownload(id: string, url: string, type: string, quality: str
     }
 
     if (fallbackToImageScraper) {
-      updateQueueItem(id, { progress: 'Fetching Instagram image...' });
-      let imageUrl: string | null = null;
+      updateQueueItem(id, { progress: 'Fetching Instagram images...' });
+      let allImageUrls: string[] = [];
 
-      // 1. Try Instaloader first (handles private and carousels well if cookies are present)
+      // 1. Try Instaloader first — handles all carousel images + private posts with cookies
       try {
-        const { exec } = require('child_process');
         const { promisify } = require('util');
-        const execAsync = promisify(exec);
-        
+        const execAsync = promisify(require('child_process').exec);
         const urlObj = new URL(url);
         const pathParts = urlObj.pathname.split('/').filter(Boolean);
         const shortcodeIndex = pathParts.indexOf('p') > -1 ? pathParts.indexOf('p') + 1 : pathParts.indexOf('reel') > -1 ? pathParts.indexOf('reel') + 1 : 0;
         const shortcode = pathParts[shortcodeIndex];
-        
+
         if (shortcode) {
           const helperPath = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
           const cmd = hasCookies ? `python "${helperPath}" ${shortcode} "${igCookiesPath}"` : `python "${helperPath}" ${shortcode}`;
           const { stdout } = await execAsync(cmd);
           const result = JSON.parse(stdout);
           if (result.success && result.images && result.images.length > 0) {
-            imageUrl = result.images[0];
+            allImageUrls = result.images;
           }
         }
       } catch (e) {
         console.error("Instaloader helper failed:", e);
       }
 
-      // 2. Fallback to /embed/ endpoint if instaloader fails (e.g. no cookies and rate limited)
-      if (!imageUrl) {
+      // 2. yt-dlp thumbnail fallback (single image posts, uses bundled binary + cookies)
+      if (allImageUrls.length === 0) {
+        try {
+          const { promisify } = require('util');
+          const execAsync = promisify(require('child_process').exec);
+          const ytDlpBin = require('youtube-dl-exec/src/constants').YOUTUBE_DL_PATH;
+          let cmd = `"${ytDlpBin}" --print thumbnail --skip-download --no-warnings`;
+          if (hasCookies) cmd += ` --cookies "${igCookiesPath}"`;
+          else if (browserAuth && browserAuth !== 'none') cmd += ` --cookies-from-browser ${browserAuth}`;
+          cmd += ` "${url}"`;
+          const { stdout } = await execAsync(cmd);
+          if (stdout && stdout.trim()) {
+            const urls = stdout.trim().split('\n').map((l: string) => l.trim()).filter((l: string) => l.startsWith('http'));
+            if (urls.length > 0) allImageUrls = urls;
+          }
+        } catch (e) {
+          console.error("yt-dlp thumbnail fallback failed:", e);
+        }
+      }
+
+      // 3. Embed page fallback (single image, no auth required)
+      if (allImageUrls.length === 0) {
         try {
           const urlObj = new URL(url);
           const embedUrl = `https://www.instagram.com${urlObj.pathname.replace(/\/$/, '')}/embed/`;
@@ -429,17 +447,47 @@ async function startDownload(id: string, url: string, type: string, quality: str
           const pageHtml = await response.text();
           const imgMatch = pageHtml.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i) || pageHtml.match(/EmbeddedMediaImage[^>]+src="([^"]+)"/i);
           if (imgMatch) {
-            imageUrl = imgMatch[1].replace(/&amp;/g, '&');
+            allImageUrls = [imgMatch[1].replace(/&amp;/g, '&')];
           }
         } catch (e) {}
       }
 
-      if (imageUrl) {
-        await downloadImageUrl(id, imageUrl);
-      } else {
-        updateQueueItem(id, { status: 'error', error: 'Could not fetch Instagram image. The post might be completely private or require login.' });
+      if (allImageUrls.length === 0) {
+        updateQueueItem(id, { status: 'error', error: 'Could not fetch Instagram image. The post might be a private carousel or require login.' });
+        return;
       }
-      return; // Stop execution; we handled the image
+
+      // Download all images — first image uses the original queue ID, extras get new IDs
+      const postTitle = `Instagram Post`;
+      updateQueueItem(id, { title: allImageUrls.length > 1 ? `${postTitle} (1/${allImageUrls.length})` : postTitle });
+
+      for (let i = 0; i < allImageUrls.length; i++) {
+        const imgUrl = allImageUrls[i];
+        if (i === 0) {
+          // Reuse the original queue entry for the first image
+          await downloadImageUrl(id, imgUrl);
+        } else {
+          // Create a new queue entry for each additional image
+          const extraId = randomBytes(8).toString('hex');
+          const urlObj2 = new URL(imgUrl);
+          const extMatch = urlObj2.pathname.match(/\.([^.]+)$/);
+          const ext = extMatch ? extMatch[1] : 'jpg';
+          addToQueue({
+            id: extraId,
+            url,
+            title: `${postTitle} (${i + 1}/${allImageUrls.length})`,
+            filename: `${extraId}.${ext}`,
+            status: 'downloading',
+            addedAt: Date.now(),
+            isPrivate: !!isPrivate,
+            ownerKey: matchedKey,
+            progress: `Downloading image ${i + 1}/${allImageUrls.length}...`,
+          });
+          await downloadImageUrl(extraId, imgUrl);
+        }
+      }
+
+      return; // Stop execution; all images handled
     }
   } else {
     // Non-Instagram: regular metadata fetch
