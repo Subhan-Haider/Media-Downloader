@@ -192,8 +192,8 @@ export default function SettingsPage() {
         .notif-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
         .notif-header-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
         .bulk-btn {
-          display: flex; align-items: center; gap: 0.5rem;
-          padding: 0.6rem 1.1rem; border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+          display: flex; align-items: center; gap: 0.5rem; justify-content: center;
+          padding: 0.7rem 1.2rem; border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
           border: 1px solid var(--border); background: var(--card-bg); color: var(--foreground); transition: all 0.2s;
         }
         .bulk-btn:hover { background: var(--hover); }
@@ -250,9 +250,17 @@ export default function SettingsPage() {
           display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
         }
         .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
+        
+        /* Mobile fixes */
+        @media (max-width: 600px) {
+          .notif-header-actions { flex-direction: column; width: 100%; gap: 0.5rem; }
+          .bulk-btn { width: 100%; }
+          .status-bar { padding: 1rem; }
+        }
         @media (max-width: 480px) {
-          .notif-row { padding: 0.85rem 1rem; }
-          .notif-desc { display: none; }
+          .notif-row { padding: 0.85rem 1rem; flex-wrap: wrap; }
+          .notif-desc { font-size: 0.75rem; margin-top: 0.25rem; }
+          .cookie-btn-row { flex-direction: column; width: 100%; align-items: stretch !important; gap: 0.5rem !important; }
         }
       `}</style>
 
@@ -330,7 +338,7 @@ export default function SettingsPage() {
                 marginBottom: '1rem'
               }}
             />
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <div className="cookie-btn-row" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
               <button 
                 className="bulk-btn success" 
                 onClick={() => saveCookies('youtube')}
@@ -368,7 +376,7 @@ export default function SettingsPage() {
                 marginBottom: '1rem'
               }}
             />
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <div className="cookie-btn-row" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
               <button 
                 className="bulk-btn success" 
                 onClick={() => saveCookies('instagram')}
@@ -410,7 +418,7 @@ export default function SettingsPage() {
                 marginBottom: '1rem'
               }}
             />
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <div className="cookie-btn-row" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
               <button 
                 className="bulk-btn success" 
                 onClick={() => saveCookies('tubitv')}
