@@ -46,14 +46,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'File does not exist on disk' }, { status: 404 });
     }
 
-    const apiKey = process.env.LOOTOPS_API_KEY || 'sh202620252009sh';
+    const apiKey = process.env.LOOTOPS_API_KEY || 'admin2009';
     const folder = process.env.LOOTOPS_UPLOAD_FOLDER || 'api_uploads';
 
     // Use curl.exe (built into Windows 10+) — most reliable multipart upload method
     // Matches the cURL example from the API docs exactly
     const { stdout, stderr } = await execFileAsync('curl', [
       '-X', 'POST',
-      'https://server.lootops.me/upload',
+      'https://storage.lootops.me/upload',
       '-H', `x-api-key: ${apiKey}`,
       '-F', `file=@${filePath}`,
       '-F', `folder=${folder}`,
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Server error: ${JSON.stringify(resData)}` }, { status: 500 });
     }
 
-    const fileUrl = resData.url ? `https://server.lootops.me${resData.url}` : null;
+    const fileUrl = resData.url ? `https://storage.lootops.me${resData.url}` : null;
 
     notifyDiscord({
       event: 'external_upload_success',
