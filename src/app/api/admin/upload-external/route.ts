@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Forbidden: Super Admin only' }, { status: 403 });
     }
 
-    const { id } = await request.json();
+    const { id, isPrivate: uploadPrivate = false } = await request.json();
     if (!id) {
       return NextResponse.json({ error: 'Media ID is required' }, { status: 400 });
     }
@@ -57,6 +57,7 @@ export async function POST(request: Request) {
       '-H', `x-api-key: ${apiKey}`,
       '-F', `file=@${filePath}`,
       '-F', `folder=${folder}`,
+      '-F', `public=${uploadPrivate ? 'false' : 'true'}`,  // private toggle
       '-s',          // silent (no progress bar)
       '--max-time', '120' // 2 min timeout for large files
     ]);

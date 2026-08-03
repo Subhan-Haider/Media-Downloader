@@ -84,20 +84,20 @@ export default function LibraryPage() {
     }
   };
 
-  const uploadToExternal = async (id: string) => {
+  const uploadToExternal = async (id: string, isPrivate: boolean = false) => {
     try {
       setUploadingExternalId(id);
       const res = await fetch('/api/admin/upload-external', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id })
+        body: JSON.stringify({ id, isPrivate })
       });
       const data = await res.json();
       if (data.error) {
         alert('Upload failed: ' + data.error);
       } else {
         const msg = data.fileUrl 
-          ? `✅ Upload successful!\n\nPublic URL:\n${data.fileUrl}`
+          ? `✅ Upload successful!\n\n${isPrivate ? '🔒 Private' : '🌐 Public'} URL:\n${data.fileUrl}`
           : '✅ Successfully uploaded to storage server!';
         alert(msg);
       }
@@ -407,8 +407,8 @@ export default function LibraryPage() {
 
             {isSuperAdmin && (
               <button
-                title="Upload to Cloud"
-                onClick={async () => { uploadToExternal(playingId!); }}
+                title={`Upload to Cloud (${library.find(i => i.id === playingId)?.isPrivate ? 'Private 🔒' : 'Public 🌐'})`}
+                onClick={async () => { uploadToExternal(playingId!, library.find(i => i.id === playingId)?.isPrivate ?? false); }}
                 disabled={uploadingExternalId === playingId}
                 style={{
                   width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(16, 185, 129, 0.3)',
@@ -578,7 +578,7 @@ export default function LibraryPage() {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        uploadToExternal(item.id);
+                        uploadToExternal(item.id, item.isPrivate ?? false);
                       }}
                       title="Upload to Cloud"
                       disabled={uploadingExternalId === item.id}
