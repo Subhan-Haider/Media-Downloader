@@ -1,0 +1,99 @@
+import { NextResponse } from 'next/server';
+import { join } from 'path';
+import fs from 'fs';
+import { cookies } from 'next/headers';
+
+const DATA_DIR = join(process.cwd(), 'data');
+
+const ALLOWED_COOKIE_FILES: Record<string, string> = {
+  instagram: 'instagram_cookies.txt',
+  youtube: 'youtube_cookies.txt',
+  tubitv: 'tubitv_cookies.txt',
+};
+
+async function isAuthorized() {
+  const cookieStore = await cookies();
+  return !!cookieStore.get('session')?.value;
+}
+
+// GET: returns status of each cookie file (exists / size)
+export async function GET() {
+  if (!(await isAuthorized())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const status: Record<string, { exists: boolean; size: number; modified?: string }> = {};
+
+  for (const [key, filename] of Object.entries(ALLOWED_COOKIE_FILES)) {
+    const filePath = join(DATA_DIR, filename);
+    if (fs.existsSync(filePath)) {
+      const stat = fs.statSync(filePath);
+      status[key] = { exists: true, size: stat.size, modified: stat.mtime.toISOString() };
+    } else {
+      status[key] = { exists: false, size: 0 };
+    }
+  }
+
+  return NextResponse.json({ status });
+}
+
+// POST: upload a cookie file content
+export async function POST(request: Request) {
+  if (!(await isAuthorized())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const { platform, content } = await request.json();
+
+    if (!platform || !ALLOWED_COOKIE_FILES[platform]) {
+      return NextResponse.json({ error: 'Invalid platform. Must be: instagram, youtube, or tubitv' }, { status: 400 });
+    }
+
+    if (!content || typeof content !== 'string') {
+      return NextResponse.json({ error: 'Cookie content is required' }, { status: 400 });
+    }
+
+    // Basic validation: Netscape cookie file format
+    const trimmed = content.trim();
+    if (!trimmed.includes('\t')) {
+      return NextResponse.json({ error: 'Invalid cookie format. Must be Netscape HTTP Cookie File format (tab-separated).' }, { status: 400 });
+    }
+
+    // Ensure data directory exists
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+
+    const filePath = join(DATA_DIR, ALLOWED_COOKIE_FILES[platform]);
+    fs.writeFileSync(filePath, trimmed, 'utf-8');
+
+    return NextResponse.json({ success: true, message: `${platform} cookies saved successfully.` });
+  } catch (e: any) {
+    return NextResponse.json({ error: e.message || 'Failed to save cookie file' }, { status: 500 });
+  }
+}
+
+// DELETE: remove a cookie file
+export async function DELETE(request: Request) {
+  if (!(await isAuthorized())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const { platform } = await request.json();
+
+    if (!platform || !ALLOWED_COOKIE_FILES[platform]) {
+      return NextResponse.json({ error: 'Invalid platform' }, { status: 400 });
+    }
+
+    const filePath = join(DATA_DIR, ALLOWED_COOKIE_FILES[platform]);
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+
+    return NextResponse.json({ success: true, message: `${platform} cookies deleted.` });
+  } catch (e: any) {
+    return NextResponse.json({ error: e.message || 'Failed to delete cookie file' }, { status: 500 });
+  }
+}

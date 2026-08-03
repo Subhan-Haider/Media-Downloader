@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ShieldAlert, Server, HardDrive, Cpu, Activity, Settings, RefreshCw, Terminal, Trash2, X, Users, UserPlus, UserMinus, Palette, Edit2, Check, Pause, Play, Unlock } from 'lucide-react';
+import { ShieldAlert, Server, HardDrive, Cpu, Activity, Settings, RefreshCw, Terminal, Trash2, X, Users, UserPlus, UserMinus, Palette, Edit2, Check, Pause, Play, Unlock, Cookie, Upload, CheckCircle2, XCircle } from 'lucide-react';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<any>(null);
@@ -38,6 +38,13 @@ export default function AdminDashboard() {
   const [announcementText, setAnnouncementText] = useState('');
   const [savingBrand, setSavingBrand] = useState(false);
 
+  // Cookie Manager
+  const [cookieStatus, setCookieStatus] = useState<Record<string, { exists: boolean; size: number; modified?: string }>>({});
+  const [cookiePlatform, setCookiePlatform] = useState<'instagram' | 'youtube' | 'tubitv'>('instagram');
+  const [cookieContent, setCookieContent] = useState('');
+  const [cookieSaving, setCookieSaving] = useState(false);
+  const [cookieMsg, setCookieMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
   useEffect(() => {
     fetchStats();
     fetchAdmins();
@@ -45,6 +52,7 @@ export default function AdminDashboard() {
     fetchSettings();
     fetchKeys();
     fetchUsers();
+    fetchCookieStatus();
     // Poll every 5 seconds
     const interval = setInterval(fetchStats, 5000);
     return () => clearInterval(interval);
@@ -155,6 +163,47 @@ export default function AdminDashboard() {
         if (data.settings.announcementText !== undefined) setAnnouncementText(data.settings.announcementText);
       }
     } catch (e) {}
+  };
+
+  const fetchCookieStatus = async () => {
+    try {
+      const res = await fetch('/api/admin/cookies');
+      const data = await res.json();
+      if (data.status) setCookieStatus(data.status);
+    } catch (e) {}
+  };
+
+  const handleCookieUpload = async () => {
+    if (!cookieContent.trim()) { setCookieMsg({ type: 'error', text: 'Cookie content cannot be empty.' }); return; }
+    setCookieSaving(true);
+    setCookieMsg(null);
+    try {
+      const res = await fetch('/api/admin/cookies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: cookiePlatform, content: cookieContent })
+      });
+      const data = await res.json();
+      if (data.error) setCookieMsg({ type: 'error', text: data.error });
+      else { setCookieMsg({ type: 'success', text: data.message }); setCookieContent(''); fetchCookieStatus(); }
+    } catch (e: any) {
+      setCookieMsg({ type: 'error', text: e.message || 'Upload failed' });
+    }
+    setCookieSaving(false);
+  };
+
+  const handleCookieDelete = async (platform: string) => {
+    if (!confirm(`Delete ${platform} cookies from the server?`)) return;
+    try {
+      const res = await fetch('/api/admin/cookies', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform })
+      });
+      const data = await res.json();
+      if (data.error) alert(data.error);
+      else { fetchCookieStatus(); }
+    } catch (e) { alert('Failed to delete cookies'); }
   };
 
   const saveBranding = async () => {
@@ -419,6 +468,80 @@ export default function AdminDashboard() {
           >
             {savingBrand ? 'Saving...' : 'Save Settings'}
           </button>
+        </div>
+
+        {/* Cookie Manager */}
+        <div style={{ marginTop: '2rem' }}>
+          <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Cookie size={22} /> Cookie Manager
+          </h2>
+          <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem' }}>
+            <p style={{ margin: '0 0 1.5rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+              Upload Netscape-format cookie files (exported via browser extension like "Get cookies.txt") to enable authenticated downloading from Instagram, YouTube, and TubiTV on the server.
+            </p>
+
+            {/* Status Row */}
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
+              {(['instagram', 'youtube', 'tubitv'] as const).map(p => {
+                const s = cookieStatus[p];
+                return (
+                  <div key={p} style={{ flex: '1 1 180px', padding: '0.75rem 1rem', borderRadius: '8px', border: `1px solid ${s?.exists ? '#22c55e' : 'var(--border)'}`, background: s?.exists ? 'rgba(34,197,94,0.07)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      {s?.exists ? <CheckCircle2 size={16} color="#22c55e" /> : <XCircle size={16} color="var(--text-muted)" />}
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: '0.85rem', textTransform: 'capitalize' }}>{p}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                          {s?.exists ? `${(s.size / 1024).toFixed(1)} KB · ${new Date(s.modified!).toLocaleDateString()}` : 'Not uploaded'}
+                        </div>
+                      </div>
+                    </div>
+                    {s?.exists && (
+                      <button onClick={() => handleCookieDelete(p)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', padding: '4px' }} title="Delete">
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Upload Form */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                <label style={{ fontSize: '0.9rem', fontWeight: 500, whiteSpace: 'nowrap' }}>Platform:</label>
+                <select
+                  value={cookiePlatform}
+                  onChange={e => setCookiePlatform(e.target.value as any)}
+                  style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111', fontSize: '0.9rem' }}
+                >
+                  <option value="instagram">Instagram</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="tubitv">TubiTV</option>
+                </select>
+              </div>
+              <textarea
+                value={cookieContent}
+                onChange={e => setCookieContent(e.target.value)}
+                placeholder={`Paste your ${cookiePlatform} Netscape cookie file contents here...\n# Netscape HTTP Cookie File\n.instagram.com\tTRUE\t/\tTRUE\t...`}
+                rows={8}
+                style={{ padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111', fontFamily: 'monospace', fontSize: '0.8rem', resize: 'vertical' }}
+              />
+              {cookieMsg && (
+                <div style={{ padding: '0.6rem 1rem', borderRadius: '8px', background: cookieMsg.type === 'success' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: cookieMsg.type === 'success' ? '#16a34a' : '#dc2626', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  {cookieMsg.type === 'success' ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
+                  {cookieMsg.text}
+                </div>
+              )}
+              <button
+                onClick={handleCookieUpload}
+                disabled={cookieSaving || !cookieContent.trim()}
+                style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.7rem 1.5rem', borderRadius: '8px', border: 'none', background: 'var(--primary)', color: 'white', cursor: 'pointer', fontWeight: 500, opacity: cookieSaving ? 0.7 : 1 }}
+              >
+                <Upload size={16} />
+                {cookieSaving ? 'Uploading...' : `Upload ${cookiePlatform} Cookies`}
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Access Keys (Visible to all admins) */}
