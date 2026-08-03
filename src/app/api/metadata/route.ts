@@ -83,6 +83,10 @@ export async function POST(request: Request) {
 
     const qualities = Array.from(heights).sort((a, b) => b - a);
 
+    if (isYouTube && qualities.length === 0) {
+      throw new Error('Age-restricted video or blocked by YouTube. Please update your YouTube cookies in the Settings page. Current cookies might be expired.');
+    }
+
     const realTitle = info.title || info.description || info.fulltitle || 'Unknown Video';
     const realThumbnail = info.thumbnail || (info.thumbnails && info.thumbnails.length > 0 ? info.thumbnails[0].url : undefined);
 

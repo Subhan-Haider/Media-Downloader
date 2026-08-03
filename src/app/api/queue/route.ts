@@ -684,9 +684,8 @@ async function startDownload(id: string, url: string, type: string, quality: str
     '-o', outputPath,
     '--no-warnings',
     '--no-check-certificates',
-    '--rm-cache-dir',
     '--write-info-json',
-    '--concurrent-fragments', '5',
+    '--concurrent-fragments', '10',
     '--js-runtimes', `node:${process.execPath}`
   ];
 

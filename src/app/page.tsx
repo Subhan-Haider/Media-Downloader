@@ -91,7 +91,7 @@ export default function Home() {
 
           if (i === 0 && data.qualities && data.qualities.length > 0) {
             setAvailableQualities(data.qualities);
-            setQuality(String(data.qualities[0]));
+            setQuality('best');
           }
         } catch (e: any) {
           console.error("Metadata fetch error:", e);
