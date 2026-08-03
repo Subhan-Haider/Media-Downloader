@@ -9,6 +9,8 @@ const inter = Inter({ subsets: ["latin"] });
 
 import { readDB } from '@/lib/db';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata(): Promise<Metadata> {
   const db = readDB();
   return {
