@@ -3,16 +3,21 @@
 :root {
   --background: #ffffff;
   --foreground: #09090b;
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --secondary: #f4f4f5;
-  --accent: #ec4899;
-  --border: rgba(0, 0, 0, 0.06);
-  --card-bg: rgba(255, 255, 255, 0.85);
-  --card-bg-hover: rgba(255, 255, 255, 1);
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+  --secondary: #f8fafc;
+  --accent: #f43f5e;
+  --border: rgba(0, 0, 0, 0.08);
+  --card-bg: rgba(255, 255, 255, 0.65);
+  --card-bg-hover: rgba(255, 255, 255, 0.95);
   --success: #10b981;
-  --hover: rgba(0, 0, 0, 0.03);
-  --text-muted: #52525b;
+  --hover: rgba(0, 0, 0, 0.04);
+  --text-muted: #64748b;
+  
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-premium: 0 20px 40px -15px rgba(0,0,0,0.05), 0 0 40px rgba(99, 102, 241, 0.08);
 }
 
 * {
@@ -31,23 +36,22 @@ body {
   display: flex;
   flex-direction: column;
   background-image: 
-    radial-gradient(circle at 15% 50%, rgba(79, 70, 229, 0.08), transparent 40%),
-    radial-gradient(circle at 85% 30%, rgba(219, 39, 119, 0.08), transparent 40%),
-    radial-gradient(circle at 50% 80%, rgba(16, 185, 129, 0.05), transparent 50%),
-    linear-gradient(to right, rgba(0, 0, 0, 0.02) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+    radial-gradient(circle at 90% 15%, rgba(244, 63, 94, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 50% 60%, rgba(16, 185, 129, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.1) 0%, transparent 40%),
+    linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 60px 60px, 60px 60px;
   background-attachment: fixed;
-  animation: breathingBg 20s ease-in-out infinite alternate;
+  animation: floatBg 30s ease-in-out infinite alternate;
+  overflow-x: hidden;
 }
 
-@keyframes breathingBg {
-  0% {
-    background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
-  }
-  100% {
-    background-size: 110% 110%, 120% 100%, 100% 115%, 40px 40px, 40px 40px;
-  }
+@keyframes floatBg {
+  0% { background-position: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0 0, 0 0; }
+  50% { background-position: 15% 15%, -10% 20%, 5% -10%, -5% 5%, 0 0, 0 0; }
+  100% { background-position: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0 0, 0 0; }
 }
 
 .container {

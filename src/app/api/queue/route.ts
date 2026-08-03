@@ -45,7 +45,7 @@ function applyWatermarkPromise(filePath: string, id: string): Promise<void> {
     const watermarkArgs = [
       '-i', filePath,
       '-i', logoPath,
-      '-filter_complex', `[1:v][0:v]scale2ref=w='min(${size},main_w*0.2)':h='ow/a'[logo][main];[logo]format=rgba,colorchannelmixer=aa=${opacity}[logo_alpha];[main][logo_alpha]overlay=${overlayCoord}`,
+      '-filter_complex', `[1:v]scale=-1:${size},format=rgba,colorchannelmixer=aa=${opacity}[logo];[0:v][logo]overlay=${overlayCoord}`,
       ...(isVideo ? ['-c:a', 'copy', '-c:v', 'libx264', '-preset', 'fast'] : ['-frames:v', '1', '-update', '1']),
       '-y',
       watermarkTemp

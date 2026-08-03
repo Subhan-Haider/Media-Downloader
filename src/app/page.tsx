@@ -161,16 +161,19 @@ export default function Home() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '80vh', padding: '0 1rem' }}>
-      <div style={{ position: 'absolute', top: '10%', left: '50%', transform: 'translateX(-50%)', width: '600px', height: '400px', background: 'radial-gradient(circle, rgba(139,92,246,0.1) 0%, rgba(236,72,153,0) 70%)', filter: 'blur(60px)', zIndex: -1, pointerEvents: 'none' }} />
-      <div style={{ textAlign: 'center', marginBottom: '5rem', position: 'relative' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '80vh', padding: '0 1rem', position: 'relative' }}>
+      <div style={{ position: 'absolute', top: '5%', left: '50%', transform: 'translateX(-50%)', width: '800px', height: '500px', background: 'radial-gradient(ellipse, rgba(99, 102, 241, 0.15) 0%, rgba(244, 63, 94, 0.05) 50%, transparent 70%)', filter: 'blur(80px)', zIndex: -1, pointerEvents: 'none' }} />
+      <div style={{ textAlign: 'center', marginBottom: '4rem', position: 'relative', zIndex: 1 }}>
 
-        <div style={{ display: 'inline-block', padding: '0.4rem 1.2rem', borderRadius: '100px', background: 'rgba(79, 70, 229, 0.1)', color: 'var(--primary)', fontWeight: 700, fontSize: '0.9rem', marginBottom: '1.5rem', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Media Downloader</div>
-        <h1 className="hero-title" style={{ fontWeight: 800, margin: 0, letterSpacing: '-0.04em', lineHeight: 1.05, textShadow: '0 10px 40px rgba(0,0,0,0.02)' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1.25rem', borderRadius: '100px', background: 'rgba(255, 255, 255, 0.8)', border: '1px solid rgba(99, 102, 241, 0.2)', color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem', marginBottom: '2rem', boxShadow: 'var(--shadow-sm)', backdropFilter: 'blur(10px)' }}>
+          <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary)' }}></span>
+          Media Downloader 2.0
+        </div>
+        <h1 className="hero-title" style={{ fontWeight: 800, margin: 0, letterSpacing: '-0.04em', lineHeight: 1.1, color: 'var(--foreground)' }}>
           Download Media <br />
-          <span style={{ background: 'linear-gradient(135deg, var(--primary), var(--accent))', WebkitBackgroundClip: 'text', color: 'transparent', display: 'inline-block', filter: 'drop-shadow(0 10px 20px rgba(79, 70, 229, 0.15))' }}>In Seconds.</span>
+          <span style={{ background: 'linear-gradient(135deg, var(--primary), var(--accent))', WebkitBackgroundClip: 'text', color: 'transparent', display: 'inline-block' }}>In Seconds.</span>
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '1.3rem', marginTop: '1.5rem', opacity: 0.85, maxWidth: '650px', margin: '1.5rem auto 0 auto', lineHeight: 1.7, fontWeight: 400 }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '1.25rem', marginTop: '1.5rem', opacity: 0.9, maxWidth: '650px', margin: '1.5rem auto 0 auto', lineHeight: 1.6, fontWeight: 400 }}>
           The fastest, most secure way to save videos, audio, and images locally. No ads, no tracking, just pure speed.
         </p>
       </div>
@@ -206,7 +209,7 @@ export default function Home() {
           </div>
         </div>
       ) : (
-        <div className="glass-panel" style={{ width: '100%', maxWidth: '800px', padding: '3rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', position: 'relative' }}>
+        <div className="glass-panel" style={{ width: '100%', maxWidth: '800px', padding: '3rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', position: 'relative', boxShadow: 'var(--shadow-premium)' }}>
 
         
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -243,12 +246,12 @@ export default function Home() {
         <button 
           onClick={() => setUrls([...urls, ''])}
           style={{ 
-            background: 'rgba(0, 0, 0, 0.02)', border: '1px dashed rgba(0,0,0,0.15)', color: 'var(--text-muted)', cursor: 'pointer', 
+            background: 'rgba(255, 255, 255, 0.5)', border: '1.5px dashed rgba(99, 102, 241, 0.2)', color: 'var(--text-muted)', cursor: 'pointer', 
             fontSize: '1.05rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
             padding: '1.2rem', width: '100%', borderRadius: '20px', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
           }}
-          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)'; e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 10px 20px rgba(0,0,0,0.05)'; }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(0, 0, 0, 0.02)'; e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'rgba(0,0,0,0.15)'; e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.9)'; e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = 'var(--shadow-md)'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)'; e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'rgba(99, 102, 241, 0.2)'; e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
         >
           <span style={{ fontSize: '1.4rem', lineHeight: 1 }}>+</span> Add another URL
         </button>
@@ -257,9 +260,9 @@ export default function Home() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem' }}>
             {Object.entries(metadata).map(([idx, meta]) => (
               <div key={idx} style={{ 
-                display: 'flex', gap: '1.5rem', background: 'rgba(255, 255, 255, 0.5)', padding: '1.25rem', 
-                borderRadius: '20px', border: '1px solid rgba(0,0,0,0.05)', textAlign: 'left',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.05)', backdropFilter: 'blur(10px)'
+                display: 'flex', gap: '1.5rem', background: 'rgba(255, 255, 255, 0.8)', padding: '1.25rem', 
+                borderRadius: '20px', border: '1px solid rgba(0,0,0,0.04)', textAlign: 'left',
+                boxShadow: 'var(--shadow-sm)', backdropFilter: 'blur(10px)'
               }}>
                 {meta.error ? (
                   <div style={{ flex: 1, display: 'flex', alignItems: 'center', color: '#ef4444', gap: '1rem', minWidth: 0 }}>
@@ -374,20 +377,20 @@ export default function Home() {
       )}
 
       <div style={{ marginTop: '5rem', width: '100%', maxWidth: '1000px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem', padding: '0 1rem' }}>
-        <div className="glass-panel" style={{ padding: '3rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-8px)'} onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
-          <div style={{ width: '64px', height: '64px', borderRadius: '16px', background: 'rgba(79, 70, 229, 0.1)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem', boxShadow: 'inset 0 2px 10px rgba(79, 70, 229, 0.05)' }}>
-            <Globe size={28} />
+        <div className="glass-panel" style={{ padding: '2.5rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', boxShadow: 'var(--shadow-lg)' }} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-8px)'} onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
+          <div style={{ width: '56px', height: '56px', borderRadius: '16px', background: 'rgba(99, 102, 241, 0.1)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem' }}>
+            <Globe size={24} />
           </div>
-          <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', fontWeight: 800 }}>1000+ Sites</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>Supports YouTube, TikTok, Twitter, Instagram, Reddit, Tubi TV, and hundreds more.</p>
+          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.8rem', fontWeight: 700 }}>1000+ Sites</h3>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.6, margin: 0 }}>Supports YouTube, TikTok, Twitter, Instagram, Reddit, Tubi TV, and hundreds more.</p>
         </div>
 
-        <div className="glass-panel" style={{ padding: '3rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-8px)'} onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
-          <div style={{ width: '64px', height: '64px', borderRadius: '16px', background: 'rgba(219, 39, 119, 0.1)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem', boxShadow: 'inset 0 2px 10px rgba(219, 39, 119, 0.05)' }}>
-            <Zap size={28} />
+        <div className="glass-panel" style={{ padding: '2.5rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', boxShadow: 'var(--shadow-lg)' }} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-8px)'} onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
+          <div style={{ width: '56px', height: '56px', borderRadius: '16px', background: 'rgba(244, 63, 94, 0.1)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem' }}>
+            <Zap size={24} />
           </div>
-          <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', fontWeight: 800 }}>Blazing Fast</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>Utilizes maximum bandwidth to fetch raw media streams instantly.</p>
+          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.8rem', fontWeight: 700 }}>Blazing Fast</h3>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.6, margin: 0 }}>Utilizes maximum bandwidth to fetch raw media streams instantly.</p>
         </div>
 
         <div className="glass-panel" style={{ padding: '3rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-8px)'} onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
