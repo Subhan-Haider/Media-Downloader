@@ -164,15 +164,14 @@ export default function Home() {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '80vh', padding: '0 1rem' }}>
       <div style={{ position: 'absolute', top: '10%', left: '50%', transform: 'translateX(-50%)', width: '600px', height: '400px', background: 'radial-gradient(circle, rgba(139,92,246,0.1) 0%, rgba(236,72,153,0) 70%)', filter: 'blur(60px)', zIndex: -1, pointerEvents: 'none' }} />
       <div style={{ textAlign: 'center', marginBottom: '5rem', position: 'relative' }}>
-        <div style={{ display: 'inline-block', padding: '0.4rem 1.2rem', background: 'rgba(0,0,0,0.03)', border: '1px solid rgba(0,0,0,0.05)', borderRadius: '100px', color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 600, letterSpacing: '0.05em', marginBottom: '1.5rem', backdropFilter: 'blur(10px)' }}>
-          MEDIA SERVER 2.0 IS LIVE
-        </div>
-        <h1 className="hero-title" style={{ fontWeight: 800, margin: 0, letterSpacing: '-0.04em', lineHeight: 1.1, textShadow: '0 10px 30px rgba(0,0,0,0.05)' }}>
-          Download <br />
-          <span style={{ background: 'linear-gradient(135deg, var(--primary), var(--accent))', WebkitBackgroundClip: 'text', color: 'transparent', textShadow: '0 0 40px rgba(79, 70, 229, 0.2)' }}>Anything.</span>
+
+        <div style={{ display: 'inline-block', padding: '0.4rem 1.2rem', borderRadius: '100px', background: 'rgba(79, 70, 229, 0.1)', color: 'var(--primary)', fontWeight: 700, fontSize: '0.9rem', marginBottom: '1.5rem', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Media Downloader</div>
+        <h1 className="hero-title" style={{ fontWeight: 800, margin: 0, letterSpacing: '-0.04em', lineHeight: 1.05, textShadow: '0 10px 40px rgba(0,0,0,0.02)' }}>
+          Download Media <br />
+          <span style={{ background: 'linear-gradient(135deg, var(--primary), var(--accent))', WebkitBackgroundClip: 'text', color: 'transparent', display: 'inline-block', filter: 'drop-shadow(0 10px 20px rgba(79, 70, 229, 0.15))' }}>In Seconds.</span>
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '1.4rem', marginTop: '1.5rem', opacity: 0.9, maxWidth: '600px', margin: '1.5rem auto 0 auto', lineHeight: 1.6 }}>
-          The fastest, most secure way to save videos and audio locally. No ads, no tracking, pure speed.
+        <p style={{ color: 'var(--text-muted)', fontSize: '1.3rem', marginTop: '1.5rem', opacity: 0.85, maxWidth: '650px', margin: '1.5rem auto 0 auto', lineHeight: 1.7, fontWeight: 400 }}>
+          The fastest, most secure way to save videos, audio, and images locally. No ads, no tracking, just pure speed.
         </p>
       </div>
 
@@ -220,22 +219,7 @@ export default function Home() {
                 onChange={(e) => updateUrl(i, e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleDownload('video')}
                 autoFocus={i === urls.length - 1}
-                style={{ 
-                  width: '100%', padding: '1.4rem 1.8rem', fontSize: '1.2rem', borderRadius: '20px', 
-                  background: 'rgba(255, 255, 255, 0.8)', border: '1px solid rgba(0,0,0,0.1)', color: 'var(--foreground)',
-                  outline: 'none', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02), 0 4px 20px rgba(0,0,0,0.05)',
-                  backdropFilter: 'blur(10px)'
-                }}
-                onFocus={(e) => {
-                  e.target.style.borderColor = 'var(--primary)';
-                  e.target.style.boxShadow = 'inset 0 2px 4px rgba(0,0,0,0.2), 0 0 0 4px rgba(139, 92, 246, 0.2), 0 4px 30px rgba(139, 92, 246, 0.1)';
-                  e.target.style.transform = 'translateY(-2px)';
-                }}
-                onBlur={(e) => {
-                  e.target.style.borderColor = 'rgba(0,0,0,0.1)';
-                  e.target.style.boxShadow = 'inset 0 2px 4px rgba(0,0,0,0.02), 0 4px 20px rgba(0,0,0,0.05)';
-                  e.target.style.transform = 'translateY(0)';
-                }}
+                className="input-premium"
               />
               {urls.length > 1 && (
                 <button 
@@ -261,10 +245,10 @@ export default function Home() {
           style={{ 
             background: 'rgba(0, 0, 0, 0.02)', border: '1px dashed rgba(0,0,0,0.15)', color: 'var(--text-muted)', cursor: 'pointer', 
             fontSize: '1.05rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-            padding: '1.2rem', width: '100%', borderRadius: '20px', transition: 'all 0.2s'
+            padding: '1.2rem', width: '100%', borderRadius: '20px', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
           }}
-          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(0, 0, 0, 0.04)'; e.currentTarget.style.color = 'var(--foreground)'; e.currentTarget.style.borderColor = 'rgba(0,0,0,0.3)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(0, 0, 0, 0.02)'; e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'rgba(0,0,0,0.15)'; e.currentTarget.style.transform = 'translateY(0)'; }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)'; e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 10px 20px rgba(0,0,0,0.05)'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(0, 0, 0, 0.02)'; e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'rgba(0,0,0,0.15)'; e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
         >
           <span style={{ fontSize: '1.4rem', lineHeight: 1 }}>+</span> Add another URL
         </button>
@@ -334,16 +318,7 @@ export default function Home() {
             value={quality} 
             onChange={(e) => setQuality(e.target.value)}
             disabled={fetchingQualities || availableQualities.length === 0}
-            style={{
-              height: '56px', padding: '0 1.2rem', fontSize: '0.95rem', borderRadius: '14px',
-              background: 'rgba(255,255,255,0.9)', color: 'var(--foreground)',
-              border: '1.5px solid rgba(0,0,0,0.1)', outline: 'none', cursor: 'pointer',
-              fontWeight: 600, opacity: fetchingQualities ? 0.6 : 1,
-              transition: 'all 0.2s', flexShrink: 0, backdropFilter: 'blur(10px)',
-              minWidth: '140px'
-            }}
-            onMouseEnter={e => !e.currentTarget.disabled && (e.currentTarget.style.borderColor = 'rgba(99,102,241,0.5)', e.currentTarget.style.background = 'rgba(255,255,255,1)')}
-            onMouseLeave={e => !e.currentTarget.disabled && (e.currentTarget.style.borderColor = 'rgba(0,0,0,0.1)', e.currentTarget.style.background = 'rgba(255,255,255,0.9)')}
+            className="select-premium"
           >
             {fetchingQualities ? (
               <option value="best">Loading...</option>
@@ -365,19 +340,8 @@ export default function Home() {
           <button 
             onClick={() => handleDownload('video')}
             disabled={loading !== null || urls.every(u => !u.trim())}
-            style={{ 
-              flex: 2, height: '56px', fontSize: '1rem', borderRadius: '14px', 
-              background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-              color: 'white', border: 'none', whiteSpace: 'nowrap',
-              cursor: loading !== null || urls.every(u => !u.trim()) ? 'not-allowed' : 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem',
-              fontWeight: 700, opacity: loading !== null || urls.every(u => !u.trim()) ? 0.6 : 1,
-              transition: 'all 0.25s cubic-bezier(0.4,0,0.2,1)',
-              boxShadow: '0 4px 20px rgba(99,102,241,0.35)'
-            }}
-            onMouseEnter={e => !e.currentTarget.disabled && (e.currentTarget.style.transform = 'translateY(-2px)', e.currentTarget.style.boxShadow = '0 8px 28px rgba(99,102,241,0.5)')}
-            onMouseLeave={e => !e.currentTarget.disabled && (e.currentTarget.style.transform = 'translateY(0)', e.currentTarget.style.boxShadow = '0 4px 20px rgba(99,102,241,0.35)')}
-            onMouseDown={e => !e.currentTarget.disabled && (e.currentTarget.style.transform = 'translateY(1px) scale(0.98)')}
+            className="btn btn-primary"
+            style={{ flex: 2 }}
           >
             {loading === 'video' ? <Loader2 size={18} className="spinner" /> : <Download size={18} />}
             {urls.filter(u => u.trim()).length > 1 ? `Download (${urls.filter(u => u.trim()).length})` : 'Download Video'}
@@ -387,19 +351,8 @@ export default function Home() {
           <button 
             onClick={() => handleDownload('audio')}
             disabled={loading !== null || urls.every(u => !u.trim())}
-            style={{ 
-              flex: 1, height: '56px', fontSize: '1rem', borderRadius: '14px', whiteSpace: 'nowrap',
-              background: 'linear-gradient(135deg, #ec4899 0%, #f43f5e 100%)',
-              color: 'white', border: 'none',
-              cursor: loading !== null || urls.every(u => !u.trim()) ? 'not-allowed' : 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem',
-              fontWeight: 700, opacity: loading !== null || urls.every(u => !u.trim()) ? 0.6 : 1,
-              transition: 'all 0.25s cubic-bezier(0.4,0,0.2,1)',
-              boxShadow: '0 4px 20px rgba(236,72,153,0.35)'
-            }}
-            onMouseEnter={e => !e.currentTarget.disabled && (e.currentTarget.style.transform = 'translateY(-2px)', e.currentTarget.style.boxShadow = '0 8px 28px rgba(236,72,153,0.5)')}
-            onMouseLeave={e => !e.currentTarget.disabled && (e.currentTarget.style.transform = 'translateY(0)', e.currentTarget.style.boxShadow = '0 4px 20px rgba(236,72,153,0.35)')}
-            onMouseDown={e => !e.currentTarget.disabled && (e.currentTarget.style.transform = 'translateY(1px) scale(0.98)')}
+            className="btn btn-accent"
+            style={{ flex: 1 }}
           >
             {loading === 'audio' ? <Loader2 size={18} className="spinner" /> : <Music size={18} />}
             Audio
@@ -409,19 +362,8 @@ export default function Home() {
           <button 
             onClick={() => handleDownload('image')}
             disabled={loading !== null || urls.every(u => !u.trim())}
-            style={{ 
-              flex: 1, height: '56px', fontSize: '1rem', borderRadius: '14px', whiteSpace: 'nowrap',
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              color: 'white', border: 'none',
-              cursor: loading !== null || urls.every(u => !u.trim()) ? 'not-allowed' : 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem',
-              fontWeight: 700, opacity: loading !== null || urls.every(u => !u.trim()) ? 0.6 : 1,
-              transition: 'all 0.25s cubic-bezier(0.4,0,0.2,1)',
-              boxShadow: '0 4px 20px rgba(16,185,129,0.35)'
-            }}
-            onMouseEnter={e => !e.currentTarget.disabled && (e.currentTarget.style.transform = 'translateY(-2px)', e.currentTarget.style.boxShadow = '0 8px 28px rgba(16,185,129,0.5)')}
-            onMouseLeave={e => !e.currentTarget.disabled && (e.currentTarget.style.transform = 'translateY(0)', e.currentTarget.style.boxShadow = '0 4px 20px rgba(16,185,129,0.35)')}
-            onMouseDown={e => !e.currentTarget.disabled && (e.currentTarget.style.transform = 'translateY(1px) scale(0.98)')}
+            className="btn btn-success"
+            style={{ flex: 1 }}
           >
             {loading === 'image' ? <Loader2 size={18} className="spinner" /> : <ImageIcon size={18} />}
             Image

@@ -21,14 +21,12 @@ export default function MainLayout({ children, isAdmin }: { children: React.Reac
         {children}
       </main>
       
-      <footer style={{ 
+      <footer className="glass-panel" style={{ 
         textAlign: 'center', 
-        padding: '2rem 1.5rem', 
+        padding: '3rem 1.5rem 2rem 1.5rem', 
         color: 'var(--text-muted)', 
         fontSize: '0.9rem',
         borderTop: '1px solid var(--border)',
-        background: 'var(--card-bg)',
-        backdropFilter: 'blur(10px)',
         marginTop: 'auto'
       }}>
         <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>

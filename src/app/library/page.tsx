@@ -125,8 +125,8 @@ export default function LibraryPage() {
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 0.5rem', boxSizing: 'border-box' }}>
-      <div className="page-header">
-        <h1 className="page-title">Media Library</h1>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2.5rem', padding: '1rem 0' }}>
+        <h1 style={{ fontSize: '2.5rem', fontWeight: 800, margin: 0, background: 'linear-gradient(135deg, var(--foreground) 0%, var(--text-muted) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.02em' }}>Media Library</h1>
         <div style={{ display: 'flex', gap: '1rem', position: 'relative' }}>
           {isAdmin && (
             <button
@@ -258,22 +258,27 @@ export default function LibraryPage() {
 
       {/* Filters */}
       {library.length > 0 && (
-        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '2rem', overflowX: 'auto', paddingBottom: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '2.5rem', overflowX: 'auto', paddingBottom: '0.5rem', WebkitOverflowScrolling: 'touch' }}>
           {(['All', 'Video', 'Audio', 'Image'] as const).map(f => (
             <button
               key={f}
               onClick={() => setFilter(f)}
               style={{
-                padding: '0.5rem 1.25rem',
+                padding: '0.6rem 1.5rem',
                 borderRadius: '9999px',
-                border: 'none',
-                background: filter === f ? 'var(--primary)' : 'var(--card-bg)',
+                border: filter === f ? '1px solid rgba(var(--primary-rgb), 0.5)' : '1px solid var(--border)',
+                background: filter === f ? 'var(--primary)' : 'rgba(255, 255, 255, 0.4)',
                 color: filter === f ? 'white' : 'var(--foreground)',
                 fontWeight: 600,
                 cursor: 'pointer',
-                transition: 'all 0.2s',
-                boxShadow: filter === f ? '0 4px 12px rgba(var(--primary-rgb, 0, 112, 243), 0.3)' : 'none'
+                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                backdropFilter: 'blur(12px)',
+                boxShadow: filter === f ? '0 8px 20px rgba(var(--primary-rgb, 0, 112, 243), 0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
+                transform: filter === f ? 'translateY(-1px)' : 'none',
+                flexShrink: 0
               }}
+              onMouseEnter={e => { if (filter !== f) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.08)'; } }}
+              onMouseLeave={e => { if (filter !== f) { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.04)'; } }}
             >
               {f === 'All' ? 'All' : f + 's'}
             </button>
@@ -477,22 +482,24 @@ export default function LibraryPage() {
             return (
             <div
               key={item.id}
+              className="glass-panel"
               style={{ 
-                background: 'var(--card-bg)', 
-                borderRadius: '12px', 
+                borderRadius: '16px', 
                 overflow: 'hidden', 
                 cursor: 'pointer', 
                 border: isPlaying ? '2px solid var(--primary)' : '1px solid var(--border)', 
-                boxShadow: isPlaying ? '0 0 20px rgba(var(--primary-rgb, 0, 112, 243), 0.4)' : 'none',
-                transition: 'transform 0.2s, box-shadow 0.2s',
-                transform: isPlaying ? 'scale(1.02)' : 'scale(1)'
+                boxShadow: isPlaying ? '0 0 30px rgba(var(--primary-rgb, 0, 112, 243), 0.3)' : '0 8px 32px rgba(0,0,0,0.04)',
+                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                transform: isPlaying ? 'translateY(-4px) scale(1.02)' : 'translateY(0) scale(1)',
+                display: 'flex',
+                flexDirection: 'column'
               }}
               onClick={() => {
                 setPlayingId(item.id);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              onMouseEnter={(e) => { if (!isPlaying) e.currentTarget.style.transform = 'scale(1.02)' }}
-              onMouseLeave={(e) => { if (!isPlaying) e.currentTarget.style.transform = 'scale(1)' }}
+              onMouseEnter={(e) => { if (!isPlaying) { e.currentTarget.style.transform = 'translateY(-6px)'; e.currentTarget.style.boxShadow = '0 12px 40px rgba(0,0,0,0.1)'; } }}
+              onMouseLeave={(e) => { if (!isPlaying) { e.currentTarget.style.transform = 'translateY(0) scale(1)'; e.currentTarget.style.boxShadow = '0 8px 32px rgba(0,0,0,0.04)'; } }}
             >
               <div style={{ position: 'relative', paddingTop: '56.25%', background: '#000' }}>
                 {isPlaying && (
