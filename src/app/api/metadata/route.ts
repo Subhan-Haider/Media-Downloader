@@ -113,7 +113,7 @@ export async function POST(request: Request) {
           const helperPath = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
           const igCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
           const hasCookies = fs.existsSync(igCookiesPathAbs);
-          const cmd = hasCookies ? `python "${helperPath}" ${shortcode} "${igCookiesPathAbs}"` : `python "${helperPath}" ${shortcode}`;
+          const cmd = hasCookies ? `python3 "${helperPath}" ${shortcode} "${igCookiesPathAbs}" || python "${helperPath}" ${shortcode} "${igCookiesPathAbs}"` : `python3 "${helperPath}" ${shortcode} || python "${helperPath}" ${shortcode}`;
           const { stdout } = await execAsync(cmd);
           const result = JSON.parse(stdout);
           if (result.success && result.images && result.images.length > 0) {

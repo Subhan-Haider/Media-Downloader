@@ -405,7 +405,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
 
         if (shortcode) {
           const helperPath = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
-          const cmd = hasCookies ? `python "${helperPath}" ${shortcode} "${igCookiesPath}"` : `python "${helperPath}" ${shortcode}`;
+          const cmd = hasCookies ? `python3 "${helperPath}" ${shortcode} "${igCookiesPath}" || python "${helperPath}" ${shortcode} "${igCookiesPath}"` : `python3 "${helperPath}" ${shortcode} || python "${helperPath}" ${shortcode}`;
           const { stdout } = await execAsync(cmd);
           const result = JSON.parse(stdout);
           if (result.success && result.images && result.images.length > 0) {
