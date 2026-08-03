@@ -255,7 +255,7 @@ export async function POST(request: Request) {
     }
 
     // Kick off background download
-    startDownload(id, url, type, quality, embedSubs, browserAuth, matchedKey, isAdmin ? null : db.settings?.maxFileSizeMB).catch(err => {
+    startDownload(id, url, type, quality, embedSubs, browserAuth, matchedKey, isAdmin ? null : db.settings?.maxFileSizeMB, !!isPrivate).catch(err => {
       console.error('Background download failed:', err);
     });
 
@@ -307,7 +307,7 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
   }
 }
 
-async function startDownload(id: string, url: string, type: string, quality: string, embedSubs: boolean, browserAuth?: string, matchedKey?: string, maxFileSizeMB?: number | null) {
+async function startDownload(id: string, url: string, type: string, quality: string, embedSubs: boolean, browserAuth?: string, matchedKey?: string, maxFileSizeMB?: number | null, isPrivate: boolean = false) {
   let isAudio = type === 'audio';
   let isImage = type === 'image';
   let containerExt = isAudio ? 'mp3' : isImage ? 'jpg' : 'mp4';

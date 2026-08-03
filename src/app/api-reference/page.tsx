@@ -144,7 +144,7 @@ form.<span className={styles.property}>append</span>(<span className={styles.str
 <span className={styles.keyword}>import</span> requests
 
 url = <span className={styles.string}>"https://storage.lootops.me/upload"</span>
-headers = {'{'} <span className={styles.string}>"x-api-key"</span>: <span className={styles.string">"admin2009"</span> {'}'}
+headers = {'{'} <span className={styles.string}>"x-api-key"</span>: <span className={styles.string}>"admin2009"</span> {'}'}
 
 files = {'{'}
     <span className={styles.string}>'file'</span>: (<span className={styles.string}>'image.jpg'</span>, <span className={styles.property}>open</span>(<span className={styles.string}>'image.jpg'</span>, <span className={styles.string}>'rb'</span>)),
