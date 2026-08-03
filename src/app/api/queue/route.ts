@@ -498,7 +498,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
         noWarnings: true,
         ignoreErrors: true,
         noCheckCertificates: true,
-        jsRuntimes: `node:"${process.execPath}"`
+        jsRuntimes: `node:${process.execPath}`
       };
       let ytCookiesOpt = join(process.cwd(), 'data', 'youtube_cookies.txt');
 
@@ -761,6 +761,24 @@ subprocess.stderr.on('data', (data: Buffer) => {
     const match = text.match(/\[download\]\s+([\d\.]+%) /);
     if (match) {
       updateQueueItem(id, { progress: `Downloading ${match[1]}...` });
+    } else if (text.includes('Writing video metadata as JSON to:')) {
+      const infoJsonPath = join(process.cwd(), 'data', 'library', `${id}.info.json`);
+      if (require('fs').existsSync(infoJsonPath)) {
+        try {
+          const infoData = JSON.parse(require('fs').readFileSync(infoJsonPath, 'utf8'));
+          const realTitle = infoData.title || infoData.fulltitle || 'Unknown Video';
+          const realThumbnail = infoData.thumbnail || (infoData.thumbnails?.length > 0 ? infoData.thumbnails[0].url : undefined);
+          const db = readDB();
+          const currentItem = db.queue.find((q: any) => q.id === id);
+          if (currentItem && currentItem.title === 'Fetching metadata...') {
+            updateQueueItem(id, {
+              title: realTitle.length > 100 ? realTitle.substring(0, 100) + '...' : realTitle,
+              thumbnail: realThumbnail,
+              duration: String(infoData.duration || '')
+            });
+          }
+        } catch (e) {}
+      }
     } else if (text.includes('Merging formats into')) {
       updateQueueItem(id, { progress: 'Merging Video & Audio...' });
       // 🔔 Discord: merging started
