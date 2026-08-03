@@ -97,30 +97,68 @@ export async function POST(request: Request) {
     
     // Fallback for Instagram images (yt-dlp fails with "No video formats found")
     if (url.includes('instagram.com')) {
+      let imageUrl: string | null = null;
+      let title = 'Instagram Post';
+
+      // 1. Try Instaloader first (handles private and carousels well if cookies are present)
       try {
+        const { promisify } = require('util');
+        const execAsync = promisify(require('child_process').exec);
         const urlObj = new URL(url);
-        const embedUrl = `https://www.instagram.com${urlObj.pathname.replace(/\/$/, '')}/embed/`;
-        console.log("Fallback fetching: ", embedUrl);
-        const response = await fetch(embedUrl, {
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.19045; en-US) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' }
-        });
-        const pageHtml = await response.text();
-        const imgMatch = pageHtml.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i) || pageHtml.match(/EmbeddedMediaImage[^>]+src="([^"]+)"/i);
+        const pathParts = urlObj.pathname.split('/').filter(Boolean);
+        const shortcodeIndex = pathParts.indexOf('p') > -1 ? pathParts.indexOf('p') + 1 : pathParts.indexOf('reel') > -1 ? pathParts.indexOf('reel') + 1 : 0;
+        const shortcode = pathParts[shortcodeIndex];
         
-        if (imgMatch) {
-          const thumbnail = imgMatch[1].replace(/&amp;/g, '&');
-          console.log("Fallback success: ", thumbnail.substring(0, 30));
-          return NextResponse.json({ 
-            title: 'Instagram Post',
-            thumbnail: thumbnail,
-            duration: '',
-            qualities: [] 
-          });
-        } else {
-          console.log("Fallback failed: no image match found in HTML");
+        if (shortcode) {
+          const helperPath = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
+          const igCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
+          const hasCookies = fs.existsSync(igCookiesPathAbs);
+          const cmd = hasCookies ? `python "${helperPath}" ${shortcode} "${igCookiesPathAbs}"` : `python "${helperPath}" ${shortcode}`;
+          const { stdout } = await execAsync(cmd);
+          const result = JSON.parse(stdout);
+          if (result.success && result.images && result.images.length > 0) {
+            imageUrl = result.images[0];
+            if (result.images.length > 1) {
+              title = `Instagram Post (${result.images.length} images)`;
+            }
+          }
         }
       } catch (e) {
-        console.error("Fallback error: ", e);
+        console.error("Instaloader helper metadata failed:", e);
+      }
+
+      // 2. yt-dlp thumbnail fallback (single image posts, uses bundled binary + cookies)
+      if (!imageUrl) {
+        try {
+          const { promisify } = require('util');
+          const execAsync = promisify(require('child_process').exec);
+          const ytDlpBin = require('youtube-dl-exec/src/constants').YOUTUBE_DL_PATH;
+          const igCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
+          const hasCookies = fs.existsSync(igCookiesPathAbs);
+          
+          let cmd = `"${ytDlpBin}" --print thumbnail --skip-download --no-warnings`;
+          if (hasCookies) cmd += ` --cookies "${igCookiesPathAbs}"`;
+          else if (browserAuth && browserAuth !== 'none') cmd += ` --cookies-from-browser ${browserAuth}`;
+          cmd += ` "${url}"`;
+          const { stdout } = await execAsync(cmd);
+          if (stdout && stdout.trim()) {
+            const urls = stdout.trim().split('\n').map((l: string) => l.trim()).filter((l: string) => l.startsWith('http'));
+            if (urls.length > 0) imageUrl = urls[0];
+          }
+        } catch (e) {
+          console.error("yt-dlp thumbnail fallback failed:", e);
+        }
+      }
+
+      if (imageUrl) {
+        return NextResponse.json({ 
+          title: title,
+          thumbnail: imageUrl,
+          duration: '',
+          qualities: [] 
+        });
+      } else {
+        console.log("Fallback failed: no image match found via instaloader or yt-dlp");
       }
     }
 
