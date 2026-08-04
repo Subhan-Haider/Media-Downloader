@@ -79,7 +79,7 @@ export async function GET(
         referer,
       }).catch(() => {});
     } else {
-      // Someone is streaming / playing in browser — not a save
+      // Someone is streaming / playing in browser - not a save
       notifyDiscord({
         event: 'media_streamed',
         title: item.title,

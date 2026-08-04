@@ -184,7 +184,7 @@ export default async function SharedMediaPage({ params }: { params: Promise<{ id
               📱 Open on your phone
             </div>
             <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-              Scan this QR code with your phone camera to instantly open and download this media file on any device — no typing required.
+              Scan this QR code with your phone camera to instantly open and download this media file on any device - no typing required.
             </p>
           </div>
         </div>

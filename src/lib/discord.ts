@@ -141,7 +141,7 @@ export async function notifyDiscord(opts: NotifyOptions): Promise<void> {
     media_not_found:      `🔴 Dead Share Link Visited`,
     url_lookup:           `🔍 URL Lookup`,
     // Library
-    file_deleted:         `🗑️ File Deleted`,
+    file_deleted:         `�-�️ File Deleted`,
     library_cleared:      `💣 Entire Library Cleared`,
     large_file:           `📦 Large File Downloaded`,
     // Platforms
@@ -170,7 +170,7 @@ export async function notifyDiscord(opts: NotifyOptions): Promise<void> {
 
   // Source URL for download/lookup events
   if (opts.url && !['share_visit','file_download','media_streamed','media_not_found','file_deleted','library_cleared','subscription_added','subscription_removed','subscriptions_synced','settings_changed'].includes(opts.event)) {
-    fields.push({ name: '🔗 Source URL', value: `[Open Link](${opts.url})`, inline: false });
+    fields.push({ name: '�- Source URL', value: `[Open Link](${opts.url})`, inline: false });
   }
 
   if (opts.id && opts.id !== 'lookup') {
