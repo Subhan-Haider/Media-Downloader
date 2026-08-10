@@ -605,38 +605,114 @@ async function startDownload(id: string, url: string, type: string, quality: str
         return;
       }
 
-      if ((url.includes('facebook.com') || url.includes('fb.watch')) && (errMsg.toLowerCase().includes('cannot parse data') || type === 'image')) {
-        updateQueueItem(id, { progress: 'Fetching Facebook image...' });
+      if ((url.includes('facebook.com') || url.includes('fb.watch'))) {
+        updateQueueItem(id, { progress: 'Fetching Facebook media...' });
         try {
-          // Fetch to resolve any redirects (like /share/ or fb.watch)
-          const res = await fetch(url, { redirect: 'follow' });
-          const finalUrl = res.url;
-          
-          let fbid = null;
-          const fbidMatch = finalUrl.match(/fbid[=:](\d+)/);
+          // ── Strategy 1: Resolve redirects, extract fbid → lookaside CDN ──
+          const pageRes = await fetch(url, {
+            redirect: 'follow',
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              'Accept-Language': 'en-US,en;q=0.9',
+            }
+          });
+          const finalUrl = pageRes.url;
+
+          let fbid: string | null = null;
+          const fbidMatch = finalUrl.match(/fbid[=:](\d+)/) || url.match(/fbid[=:](\d+)/);
           if (fbidMatch) {
             fbid = fbidMatch[1];
           } else {
-            const pathMatch = finalUrl.match(/\/photos?\/(?:[^\/]+\/)*?(\d+)/);
+            const pathMatch = finalUrl.match(/\/photos?\/(?:[^\/]+\/)*?(\d{10,})/);
             if (pathMatch) fbid = pathMatch[1];
+          }
+          // Also try extracting from original URL
+          if (!fbid) {
+            const origMatch = url.match(/\/(\d{10,})(?:[/?]|$)/);
+            if (origMatch) fbid = origMatch[1];
           }
 
           if (fbid) {
-            const imageUrl = `https://lookaside.fbsbx.com/lookaside/crawler/media/?media_id=${fbid}`;
-            // Use Discordbot User-Agent because Facebook only returns raw images for social media crawlers
-            await downloadImageUrl(id, imageUrl, 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)');
-            updateQueueItem(id, {
-              title: 'Facebook Image',
-              thumbnail: imageUrl
-            });
+            const lookasideUrl = `https://lookaside.fbsbx.com/lookaside/crawler/media/?media_id=${fbid}`;
+            updateQueueItem(id, { progress: 'Downloading from Facebook CDN...' });
+            try {
+              await downloadImageUrl(id, lookasideUrl, 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)');
+              updateQueueItem(id, { title: 'Facebook Image', thumbnail: lookasideUrl });
+              return;
+            } catch (e) {
+              console.warn('Facebook lookaside strategy failed, trying og:image...', e);
+            }
+          }
+
+          // ── Strategy 2: Scrape og:image / og:video from the page HTML ──
+          updateQueueItem(id, { progress: 'Scraping Facebook post for media...' });
+          const html = await pageRes.text();
+
+          // Try og:video first (for video posts), then og:image
+          const ogVideoMatch = html.match(/<meta\s+property="og:video(?::url)?"\s+content="([^"]+)"/i)
+            || html.match(/<meta\s+content="([^"]+)"\s+property="og:video(?::url)?"/i);
+          const ogImageMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)
+            || html.match(/<meta\s+content="([^"]+)"\s+property="og:image"/i);
+          const ogTitleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)
+            || html.match(/<meta\s+content="([^"]+)"\s+property="og:title"/i);
+
+          const ogTitle = ogTitleMatch ? ogTitleMatch[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;/g, "'") : 'Facebook Post';
+
+          if (ogVideoMatch) {
+            const videoUrl = ogVideoMatch[1].replace(/&amp;/g, '&');
+            updateQueueItem(id, { progress: 'Downloading Facebook video...' });
+            try {
+              // Use yt-dlp to download the resolved video URL
+              const { default: ytdlExec } = await import('youtube-dl-exec');
+              const videoId = id;
+              const videoPath = join(process.cwd(), 'data', 'library', `${videoId}.mp4`);
+              await (ytdlExec as any)(videoUrl, {
+                o: videoPath,
+                noWarnings: true,
+                noCheckCertificates: true,
+                ffmpegLocation: ffmpegPath,
+              });
+              const fs = require('fs');
+              if (fs.existsSync(videoPath)) {
+                updateQueueItem(id, { filename: `${videoId}.mp4` });
+                moveToLibrary(id);
+                updateQueueItem(id, { title: ogTitle, status: 'completed', progress: 'Completed' });
+                return;
+              }
+            } catch (e) {
+              console.warn('Facebook og:video yt-dlp failed, falling back to og:image...', e);
+            }
+          }
+
+          if (ogImageMatch) {
+            const imageUrl = ogImageMatch[1].replace(/&amp;/g, '&');
+            updateQueueItem(id, { progress: 'Downloading Facebook image...' });
+            await downloadImageUrl(id, imageUrl, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36');
+            updateQueueItem(id, { title: ogTitle, thumbnail: imageUrl });
             return;
           }
+
+          // ── Strategy 3: Let yt-dlp try the URL directly (it supports Facebook natively) ──
+          updateQueueItem(id, { progress: 'Trying yt-dlp on Facebook URL...' });
+          const { default: ytdlExec } = await import('youtube-dl-exec');
+          const s3Path = join(process.cwd(), 'data', 'library', `${id}.%(ext)s`);
+          await (ytdlExec as any)(url, {
+            o: s3Path,
+            noWarnings: true,
+            noCheckCertificates: true,
+            ffmpegLocation: ffmpegPath,
+          });
+          moveToLibrary(id);
+          updateQueueItem(id, { title: 'Facebook Media', status: 'completed', progress: 'Completed' });
+          return;
+
         } catch (err) {
-          console.error("Facebook image fallback failed:", err);
+          console.error('All Facebook strategies failed:', err);
         }
-        updateQueueItem(id, { status: 'error', error: 'Could not fetch image from this Facebook post.' });
+        updateQueueItem(id, { status: 'error', error: 'Could not fetch media from this Facebook post. The post may be private, a reel with DRM, or require login.' });
         return;
       }
+
       
       console.warn(`Failed to fetch metadata for ${id}, continuing anyway...`);
     }

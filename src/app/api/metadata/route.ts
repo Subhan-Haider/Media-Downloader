@@ -166,6 +166,44 @@ export async function POST(request: Request) {
       }
     }
 
+    // Fallback for Facebook posts (yt-dlp often fails on them)
+    if (url.includes('facebook.com') || url.includes('fb.watch')) {
+      try {
+        const fbRes = await fetch(url, {
+          redirect: 'follow',
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Accept-Language': 'en-US,en;q=0.9',
+          }
+        });
+        const html = await fbRes.text();
+
+        const ogImageMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)
+          || html.match(/<meta\s+content="([^"]+)"\s+property="og:image"/i);
+        const ogTitleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)
+          || html.match(/<meta\s+content="([^"]+)"\s+property="og:title"/i);
+        const ogVideoMatch = html.match(/<meta\s+property="og:video(?::url)?"\s+content="([^"]+)"/i)
+          || html.match(/<meta\s+content="([^"]+)"\s+property="og:video(?::url)?"/i);
+
+        const ogTitle = ogTitleMatch
+          ? ogTitleMatch[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;/g, "'")
+          : 'Facebook Post';
+        const ogImage = ogImageMatch ? ogImageMatch[1].replace(/&amp;/g, '&') : undefined;
+        const hasVideo = !!ogVideoMatch;
+
+        if (ogImage || hasVideo) {
+          return NextResponse.json({
+            title: ogTitle,
+            thumbnail: ogImage,
+            duration: '',
+            qualities: [],
+          });
+        }
+      } catch (fbErr) {
+        console.error('Facebook metadata scrape failed:', fbErr);
+      }
+    }
+
     if (errMsg.includes('Sign in to confirm your age')) {
       errMsg = 'Age-restricted video. Please paste your YouTube cookies in the Settings page to authenticate.';
     }
