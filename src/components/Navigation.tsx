@@ -1,19 +1,39 @@
 "use client";
 
 import Link from 'next/link';
-import { Download, ListMusic, Tv, Rss, Settings, LogOut, Shield, Menu, X } from 'lucide-react';
+import { Download, ListMusic, Tv, Rss, Settings, LogOut, Shield, Menu, X, LogIn } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-export default function Navigation({ isAdmin }: { isAdmin?: boolean }) {
+export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(initialIsAdmin || false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          const data = await res.json();
+          setIsAdmin(!!data.isAdmin);
+          setUserEmail(data.email || null);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    checkAuth();
+  }, [pathname, initialIsAdmin]);
 
   const handleLogout = async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
+      setIsAdmin(false);
+      setUserEmail(null);
       router.push('/login');
       router.refresh();
     } catch (e) {
@@ -203,11 +223,18 @@ export default function Navigation({ isAdmin }: { isAdmin?: boolean }) {
                 {label}
               </Link>
             ))}
-            {isAdmin && (
-              <button onClick={handleLogout} className="h-nav-item logout">
+            {isAdmin ? (
+              <button onClick={handleLogout} className="h-nav-item logout" title={userEmail ? `Signed in as ${userEmail}` : 'Sign Out'}>
                 <LogOut size={17} />
                 Logout
               </button>
+            ) : (
+              !pathname?.startsWith('/login') && !pathname?.startsWith('/private') && (
+                <Link href="/login" className="h-nav-item" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+                  <LogIn size={17} />
+                  Sign In
+                </Link>
+              )
             )}
           </nav>
 
@@ -226,11 +253,18 @@ export default function Navigation({ isAdmin }: { isAdmin?: boolean }) {
             {label}
           </Link>
         ))}
-        {isAdmin && (
+        {isAdmin ? (
           <button onClick={handleLogout} className="h-nav-item logout">
             <LogOut size={17} />
             Logout
           </button>
+        ) : (
+          !pathname?.startsWith('/login') && !pathname?.startsWith('/private') && (
+            <Link href="/login" className="h-nav-item" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+              <LogIn size={17} />
+              Sign In
+            </Link>
+          )
         )}
       </div>
     </>

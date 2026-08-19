@@ -410,7 +410,7 @@ export default function LibraryPage() {
               Save
             </a>
 
-            {isSuperAdmin && (
+            {isAdmin && (
               <button
                 title={`Upload to Cloud (${library.find(i => i.id === playingId)?.isPrivate ? 'Private 🔒' : 'Public 🌐'})`}
                 onClick={async () => { uploadToExternal(playingId!, library.find(i => i.id === playingId)?.isPrivate ?? false); }}
@@ -581,7 +581,7 @@ export default function LibraryPage() {
                   {item.title}
                 </h3>
                 <div style={{ display: 'flex', gap: '0.25rem' }}>
-                  {isSuperAdmin && (
+                  {isAdmin && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

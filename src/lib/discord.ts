@@ -33,6 +33,8 @@ const COLORS: Record<string, number> = {
   reddit_queued:       0xFF4500,
   soundcloud_queued:   0xFF5500,
   facebook_queued:     0x1877F2,
+  tiktok_queued:       0x00F2FE,
+  tubitv_queued:       0xFA5C38,
   direct_image_queued: 0x6366F1,
   // Info / processing events
   playlist_detected:   0xA855F7,
@@ -51,10 +53,12 @@ const COLORS: Record<string, number> = {
 const PLATFORM_ICONS: Record<string, string> = {
   youtube_queued:      '▶️ YouTube',
   instagram_queued:    '📸 Instagram',
+  tiktok_queued:       '🎵 TikTok',
   twitter_queued:      '🐦 Twitter/X',
   reddit_queued:       '👽 Reddit',
   soundcloud_queued:   '☁️ SoundCloud',
   facebook_queued:     '📘 Facebook',
+  tubitv_queued:       '📺 Tubi TV',
   direct_image_queued: '🖼️ Direct Image',
 };
 
@@ -141,7 +145,7 @@ export async function notifyDiscord(opts: NotifyOptions): Promise<void> {
     media_not_found:      `🔴 Dead Share Link Visited`,
     url_lookup:           `🔍 URL Lookup`,
     // Library
-    file_deleted:         `�-�️ File Deleted`,
+    file_deleted:         `-️ File Deleted`,
     library_cleared:      `💣 Entire Library Cleared`,
     large_file:           `📦 Large File Downloaded`,
     // Platforms
@@ -170,7 +174,7 @@ export async function notifyDiscord(opts: NotifyOptions): Promise<void> {
 
   // Source URL for download/lookup events
   if (opts.url && !['share_visit','file_download','media_streamed','media_not_found','file_deleted','library_cleared','subscription_added','subscription_removed','subscriptions_synced','settings_changed'].includes(opts.event)) {
-    fields.push({ name: '�- Source URL', value: `[Open Link](${opts.url})`, inline: false });
+    fields.push({ name: '- Source URL', value: `[Open Link](${opts.url})`, inline: false });
   }
 
   if (opts.id && opts.id !== 'lookup') {

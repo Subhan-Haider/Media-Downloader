@@ -95,7 +95,7 @@ export async function GET(request: Request) {
       userEmail = decodedToken.email || null;
       
       const admins = getAdmins();
-      if (userEmail && admins.some(a => a.email === userEmail)) {
+      if (userEmail && admins.some(a => a.email.toLowerCase() === (userEmail as string).toLowerCase())) {
         isAdmin = true;
       }
     }
@@ -240,6 +240,8 @@ export async function POST(request: Request) {
       notifyDiscord({ event: 'youtube_queued', title: url, url, id, type, quality }).catch(() => {});
     } else if (lUrl.includes('instagram.com')) {
       notifyDiscord({ event: 'instagram_queued', title: url, url, id, type }).catch(() => {});
+    } else if (lUrl.includes('tiktok.com')) {
+      notifyDiscord({ event: 'tiktok_queued', title: url, url, id, type }).catch(() => {});
     } else if (lUrl.includes('twitter.com') || lUrl.includes('x.com')) {
       notifyDiscord({ event: 'twitter_queued', title: url, url, id, type }).catch(() => {});
     } else if (lUrl.includes('reddit.com') || lUrl.includes('redd.it')) {
@@ -346,6 +348,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
   }
 
   const isInstagram = url.includes('instagram.com');
+  const isTikTok = url.includes('tiktok.com');
   const isYouTube = url.includes('youtube.com') || url.includes('youtu.be');
   const isTubiTV = url.includes('tubitv.com');
   // Instagram no longer supports --username/--password; use a cookies.txt file instead
@@ -355,6 +358,56 @@ async function startDownload(id: string, url: string, type: string, quality: str
   const hasYtCookies = require('fs').existsSync(ytCookiesPath);
   const tubiCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'tubitv_cookies.txt');
   const hasTubiCookies = require('fs').existsSync(tubiCookiesPath);
+  const ttCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'tiktok_cookies.txt');
+  const hasTtCookies = require('fs').existsSync(ttCookiesPath);
+
+  // --- TikTok photo post / carousel special handling ---
+  if (isTikTok) {
+    try {
+      const { getTikTokMedia } = await import('@/lib/tiktok');
+      const ttData = await getTikTokMedia(url);
+
+      if (ttData.success && (ttData.isPhoto || isImage || type === 'image' || ttData.images.length > 0)) {
+        if (ttData.images && ttData.images.length > 0) {
+          updateQueueItem(id, { progress: 'Downloading TikTok photos...' });
+          const postTitle = ttData.title || 'TikTok Photos';
+          const totalPhotos = ttData.images.length;
+
+          updateQueueItem(id, {
+            title: totalPhotos > 1 ? `${postTitle} (1/${totalPhotos})` : postTitle,
+            thumbnail: ttData.thumbnail || ttData.images[0]
+          });
+
+          for (let i = 0; i < totalPhotos; i++) {
+            const imgUrl = ttData.images[i];
+            if (i === 0) {
+              await downloadImageUrl(id, imgUrl);
+            } else {
+              const extraId = randomBytes(8).toString('hex');
+              const urlObj2 = new URL(imgUrl);
+              const extMatch = urlObj2.pathname.match(/\.([^.]+)$/);
+              const ext = extMatch ? extMatch[1] : 'jpg';
+              addToQueue({
+                id: extraId,
+                url,
+                title: `${postTitle} (${i + 1}/${totalPhotos})`,
+                filename: `${extraId}.${ext}`,
+                status: 'downloading',
+                addedAt: Date.now(),
+                isPrivate: !!isPrivate,
+                ownerKey: matchedKey,
+                progress: `Downloading photo ${i + 1}/${totalPhotos}...`,
+              });
+              await downloadImageUrl(extraId, imgUrl);
+            }
+          }
+          return; // Stop execution, all TikTok photos downloaded!
+        }
+      }
+    } catch (ttErr) {
+      console.warn('TikTok special photo handling failed, trying yt-dlp...', ttErr);
+    }
+  }
 
   // --- Instagram image post special handling ---
   if (isInstagram && !isAudio) {
@@ -605,6 +658,65 @@ async function startDownload(id: string, url: string, type: string, quality: str
         return;
       }
 
+      if (url.includes('tiktok.com')) {
+        updateQueueItem(id, { progress: 'Extracting TikTok photos/media...' });
+        try {
+          const { getTikTokMedia } = await import('@/lib/tiktok');
+          const ttData = await getTikTokMedia(url);
+          if (ttData.success) {
+            if (ttData.images && ttData.images.length > 0) {
+              const postTitle = ttData.title || 'TikTok Photos';
+              const totalPhotos = ttData.images.length;
+              updateQueueItem(id, {
+                title: totalPhotos > 1 ? `${postTitle} (1/${totalPhotos})` : postTitle,
+                thumbnail: ttData.thumbnail || ttData.images[0]
+              });
+              for (let i = 0; i < totalPhotos; i++) {
+                const imgUrl = ttData.images[i];
+                if (i === 0) {
+                  await downloadImageUrl(id, imgUrl);
+                } else {
+                  const extraId = randomBytes(8).toString('hex');
+                  const urlObj2 = new URL(imgUrl);
+                  const extMatch = urlObj2.pathname.match(/\.([^.]+)$/);
+                  const ext = extMatch ? extMatch[1] : 'jpg';
+                  addToQueue({
+                    id: extraId,
+                    url,
+                    title: `${postTitle} (${i + 1}/${totalPhotos})`,
+                    filename: `${extraId}.${ext}`,
+                    status: 'downloading',
+                    addedAt: Date.now(),
+                    isPrivate: !!isPrivate,
+                    ownerKey: matchedKey,
+                    progress: `Downloading photo ${i + 1}/${totalPhotos}...`,
+                  });
+                  await downloadImageUrl(extraId, imgUrl);
+                }
+              }
+              return;
+            } else if (ttData.videoUrl && !isAudio) {
+              const fs = require('fs');
+              const finalPath = join(process.cwd(), 'data', 'library', `${id}.mp4`);
+              const vRes = await fetch(ttData.videoUrl, {
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+              });
+              if (vRes.ok) {
+                const buffer = Buffer.from(await vRes.arrayBuffer());
+                fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
+                fs.writeFileSync(finalPath, buffer);
+                await applyWatermarkPromise(finalPath, id);
+                updateQueueItem(id, { filename: `${id}.mp4`, title: ttData.title, thumbnail: ttData.thumbnail, status: 'completed', progress: 'Completed' });
+                moveToLibrary(id);
+                return;
+              }
+            }
+          }
+        } catch (err) {
+          console.error('TikTok fallback error:', err);
+        }
+      }
+
       if ((url.includes('facebook.com') || url.includes('fb.watch'))) {
         updateQueueItem(id, { progress: 'Fetching Facebook media...' });
         try {
@@ -802,6 +914,8 @@ async function startDownload(id: string, url: string, type: string, quality: str
     // Pass TubiTV cookies for authenticated content
     let tubiCookiesOpt = join(process.cwd(), 'data', 'tubitv_cookies.txt');
     args.push('--cookies', tubiCookiesOpt);
+  } else if (isTikTok && hasTtCookies) {
+    args.push('--cookies', ttCookiesPath);
   } else if (browserAuth && browserAuth !== 'none') {
     args.push('--cookies-from-browser', browserAuth);
   }

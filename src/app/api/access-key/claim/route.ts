@@ -42,19 +42,34 @@ export async function POST(request: Request) {
       writeDB(db);
     }
 
-    // If TOTP is enabled and no code provided, ask for it
+    // If 2FA is NOT required or explicitly disabled, and not yet enabled, allow direct claim
+    if (!user.totpEnabled && user.totpRequired !== true && !totpCode) {
+      if (!keyObj.ownerEmail) {
+        db.accessKeys[keyIndex].ownerEmail = userEmail;
+        writeDB(db);
+      }
+      const expiresIn = 60 * 60 * 24 * 5 * 1000;
+      const sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn });
+      const response = NextResponse.json({ success: true }, { status: 200 });
+      response.cookies.set('session', sessionCookie, { maxAge: expiresIn, httpOnly: true, secure: process.env.NODE_ENV === 'production', path: '/', sameSite: 'lax' });
+      return response;
+    }
+
+    // If TOTP is already enabled and no code provided, ask for it
     if (user.totpEnabled && !totpCode) {
       return NextResponse.json({ requiresTotp: true }, { status: 200 });
     }
 
-    // If TOTP is NOT enabled and no code provided, generate secret and ask to setup
+    // If 2FA is required but not yet enabled, show setup with stable secret
     if (!user.totpEnabled && !totpCode) {
-      const secret = generateSecret();
+      const secret = user.totpSecret || generateSecret();
       const otpauth = generateURI({ issuer: 'MediaServer', label: userEmail, secret });
       const qrCode = await QRCode.toDataURL(otpauth);
       
-      user.totpSecret = secret;
-      writeDB(db);
+      if (user.totpSecret !== secret) {
+        user.totpSecret = secret;
+        writeDB(db);
+      }
 
       return NextResponse.json({ setupTotp: true, qrCode, secret }, { status: 200 });
     }
@@ -76,7 +91,7 @@ export async function POST(request: Request) {
         delete user.emailOtpExpires;
         writeDB(db);
       } else {
-        const result = await verify({ token: totpCode, secret: user.totpSecret! });
+        const result = await verify({ token: totpCode, secret: user.totpSecret!, epochTolerance: 60 });
         if (!result.valid) {
           return NextResponse.json({ error: 'Invalid 2FA code. Please try again.' }, { status: 400 });
         }

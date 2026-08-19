@@ -21,9 +21,9 @@ export async function POST(request: Request) {
     const admins = getAdmins();
     const adminObj = admins.find(a => a.email === decodedToken.email);
 
-    // Only allow SUPER ADMIN to upload to the external server
-    if (!adminObj || adminObj.role !== 'super') {
-      return NextResponse.json({ error: 'Forbidden: Super Admin only' }, { status: 403 });
+    // Allow super and full admins to upload to the external server
+    if (!adminObj || (adminObj.role !== 'super' && adminObj.role !== 'full')) {
+      return NextResponse.json({ error: 'Forbidden: Admin only' }, { status: 403 });
     }
 
     const { id, isPrivate: uploadPrivate = false } = await request.json();

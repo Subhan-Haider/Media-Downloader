@@ -9,6 +9,7 @@ const ALLOWED_COOKIE_FILES: Record<string, string> = {
   instagram: 'instagram_cookies.txt',
   youtube: 'youtube_cookies.txt',
   tubitv: 'tubitv_cookies.txt',
+  tiktok: 'tiktok_cookies.txt',
 };
 
 async function isAuthorized() {

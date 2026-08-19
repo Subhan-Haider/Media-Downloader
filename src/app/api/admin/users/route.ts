@@ -77,6 +77,7 @@ export async function POST(request: Request) {
       if (user) {
         user.totpEnabled = false;
         user.totpSecret = undefined;
+        user.totpRequired = false;
         writeDB(db);
       }
       return NextResponse.json({ success: true });

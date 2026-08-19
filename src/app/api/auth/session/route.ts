@@ -18,13 +18,13 @@ export async function POST(request: Request) {
     
     // Check if the user is in the authorized admin list
     const admins = getAdmins();
-    if (!email || !admins.some(a => a.email === email)) {
+    if (!email || !admins.some(a => a.email.toLowerCase() === email.toLowerCase())) {
       // Unauthorize immediately if not admin
       return NextResponse.json({ error: 'Unauthorized: Only an admin can access this app' }, { status: 403 });
     }
 
     const db = readDB();
-    let user = db.users?.find(u => u.email === email);
+    let user = db.users?.find(u => u.email.toLowerCase() === email.toLowerCase());
     
     if (!user) {
       user = { email, totpEnabled: false };
@@ -33,9 +33,8 @@ export async function POST(request: Request) {
       writeDB(db);
     }
 
-    // If 2FA is explicitly disabled by super admin, bypass
-    if (user.totpRequired === false) {
-      // Create session without 2FA
+    // If 2FA is NOT required or explicitly disabled, and not yet enabled, allow direct login
+    if (!user.totpEnabled && user.totpRequired !== true && !totpCode) {
       const expiresIn = 60 * 60 * 24 * 5 * 1000;
       const sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn });
       const response = NextResponse.json({ success: true }, { status: 200 });
@@ -43,20 +42,21 @@ export async function POST(request: Request) {
       return response;
     }
 
-    // If TOTP is enabled and no code provided, ask for it
+    // If TOTP is already enabled and no code provided, prompt for 6-digit code
     if (user.totpEnabled && !totpCode) {
       return NextResponse.json({ requiresTotp: true }, { status: 200 });
     }
 
-    // If TOTP is NOT enabled and no code provided, generate secret and ask to setup
+    // If 2FA is required but not yet enabled, show setup with a stable secret (do not overwrite on every request)
     if (!user.totpEnabled && !totpCode) {
-      const secret = generateSecret();
+      const secret = user.totpSecret || generateSecret();
       const otpauth = generateURI({ issuer: 'MediaServer', label: email, secret });
       const qrCode = await QRCode.toDataURL(otpauth);
       
-      // temporarily store secret
-      user.totpSecret = secret;
-      writeDB(db);
+      if (user.totpSecret !== secret) {
+        user.totpSecret = secret;
+        writeDB(db);
+      }
 
       return NextResponse.json({ setupTotp: true, qrCode, secret }, { status: 200 });
     }
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
         delete user.emailOtpExpires;
         writeDB(db);
       } else {
-        const result = await verify({ token: totpCode, secret: user.totpSecret! });
+        const result = await verify({ token: totpCode, secret: user.totpSecret!, epochTolerance: 60 });
         if (!result.valid) {
           return NextResponse.json({ error: 'Invalid 2FA code. Please try again.' }, { status: 400 });
         }

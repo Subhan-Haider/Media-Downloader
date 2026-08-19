@@ -22,10 +22,24 @@ export async function POST(request: Request) {
     };
 
     const isYouTube = url.includes('youtube.com') || url.includes('youtu.be');
-
     const isInstagram = url.includes('instagram.com');
-
     const isTubiTV = url.includes('tubitv.com');
+    const isTikTok = url.includes('tiktok.com');
+
+    // Handle TikTok photo / video metadata
+    if (isTikTok) {
+      const { getTikTokMedia } = await import('@/lib/tiktok');
+      const ttData = await getTikTokMedia(url);
+      if (ttData.success) {
+        return NextResponse.json({
+          title: ttData.title,
+          thumbnail: ttData.thumbnail || (ttData.images.length > 0 ? ttData.images[0] : undefined),
+          qualities: ttData.isPhoto ? [] : ['1080', '720'],
+          isPhoto: ttData.isPhoto,
+          photoCount: ttData.images.length
+        });
+      }
+    }
 
     if (browserAuth && browserAuth !== 'none') {
       options.cookiesFromBrowser = browserAuth;

@@ -20,7 +20,7 @@ export async function POST(req: Request) {
 
     const decodedToken = await adminAuth.verifySessionCookie(session);
     const admins = getAdmins();
-    const callerRole = admins.find(a => a.email === decodedToken.email)?.role;
+    const callerRole = admins.find(a => a.email.toLowerCase() === decodedToken.email?.toLowerCase())?.role;
 
     if (callerRole !== 'super' && callerRole !== 'full') {
       return NextResponse.json({ error: 'Forbidden: You do not have permission to change settings' }, { status: 403 });

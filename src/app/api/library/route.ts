@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       userEmail = decodedToken.email || null;
       
       const admins = getAdmins();
-      if (userEmail && admins.some(a => a.email === userEmail)) {
+      if (userEmail && admins.some(a => a.email.toLowerCase() === (userEmail as string).toLowerCase())) {
         isAdmin = true;
       }
     }

@@ -11,7 +11,7 @@ export default function Home() {
   const [urls, setUrls] = useState<string[]>(['']);
   const [quality, setQuality] = useState('best');
   const [availableQualities, setAvailableQualities] = useState<number[]>([]);
-  const [metadata, setMetadata] = useState<Record<number, { title?: string, thumbnail?: string, duration?: string, error?: string }>>({});
+  const [metadata, setMetadata] = useState<Record<number, { title?: string, thumbnail?: string, duration?: string, error?: string, isPhoto?: boolean, photoCount?: number }>>({});
   const [fetchingQualities, setFetchingQualities] = useState(false);
   const [loading, setLoading] = useState<'video' | 'audio' | 'image' | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -26,14 +26,14 @@ export default function Home() {
     const fetchAuthAndSettings = async () => {
       try {
         const [authRes, settingsRes] = await Promise.all([
-          fetch('/api/auth/me'),
-          fetch('/api/settings')
+          fetch('/api/auth/me', { cache: 'no-store' }),
+          fetch('/api/settings', { cache: 'no-store' })
         ]);
         const authData = await authRes.json();
         const settingsData = await settingsRes.json();
         
-        setIsAdmin(authData.isAdmin);
-        setAccessKeysRequired(settingsData.accessKeysRequired);
+        setIsAdmin(!!authData.isAdmin);
+        setAccessKeysRequired(!!settingsData.accessKeysRequired);
         if (settingsData.settings?.sponsorHtml && !authData.isAdmin) {
           setSponsorHtml(settingsData.settings.sponsorHtml);
         }
@@ -43,10 +43,22 @@ export default function Home() {
         if (savedKey && settingsData.accessKeysRequired && !authData.isAdmin) {
           router.push('/' + savedKey);
         }
-      } catch (e) {}
+      } catch (e) {
+        console.error('Failed to fetch auth/settings:', e);
+      }
     };
+
     fetchAuthAndSettings();
-  }, []);
+
+    const handleFocus = () => fetchAuthAndSettings();
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('visibilitychange', handleFocus);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('visibilitychange', handleFocus);
+    };
+  }, [router]);
 
   // Fetch metadata for each valid URL
   useEffect(() => {
@@ -281,11 +293,16 @@ export default function Home() {
                     )}
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0 }}>
                       <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '1.05rem', lineHeight: 1.3, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta.title || 'Unknown Video'}</h3>
-                      {meta.duration && (
+                      {meta.isPhoto ? (
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: '#10b981', fontWeight: 600 }}>
+                          <span>📸 Photo Slideshow</span>
+                          {meta.photoCount ? <span style={{ background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: '10px', fontSize: '0.75rem' }}>{meta.photoCount} Photos</span> : null}
+                        </div>
+                      ) : meta.duration ? (
                         <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>
                           Duration: {Math.floor(Number(meta.duration) / 60)}:{String(Number(meta.duration) % 60).padStart(2, '0')}
                         </p>
-                      )}
+                      ) : null}
                     </div>
                   </>
                 )}
@@ -300,18 +317,54 @@ export default function Home() {
         )}
 
         {isAdmin && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', padding: '0.8rem 1.2rem', borderRadius: '12px', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--foreground)' }}>
+          <div 
+            onClick={() => setIsPrivate(!isPrivate)}
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'space-between',
+              background: isPrivate ? 'rgba(99, 102, 241, 0.12)' : 'rgba(99, 102, 241, 0.05)', 
+              padding: '0.9rem 1.25rem', 
+              borderRadius: '16px', 
+              border: isPrivate ? '1.5px solid #6366f1' : '1px solid rgba(99, 102, 241, 0.2)', 
+              color: 'var(--foreground)',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              userSelect: 'none'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '10px',
+                background: isPrivate ? '#6366f1' : 'rgba(99, 102, 241, 0.15)',
+                color: isPrivate ? '#ffffff' : '#6366f1',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'all 0.2s'
+              }}>
+                <ShieldCheck size={18} />
+              </div>
+              <div style={{ textAlign: 'left' }}>
+                <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--foreground)' }}>
+                  Download Privately <span style={{ fontSize: '0.75rem', background: '#6366f1', color: 'white', padding: '2px 6px', borderRadius: '6px', marginLeft: '4px', verticalAlign: 'middle' }}>ADMIN ONLY</span>
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Hide this media from the public library (only administrators can view and stream it)
+                </div>
+              </div>
+            </div>
+
             <input 
               type="checkbox" 
               id="privateToggle" 
               checked={isPrivate} 
               onChange={e => setIsPrivate(e.target.checked)} 
-              style={{ cursor: 'pointer', width: '18px', height: '18px', accentColor: '#ef4444' }}
+              onClick={e => e.stopPropagation()}
+              style={{ cursor: 'pointer', width: '20px', height: '20px', accentColor: '#6366f1' }}
             />
-            <label htmlFor="privateToggle" style={{ cursor: 'pointer', fontSize: '0.95rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <ShieldCheck size={18} color="#ef4444" />
-              Download Privately (Admin Only)
-            </label>
           </div>
         )}
 
