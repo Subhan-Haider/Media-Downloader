@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { addToQueue, updateQueueItem, moveToLibrary, readDB, clearErrorsFromQueue, clearAllQueue, cleanupOldMedia, getAdmins } from '@/lib/db';
+import { addToQueue, updateQueueItem, moveToLibrary, readDB, clearErrorsFromQueue, clearAllQueue, cleanupOldMedia, getAdmins, addFailedDownload } from '@/lib/db';
 import { addLog } from '@/lib/logs';
 import youtubedl from 'youtube-dl-exec';
 import { join } from 'path';
@@ -329,6 +329,20 @@ async function startDownload(id: string, url: string, type: string, quality: str
     notifyDiscord({ event: 'browser_auth_used', title: `Auth via ${browserAuth} browser`, url, id, browserName: browserAuth }).catch(() => {});
   }
 
+  const failItem = (errMsg: string, title?: string) => {
+    updateQueueItem(id, { status: 'error', error: errMsg });
+    addFailedDownload({
+      id,
+      url,
+      title: title || 'Failed Media',
+      error: errMsg,
+      type,
+      quality,
+      isPrivate: !!isPrivate,
+      ownerKey: matchedKey
+    });
+  };
+
   // --- Direct Image URL Special Handling ---
   if (url.match(/\.(jpg|jpeg|png|webp|gif|avif)(\?.*)?$/i) || url.includes('preview.redd.it') || url.includes('i.redd.it')) {
     updateQueueItem(id, { progress: 'Downloading image directly...' });
@@ -342,7 +356,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
       });
       return; // Stop execution, handled natively
     } catch (e: any) {
-      updateQueueItem(id, { status: 'error', error: 'Failed to download direct image.' });
+      failItem('Failed to download direct image.');
       return;
     }
   }
@@ -507,7 +521,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
       }
 
       if (allImageUrls.length === 0) {
-        updateQueueItem(id, { status: 'error', error: 'Could not fetch Instagram image. The post might be a private carousel or require login.' });
+        failItem('Could not fetch Instagram image. The post might be a private carousel or require login.');
         return;
       }
 
@@ -627,7 +641,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
         } catch (err) {
           console.error("Twitter image fallback failed:", err);
         }
-        updateQueueItem(id, { status: 'error', error: 'Could not fetch image from this Tweet.' });
+        failItem('Could not fetch image from this Tweet.');
         return;
       }
 
@@ -654,7 +668,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
         } catch (err) {
           console.error("Reddit image fallback failed:", err);
         }
-        updateQueueItem(id, { status: 'error', error: 'Could not fetch image from this Reddit post.' });
+        failItem('Could not fetch image from this Reddit post.');
         return;
       }
 
@@ -785,7 +799,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
         } catch (err) {
           console.error('All Facebook strategies failed:', err);
         }
-        updateQueueItem(id, { status: 'error', error: 'Could not fetch media from this Facebook post. The post may be private, a reel with DRM, or require login.' });
+        failItem('Could not fetch media from this Facebook post. The post may be private, a reel with DRM, or require login.');
         return;
       }
 
@@ -1048,7 +1062,7 @@ subprocess.stderr.on('data', (data: Buffer) => {
           updateQueueItem(id, { filename: imageFile });
           finishUp(join(process.cwd(), 'data', 'library', imageFile));
         } else {
-          updateQueueItem(id, { status: 'error', error: 'File was not downloaded. The post might be private, require login, or contain no media.' });
+          failItem('File was not downloaded. The post might be private, require login, or contain no media.', currentTitle);
           return;
         }
       } else {
@@ -1060,7 +1074,7 @@ subprocess.stderr.on('data', (data: Buffer) => {
           finalError = `File exceeds the maximum allowed size of ${maxFileSizeMB} MB for regular users.`;
         }
         if (!fs.existsSync(finalMp4) && !fs.existsSync(finalMp3)) {
-           updateQueueItem(id, { status: 'error', error: finalError });
+           failItem(finalError, currentTitle);
            return;
         }
         finishUp(fs.existsSync(finalMp4) ? finalMp4 : finalMp3);
@@ -1079,7 +1093,7 @@ subprocess.stderr.on('data', (data: Buffer) => {
             fs.renameSync(tempMp4, finalMp4); 
             handleSuccess();
           } catch(e) {
-            updateQueueItem(id, { status: 'error', error: 'File locked by Windows Defender. Please retry.' });
+            failItem('File locked by Windows Defender. Please retry.', currentTitle);
           }
         }, 2000);
       }
@@ -1103,7 +1117,7 @@ subprocess.stderr.on('data', (data: Buffer) => {
     } else {
       const errMsg = lastError || `Exited with code ${code}`;
       addLog(`yt-dlp failed for ${id}: ${errMsg}`, 'error');
-      updateQueueItem(id, { status: 'error', error: errMsg });
+      failItem(errMsg, currentTitle);
       // 🔔 Discord: Error notification
       notifyDiscord({ event: 'error', title: currentTitle, url, id, type: isAudio ? 'audio' : isImage ? 'image' : 'video', errorMessage: errMsg }).catch(() => {});
     }

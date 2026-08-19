@@ -44,10 +44,25 @@ export interface UserSettings {
   totpRequired?: boolean;
 }
 
+export interface FailedDownloadItem {
+  id: string;
+  url: string;
+  title?: string;
+  error: string;
+  type?: string;
+  quality?: string;
+  failedAt: number;
+  retryCount: number;
+  lastRetriedAt?: number;
+  isPrivate?: boolean;
+  ownerKey?: string;
+}
+
 export interface DatabaseSchema {
   queue: MediaItem[];
   library: MediaItem[];
   subscriptions: Subscription[];
+  failedDownloads?: FailedDownloadItem[];
   settings: {
     autoDeleteDays: number;
     enableWatermark?: boolean;
@@ -72,6 +87,7 @@ const defaultSchema: DatabaseSchema = {
   queue: [],
   library: [],
   subscriptions: [],
+  failedDownloads: [],
   settings: {
     autoDeleteDays: 2,
     enableWatermark: true,
@@ -143,6 +159,9 @@ export function moveToLibrary(id: string) {
     item.progress = 'Completed';
     // Add to library but leave in queue so user can manually clear it
     db.library.push(item);
+    if (db.failedDownloads) {
+      db.failedDownloads = db.failedDownloads.filter(f => f.id !== id && f.url !== item.url);
+    }
     writeDB(db);
   }
 }
@@ -229,4 +248,72 @@ export function setAdmins(admins: AdminUser[]) {
   const db = readDB();
   db.admins = admins;
   writeDB(db);
+}
+
+export function getFailedDownloads(): FailedDownloadItem[] {
+  const db = readDB();
+  return db.failedDownloads || [];
+}
+
+export function addFailedDownload(item: Omit<FailedDownloadItem, 'failedAt' | 'retryCount'> & { failedAt?: number, retryCount?: number }) {
+  const db = readDB();
+  if (!db.failedDownloads) db.failedDownloads = [];
+  
+  // If URL already exists in failed downloads, update the error and timestamp
+  const existingIdx = db.failedDownloads.findIndex(f => f.url === item.url || f.id === item.id);
+  if (existingIdx !== -1) {
+    db.failedDownloads[existingIdx] = {
+      ...db.failedDownloads[existingIdx],
+      error: item.error || db.failedDownloads[existingIdx].error,
+      title: item.title || db.failedDownloads[existingIdx].title,
+      failedAt: Date.now(),
+      type: item.type || db.failedDownloads[existingIdx].type,
+      quality: item.quality || db.failedDownloads[existingIdx].quality,
+      isPrivate: item.isPrivate ?? db.failedDownloads[existingIdx].isPrivate,
+      ownerKey: item.ownerKey ?? db.failedDownloads[existingIdx].ownerKey,
+    };
+  } else {
+    db.failedDownloads.unshift({
+      id: item.id,
+      url: item.url,
+      title: item.title,
+      error: item.error,
+      type: item.type || 'video',
+      quality: item.quality || '1080',
+      failedAt: item.failedAt || Date.now(),
+      retryCount: item.retryCount || 0,
+      isPrivate: item.isPrivate,
+      ownerKey: item.ownerKey,
+    });
+  }
+  
+  // Cap at 200 failed items
+  if (db.failedDownloads.length > 200) {
+    db.failedDownloads = db.failedDownloads.slice(0, 200);
+  }
+  writeDB(db);
+}
+
+export function removeFailedDownload(idOrUrl: string) {
+  const db = readDB();
+  if (!db.failedDownloads) return;
+  db.failedDownloads = db.failedDownloads.filter(f => f.id !== idOrUrl && f.url !== idOrUrl);
+  writeDB(db);
+}
+
+export function clearFailedDownloads() {
+  const db = readDB();
+  db.failedDownloads = [];
+  writeDB(db);
+}
+
+export function incrementFailedDownloadRetry(idOrUrl: string) {
+  const db = readDB();
+  if (!db.failedDownloads) return;
+  const item = db.failedDownloads.find(f => f.id === idOrUrl || f.url === idOrUrl);
+  if (item) {
+    item.retryCount = (item.retryCount || 0) + 1;
+    item.lastRetriedAt = Date.now();
+    writeDB(db);
+  }
 }
