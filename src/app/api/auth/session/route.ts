@@ -33,12 +33,21 @@ export async function POST(request: Request) {
       writeDB(db);
     }
 
+    const isHttps = request.headers.get('x-forwarded-proto') === 'https' || request.url.startsWith('https:');
+    const maxAgeSeconds = 60 * 60 * 24 * 5; // 5 days in seconds
+    const expiresIn = maxAgeSeconds * 1000; // ms for firebase
+
     // If 2FA is NOT required or explicitly disabled, and not yet enabled, allow direct login
     if (!user.totpEnabled && user.totpRequired !== true && !totpCode) {
-      const expiresIn = 60 * 60 * 24 * 5 * 1000;
       const sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn });
       const response = NextResponse.json({ success: true }, { status: 200 });
-      response.cookies.set('session', sessionCookie, { maxAge: expiresIn, httpOnly: true, secure: process.env.NODE_ENV === 'production', path: '/', sameSite: 'lax' });
+      response.cookies.set('session', sessionCookie, {
+        maxAge: maxAgeSeconds,
+        httpOnly: true,
+        secure: isHttps,
+        path: '/',
+        sameSite: 'lax',
+      });
       return response;
     }
 
@@ -93,16 +102,14 @@ export async function POST(request: Request) {
     }
 
     // Create a session cookie valid for 5 days
-    const expiresIn = 60 * 60 * 24 * 5 * 1000;
     const sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn });
-
     const response = NextResponse.json({ success: true }, { status: 200 });
 
     // Set the cookie
     response.cookies.set('session', sessionCookie, {
-      maxAge: expiresIn,
+      maxAge: maxAgeSeconds,
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isHttps,
       path: '/',
       sameSite: 'lax',
     });

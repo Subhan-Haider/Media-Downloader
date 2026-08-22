@@ -93,8 +93,7 @@ export default function LoginPage() {
           setTotpState('verify');
           setTimeout(() => inputRefs.current[0]?.focus(), 150);
         } else if (data.success) {
-          router.push('/admin');
-          router.refresh();
+          window.location.href = '/admin';
         }
       } else {
         setError(data.error || 'Failed to authenticate');
@@ -123,8 +122,7 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        router.push('/admin');
-        router.refresh();
+        window.location.href = '/admin';
       } else {
         setError(data.error || 'Invalid 2FA code');
         // Clear digits on error
