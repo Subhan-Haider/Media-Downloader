@@ -228,20 +228,43 @@ export function getAdmins(): AdminUser[] {
   const db = readDB();
   let admins: any[] = db.admins;
 
-  if (!admins || admins.length === 0) {
+  if (!admins || !Array.isArray(admins) || admins.length === 0) {
     admins = [{ email: 'setupg98@gmail.com', role: 'super' }];
-  } else {
-    // Migration: If admins is an array of strings, convert to array of objects
-    if (typeof admins[0] === 'string') {
-      admins = admins.map(email => ({
-        email,
-        role: email === 'setupg98@gmail.com' ? 'super' : 'full'
-      }));
-      setAdmins(admins);
+    setAdmins(admins);
+    return admins;
+  }
+
+  // Migration: Normalize all admin records to AdminUser objects with lowercased email
+  let changed = false;
+  const normalized: AdminUser[] = [];
+
+  for (const item of admins) {
+    if (typeof item === 'string') {
+      changed = true;
+      const lower = item.trim().toLowerCase();
+      normalized.push({
+        email: lower,
+        role: lower === 'setupg98@gmail.com' ? 'super' : 'full'
+      });
+    } else if (item && typeof item === 'object' && item.email) {
+      const lower = item.email.trim().toLowerCase();
+      normalized.push({
+        email: lower,
+        role: item.role || (lower === 'setupg98@gmail.com' ? 'super' : 'full')
+      });
     }
   }
 
-  return admins;
+  if (normalized.length === 0) {
+    normalized.push({ email: 'setupg98@gmail.com', role: 'super' });
+    changed = true;
+  }
+
+  if (changed) {
+    setAdmins(normalized);
+  }
+
+  return normalized;
 }
 
 export function setAdmins(admins: AdminUser[]) {

@@ -15,26 +15,28 @@ export async function POST(request: Request) {
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const decodedToken = await adminAuth.verifySessionCookie(session);
+    const callerEmail = decodedToken.email?.trim().toLowerCase();
     const admins = getAdmins();
-    const callerRole = admins.find(a => a.email === decodedToken.email)?.role;
+    const callerRole = admins.find(a => a.email.toLowerCase() === callerEmail)?.role;
     
     if (callerRole !== 'super' && callerRole !== 'full') {
       return NextResponse.json({ error: 'Forbidden: Only Super or Full Admins can modify the whitelist' }, { status: 403 });
     }
 
     const { action, email, role = 'limited' } = await request.json();
+    const targetEmail = email?.trim().toLowerCase();
 
     if (action === 'add') {
-      if (email && !admins.some(a => a.email === email)) {
-        admins.push({ email: email.toLowerCase(), role });
+      if (targetEmail && !admins.some(a => a.email.toLowerCase() === targetEmail)) {
+        admins.push({ email: targetEmail, role });
         setAdmins(admins);
       }
     } else if (action === 'remove') {
-      if (email === 'setupg98@gmail.com') {
+      if (targetEmail === 'setupg98@gmail.com') {
         return NextResponse.json({ error: 'Cannot remove the Super Admin' }, { status: 400 });
       }
       
-      const newAdmins = admins.filter(a => a.email !== email);
+      const newAdmins = admins.filter(a => a.email.toLowerCase() !== targetEmail);
       setAdmins(newAdmins);
     }
 

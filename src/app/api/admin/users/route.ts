@@ -10,11 +10,12 @@ export async function GET() {
 
   try {
     const decodedToken = await adminAuth.verifySessionCookie(session);
+    const callerEmail = decodedToken.email?.trim().toLowerCase();
     const admins = getAdmins();
-    const isSuperAdmin = admins.find(a => a.email === decodedToken.email)?.role === 'super';
+    const isSuperAdmin = admins.find(a => a.email.toLowerCase() === callerEmail)?.role === 'super';
     
     // Only super and full admins can view/manage users
-    const userAdmin = admins.find(a => a.email === decodedToken.email);
+    const userAdmin = admins.find(a => a.email.toLowerCase() === callerEmail);
     if (!userAdmin || userAdmin.role === 'limited') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
@@ -23,8 +24,9 @@ export async function GET() {
     const users = db.users || [];
     
     const combinedUsers = users.map(u => {
-      const adminData = admins.find(a => a.email === u.email);
-      const isClaimedKey = db.accessKeys?.some(k => k.ownerEmail === u.email);
+      const uEmail = u.email.toLowerCase();
+      const adminData = admins.find(a => a.email.toLowerCase() === uEmail);
+      const isClaimedKey = db.accessKeys?.some(k => k.ownerEmail?.toLowerCase() === uEmail);
       return {
         email: u.email,
         totpEnabled: u.totpEnabled,
@@ -34,7 +36,7 @@ export async function GET() {
     });
 
     admins.forEach(admin => {
-      if (!combinedUsers.find(u => u.email === admin.email)) {
+      if (!combinedUsers.find(u => u.email.toLowerCase() === admin.email.toLowerCase())) {
         combinedUsers.push({
           email: admin.email,
           totpEnabled: false,
@@ -57,8 +59,9 @@ export async function POST(request: Request) {
 
   try {
     const decodedToken = await adminAuth.verifySessionCookie(session);
+    const callerEmail = decodedToken.email?.trim().toLowerCase();
     const admins = getAdmins();
-    const userAdmin = admins.find(a => a.email === decodedToken.email);
+    const userAdmin = admins.find(a => a.email.toLowerCase() === callerEmail);
     if (!userAdmin || userAdmin.role === 'limited') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }

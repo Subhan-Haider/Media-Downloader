@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ShieldAlert, Server, HardDrive, Cpu, Activity, Settings, RefreshCw, Terminal, Trash2, X, Users, UserPlus, UserMinus, Palette, Edit2, Check, Pause, Play, Unlock, Cookie, Upload, CheckCircle2, XCircle, AlertTriangle, RotateCcw, ExternalLink, Copy } from 'lucide-react';
+import { ShieldAlert, Shield, Server, HardDrive, Cpu, Activity, Settings, RefreshCw, Terminal, Trash2, X, Users, UserPlus, UserMinus, Palette, Edit2, Check, Pause, Play, Unlock, Cookie, Upload, CheckCircle2, XCircle, AlertTriangle, RotateCcw, ExternalLink, Copy } from 'lucide-react';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<any>(null);
@@ -24,8 +24,11 @@ export default function AdminDashboard() {
   const [admins, setAdmins] = useState<{email: string, role: string}[]>([]);
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [newAdminRole, setNewAdminRole] = useState('limited');
+  const [isAdmin, setIsAdmin] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
+  const [authLoaded, setAuthLoaded] = useState(false);
 
   // User Management
   const [users, setUsers] = useState<any[]>([]);
@@ -142,9 +145,15 @@ export default function AdminDashboard() {
     try {
       const res = await fetch('/api/auth/me');
       const data = await res.json();
-      setIsSuperAdmin(data.isSuperAdmin);
-      setUserRole(data.role);
-    } catch (e) {}
+      setIsAdmin(!!data.isAdmin);
+      setIsSuperAdmin(!!data.isSuperAdmin);
+      setUserRole(data.role || (data.isAdmin ? 'full' : null));
+      setAuthEmail(data.email || null);
+    } catch (e) {
+      console.error('Failed to fetch auth state:', e);
+    } finally {
+      setAuthLoaded(true);
+    }
   };
 
   const fetchKeys = async () => {
@@ -391,12 +400,58 @@ export default function AdminDashboard() {
     setTimeout(() => setCopiedUrl(null), 2000);
   };
 
+  const hasAdminAccess = isAdmin || userRole === 'super' || userRole === 'full' || isSuperAdmin;
+  const hasSuperAdminAccess = isSuperAdmin || userRole === 'super';
+
   return (
     <div style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto', color: 'var(--text-primary)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '2rem' }}>
-        <ShieldAlert size={32} color="var(--primary)" />
-        <h1 style={{ fontSize: '2rem', margin: 0 }}>Admin Dashboard</h1>
+      {/* Header & Status */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <ShieldAlert size={32} color="var(--primary)" />
+          <div>
+            <h1 style={{ fontSize: '2rem', margin: 0, lineHeight: 1.2 }}>Admin Dashboard</h1>
+            <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>System metrics, queue health, cookies, and access control</p>
+          </div>
+        </div>
+
+        {/* Quick Actions / Auth Status Badge */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          {authLoaded && hasAdminAccess ? (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(34,197,94,0.1)', color: '#16a34a', borderRadius: '999px', fontSize: '0.825rem', fontWeight: 600, border: '1px solid rgba(34,197,94,0.2)' }}>
+                <CheckCircle2 size={14} />
+                <span>{authEmail || 'Admin'} ({userRole?.toUpperCase() || 'FULL'})</span>
+              </div>
+              <Link href="/settings" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px', background: 'var(--primary)', color: 'white', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none' }}>
+                <Settings size={15} />
+                Settings
+              </Link>
+            </>
+          ) : authLoaded && !hasAdminAccess ? (
+            <Link href="/login" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 16px', background: 'var(--primary)', color: 'white', borderRadius: '8px', fontSize: '0.875rem', fontWeight: 600, textDecoration: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+              <Shield size={16} />
+              Sign In as Admin
+            </Link>
+          ) : null}
+        </div>
       </div>
+
+      {/* Public Monitor Notice if not logged in */}
+      {authLoaded && !hasAdminAccess && (
+        <div style={{ background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(245, 158, 11, 0.08) 100%)', border: '1px solid rgba(239, 68, 68, 0.2)', padding: '1rem 1.25rem', borderRadius: '12px', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <AlertTriangle size={22} color="#ef4444" style={{ flexShrink: 0 }} />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1e293b' }}>Viewing in Monitor Mode</div>
+              <div style={{ fontSize: '0.85rem', color: '#64748b' }}>You are not logged in as an authorized admin. Sign in to access full settings, branding, cookies, user keys, and permissions.</div>
+            </div>
+          </div>
+          <Link href="/login" style={{ padding: '0.5rem 1.2rem', background: 'var(--primary)', color: 'white', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+            Admin Login &rarr;
+          </Link>
+        </div>
+      )}
 
       {error && (
         <div style={{ background: 'rgba(255,0,0,0.1)', border: '1px solid red', padding: '1rem', borderRadius: '8px', marginBottom: '2rem' }}>
@@ -683,7 +738,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {(userRole === 'super' || userRole === 'full') && (
+      {hasAdminAccess && (
         <>
           <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
@@ -1064,7 +1119,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {isSuperAdmin && (
+      {hasSuperAdminAccess && (
         <div style={{ marginTop: '2rem' }}>
           <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>Access Control</h2>
           <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px' }}>
@@ -1128,7 +1183,7 @@ export default function AdminDashboard() {
       )}
 
       {/* User Management */}
-      {(isSuperAdmin || userRole === 'full') && (
+      {hasAdminAccess && (
         <div style={{ marginTop: '2rem' }}>
           <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>User Management</h2>
           <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px' }}>

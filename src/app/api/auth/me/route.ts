@@ -17,7 +17,7 @@ export async function GET() {
   };
 
   if (!session) {
-    return NextResponse.json({ isAdmin: false, isSuperAdmin: false, email: null }, { headers });
+    return NextResponse.json({ isAdmin: false, isSuperAdmin: false, role: null, email: null }, { headers });
   }
 
   try {
@@ -25,17 +25,19 @@ export async function GET() {
     const email = decodedToken.email;
     
     if (!email) {
-      return NextResponse.json({ isAdmin: false, isSuperAdmin: false, email: null }, { headers });
+      return NextResponse.json({ isAdmin: false, isSuperAdmin: false, role: null, email: null }, { headers });
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
     const admins = getAdmins();
-    const adminObj = admins.find(a => a.email.toLowerCase() === email.toLowerCase());
+    const adminObj = admins.find(a => (typeof a === 'string' ? (a as string).toLowerCase() === normalizedEmail : a.email?.toLowerCase() === normalizedEmail));
     
     if (adminObj) {
+      const role = typeof adminObj === 'string' ? 'full' : (adminObj.role || 'full');
       return NextResponse.json({ 
         isAdmin: true, 
-        isSuperAdmin: adminObj.role === 'super',
-        role: adminObj.role,
+        isSuperAdmin: role === 'super',
+        role: role,
         email: email
       }, { headers });
     } else {
@@ -46,7 +48,8 @@ export async function GET() {
         email: email
       }, { headers });
     }
-  } catch (error) {
-    return NextResponse.json({ isAdmin: false, isSuperAdmin: false, email: null }, { headers });
+  } catch (error: any) {
+    console.error('Error in /api/auth/me:', error?.message || error);
+    return NextResponse.json({ isAdmin: false, isSuperAdmin: false, role: null, email: null }, { headers });
   }
 }
