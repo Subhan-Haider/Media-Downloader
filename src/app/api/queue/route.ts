@@ -885,8 +885,14 @@ async function startDownload(id: string, url: string, type: string, quality: str
     '--no-check-certificates',
     '--write-info-json',
     '--concurrent-fragments', '10',
-    '--js-runtimes', `node:${process.execPath}`
+    '--js-runtimes', `node:${process.execPath}`,
+    '--impersonate', 'chrome'
   ];
+
+  const db = readDB();
+  if (db.settings?.proxyUrl) {
+    args.push('--proxy', db.settings.proxyUrl);
+  }
 
   if (fs.existsSync(ffmpegPath)) {
     args.push('--ffmpeg-location', ffmpegPath);

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import youtubedl from 'youtube-dl-exec';
 import { join } from 'path';
 import fs from 'fs';
+import { readDB } from '@/lib/db';
 
 export async function POST(request: Request) {
   const { url, browserAuth } = await request.json();
@@ -9,6 +10,9 @@ export async function POST(request: Request) {
   if (!url) {
     return NextResponse.json({ error: 'URL is required' }, { status: 400 });
   }
+
+  const db = readDB();
+  const proxyUrl = db.settings?.proxyUrl;
 
   try {
 
@@ -18,8 +22,13 @@ export async function POST(request: Request) {
       ignoreErrors: true,
       noCheckCertificates: true,
       format: 'all',
-      jsRuntimes: `node:"${process.execPath}"`
+      jsRuntimes: `node:"${process.execPath}"`,
+      impersonate: 'chrome'
     };
+
+    if (proxyUrl) {
+      options.proxy = proxyUrl;
+    }
 
     const isYouTube = url.includes('youtube.com') || url.includes('youtu.be');
     const isInstagram = url.includes('instagram.com');
@@ -157,6 +166,8 @@ export async function POST(request: Request) {
           let cmd = `"${ytDlpBin}" --print thumbnail --skip-download --no-warnings`;
           if (hasCookies) cmd += ` --cookies "${igCookiesPathAbs}"`;
           else if (browserAuth && browserAuth !== 'none') cmd += ` --cookies-from-browser ${browserAuth}`;
+          cmd += ` --impersonate chrome`;
+          if (proxyUrl) cmd += ` --proxy "${proxyUrl}"`;
           cmd += ` "${url}"`;
           const { stdout } = await execAsync(cmd);
           if (stdout && stdout.trim()) {

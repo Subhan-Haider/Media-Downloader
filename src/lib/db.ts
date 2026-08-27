@@ -76,6 +76,7 @@ export interface DatabaseSchema {
     watermarkPosition?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'center';
     watermarkOpacity?: number;
     watermarkSize?: number;
+    proxyUrl?: string;
   };
   notificationPreferences: Record<string, boolean>;
   admins: any[];

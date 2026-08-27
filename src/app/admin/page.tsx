@@ -50,6 +50,7 @@ export default function AdminDashboard() {
   const [siteTitle, setSiteTitle] = useState('Media Server');
   const [siteDescription, setSiteDescription] = useState('');
   const [announcementText, setAnnouncementText] = useState('');
+  const [proxyUrl, setProxyUrl] = useState('');
   const [savingBrand, setSavingBrand] = useState(false);
 
   // Cookie Manager
@@ -187,6 +188,7 @@ export default function AdminDashboard() {
         if (data.settings.siteTitle) setSiteTitle(data.settings.siteTitle);
         if (data.settings.siteDescription) setSiteDescription(data.settings.siteDescription);
         if (data.settings.announcementText !== undefined) setAnnouncementText(data.settings.announcementText);
+        if (data.settings.proxyUrl !== undefined) setProxyUrl(data.settings.proxyUrl);
       }
     } catch (e) {}
   };
@@ -238,7 +240,7 @@ export default function AdminDashboard() {
       await fetch('/api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: { themeColor, siteTitle, siteDescription, announcementText } })
+        body: JSON.stringify({ settings: { themeColor, siteTitle, siteDescription, announcementText, proxyUrl } })
       });
       alert('Branding updated successfully! Refresh the page to see changes.');
     } catch (e) {
@@ -917,6 +919,17 @@ export default function AdminDashboard() {
                     value={announcementText} 
                     onChange={e => setAnnouncementText(e.target.value)}
                     placeholder="E.g. Server maintenance tonight! (Leave blank to hide banner)"
+                    style={{ padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', gridColumn: '1 / -1' }}>
+                  <label style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>HTTP Proxy URL for Downloader (Fixes IP Bans)</label>
+                  <input 
+                    type="text" 
+                    value={proxyUrl} 
+                    onChange={e => setProxyUrl(e.target.value)}
+                    placeholder="E.g. http://user:pass@ip:port (Leave blank to disable proxy)"
                     style={{ padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
                   />
                 </div>
