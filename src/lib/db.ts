@@ -162,6 +162,16 @@ export function moveToLibrary(id: string) {
     if (db.failedDownloads) {
       db.failedDownloads = db.failedDownloads.filter(f => f.id !== id && f.url !== item.url);
     }
+    
+    // Save successful link
+    try {
+      if (item.url) {
+        fs.appendFileSync(path.join(process.cwd(), 'data', 'successful_downloads.txt'), item.url + '\n');
+      }
+    } catch (e) {
+      console.error('Failed to save successful download link:', e);
+    }
+
     writeDB(db);
   }
 }
