@@ -79,6 +79,7 @@ export interface DatabaseSchema {
   };
   notificationPreferences: Record<string, boolean>;
   admins: any[];
+  whitelist?: any[];
   accessKeys?: AccessKey[];
   users?: UserSettings[];
 }
