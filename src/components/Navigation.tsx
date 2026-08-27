@@ -70,8 +70,9 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
     <>
       <style>{`
         .site-header {
-          position: fixed;
-          top: 0; left: 0; right: 0;
+          position: sticky;
+          top: 0; 
+          width: 100%;
           z-index: 100;
           height: 60px;
           display: flex;
@@ -173,8 +174,8 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
         /* ── Mobile drawer ── */
         .mobile-drawer {
           display: none;
-          position: fixed;
-          top: 60px; left: 0; right: 0;
+          position: absolute;
+          top: 100%; left: 0; right: 0;
           background: var(--card-bg, white);
           border-bottom: 1px solid var(--border);
           backdrop-filter: blur(16px);
@@ -243,30 +244,30 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
-      </header>
 
-      {/* Mobile drawer */}
-      <div className={`mobile-drawer${mobileOpen ? ' open' : ''}`}>
-        {navLinks.map(({ href, icon, label }) => (
-          <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
-            {icon}
-            {label}
-          </Link>
-        ))}
-        {isAdmin ? (
-          <button onClick={handleLogout} className="h-nav-item logout">
-            <LogOut size={17} />
-            Logout
-          </button>
-        ) : (
-          !pathname?.startsWith('/login') && !pathname?.startsWith('/private') && (
-            <Link href="/login" className="h-nav-item" style={{ color: 'var(--primary)', fontWeight: 600 }}>
-              <LogIn size={17} />
-              Sign In
+        {/* Mobile drawer */}
+        <div className={`mobile-drawer${mobileOpen ? ' open' : ''}`}>
+          {navLinks.map(({ href, icon, label }) => (
+            <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
+              {icon}
+              {label}
             </Link>
-          )
-        )}
-      </div>
+          ))}
+          {isAdmin ? (
+            <button onClick={handleLogout} className="h-nav-item logout">
+              <LogOut size={17} />
+              Logout
+            </button>
+          ) : (
+            !pathname?.startsWith('/login') && !pathname?.startsWith('/private') && (
+              <Link href="/login" className="h-nav-item" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+                <LogIn size={17} />
+                Sign In
+              </Link>
+            )
+          )}
+        </div>
+      </header>
     </>
   );
 }
