@@ -731,6 +731,39 @@ async function startDownload(id: string, url: string, type: string, quality: str
         }
       }
 
+      if (url.includes('boyfriendtv.com')) {
+        updateQueueItem(id, { progress: 'Fetching BoyFriendTV media...' });
+        try {
+          const { getBoyFriendTVMedia } = await import('@/lib/boyfriendtv');
+          const bfData = await getBoyFriendTVMedia(url);
+
+          if (bfData.success && bfData.videoUrl) {
+            updateQueueItem(id, { progress: 'Downloading BoyFriendTV video...' });
+            
+            // Try downloading with yt-dlp first using the extracted HLS stream URL
+            const { default: ytdlExec } = await import('youtube-dl-exec');
+            const fs = require('fs');
+            const finalPath = join(process.cwd(), 'data', 'library', `${id}.mp4`);
+            
+            await (ytdlExec as any)(bfData.videoUrl, {
+              o: finalPath,
+              noWarnings: true,
+              noCheckCertificates: true,
+              ffmpegLocation: ffmpegPath,
+            });
+            
+            if (fs.existsSync(finalPath)) {
+              await applyWatermarkPromise(finalPath, id);
+              updateQueueItem(id, { filename: `${id}.mp4`, title: bfData.title, thumbnail: bfData.thumbnail, status: 'completed', progress: 'Completed' });
+              moveToLibrary(id);
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('BoyFriendTV fallback error:', err);
+        }
+      }
+
       if ((url.includes('facebook.com') || url.includes('fb.watch'))) {
         updateQueueItem(id, { progress: 'Fetching Facebook media...' });
         try {
