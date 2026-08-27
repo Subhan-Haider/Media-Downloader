@@ -16,6 +16,10 @@ export default function AdminDashboard() {
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   const [failedMsg, setFailedMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  // Successful Downloads state
+  const [successfulDownloads, setSuccessfulDownloads] = useState<string[]>([]);
+  const [successMsg, setSuccessMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
   // Tools state
   const [scanResult, setScanResult] = useState<any>(null);
   const [isScanning, setIsScanning] = useState(false);
@@ -64,10 +68,12 @@ export default function AdminDashboard() {
     fetchUsers();
     fetchCookieStatus();
     fetchFailedDownloads();
+    fetchSuccessfulDownloads();
     // Poll every 5 seconds
     const interval = setInterval(() => {
       fetchStats();
       fetchFailedDownloads();
+      fetchSuccessfulDownloads();
     }, 5000);
     return () => clearInterval(interval);
   }, []);
@@ -313,6 +319,32 @@ export default function AdminDashboard() {
       if (res.ok) {
         const data = await res.json();
         setFailedDownloads(data.failedDownloads || []);
+      }
+    } catch (e) {}
+  };
+
+  const fetchSuccessfulDownloads = async () => {
+    try {
+      const res = await fetch('/api/admin/successful_downloads');
+      if (res.ok) {
+        const data = await res.json();
+        setSuccessfulDownloads(data.urls || []);
+      }
+    } catch (e) {}
+  };
+
+  const handleClearSuccessful = async () => {
+    if (successfulDownloads.length === 0) return;
+    if (!confirm('Are you sure you want to clear all successful downloads logs?')) return;
+    try {
+      const res = await fetch('/api/admin/successful_downloads', {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessfulDownloads([]);
+        setSuccessMsg({ type: 'success', text: 'Cleared all successful downloads logs.' });
+        setTimeout(() => setSuccessMsg(null), 3000);
       }
     } catch (e) {}
   };
@@ -729,6 +761,86 @@ export default function AdminDashboard() {
                     {/* Error Reason */}
                     <div style={{ fontSize: '0.8rem', color: '#b91c1c', background: 'rgba(239,68,68,0.06)', padding: '0.4rem 0.6rem', borderRadius: '6px', borderLeft: '3px solid #ef4444', wordBreak: 'break-word' }}>
                       <strong>Reason:</strong> {item.error}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Successful Downloads Hub (Visible to all admins) */}
+      <div style={{ marginTop: '2rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
+          <h2 style={{ fontSize: '1.5rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <CheckCircle2 size={24} color={successfulDownloads.length > 0 ? '#22c55e' : 'var(--text-secondary)'} />
+            Successful Downloads Log
+            {successfulDownloads.length > 0 && (
+              <span style={{ fontSize: '0.8rem', background: '#22c55e', color: 'white', padding: '2px 8px', borderRadius: '999px', fontWeight: 600 }}>
+                {successfulDownloads.length}
+              </span>
+            )}
+          </h2>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            {successfulDownloads.length > 0 && (
+              <button
+                onClick={handleClearSuccessful}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: 'transparent', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem' }}
+              >
+                <Trash2 size={14} /> Clear Logs
+              </button>
+            )}
+            <button
+              onClick={fetchSuccessfulDownloads}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 0.8rem', background: 'transparent', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem' }}
+              title="Refresh successful downloads"
+            >
+              <RefreshCw size={14} />
+            </button>
+          </div>
+        </div>
+
+        <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem' }}>
+          {successMsg && (
+            <div style={{ padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1rem', background: successMsg.type === 'success' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: successMsg.type === 'success' ? '#16a34a' : '#dc2626', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem', border: `1px solid ${successMsg.type === 'success' ? '#22c55e' : '#ef4444'}` }}>
+              {successMsg.type === 'success' ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
+              {successMsg.text}
+            </div>
+          )}
+
+          {successfulDownloads.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-secondary)' }}>
+              <CheckCircle2 size={36} color="var(--text-muted)" style={{ margin: '0 auto 0.75rem auto', display: 'block' }} />
+              <p style={{ margin: '0 0 0.25rem 0', fontWeight: 600, color: 'var(--text-primary)' }}>No Successful Downloads Logged</p>
+              <p style={{ margin: 0, fontSize: '0.85rem' }}>Successfully downloaded URLs will appear here.</p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto', paddingRight: '0.5rem' }}>
+              {successfulDownloads.map((url, i) => {
+                const isCopied = copiedUrl === url;
+                return (
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', background: '#ffffff', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                    <div style={{ fontSize: '0.85rem', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, marginRight: '1rem' }} title={url}>
+                      {url}
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                      <button
+                        onClick={() => handleCopyUrl(url)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: isCopied ? '#16a34a' : 'var(--text-muted)' }}
+                        title="Copy URL"
+                      >
+                        {isCopied ? <Check size={16} /> : <Copy size={16} />}
+                      </button>
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', padding: '4px' }}
+                        title="Open URL in new tab"
+                      >
+                        <ExternalLink size={16} />
+                      </a>
                     </div>
                   </div>
                 );
