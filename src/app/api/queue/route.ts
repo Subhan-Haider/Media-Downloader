@@ -885,8 +885,7 @@ async function startDownload(id: string, url: string, type: string, quality: str
     '--no-check-certificates',
     '--write-info-json',
     '--concurrent-fragments', '10',
-    '--js-runtimes', `node:${process.execPath}`,
-    '--impersonate', 'chrome'
+    '--js-runtimes', `node:${process.execPath}`
   ];
 
   const db = readDB();
