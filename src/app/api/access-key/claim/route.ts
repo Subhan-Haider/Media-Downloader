@@ -29,12 +29,15 @@ export async function POST(request: Request) {
 
     const keyObj = db.accessKeys[keyIndex];
 
-    // If key is already claimed by someone else
-    if (keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
-      return NextResponse.json({ error: 'This space is already claimed by another account' }, { status: 403 });
+    // If key is already claimed by someone else, check if user is invited
+    if (keyObj.ownerEmail && keyObj.ownerEmail.toLowerCase() !== userEmail.toLowerCase()) {
+      const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail.toLowerCase());
+      if (!isAllowed) {
+        return NextResponse.json({ error: 'This space is already claimed by another account' }, { status: 403 });
+      }
     }
 
-    let user = db.users?.find(u => u.email === userEmail);
+    let user = db.users?.find(u => u.email.toLowerCase() === userEmail.toLowerCase());
     if (!user) {
       user = { email: userEmail, totpEnabled: false };
       db.users = db.users || [];

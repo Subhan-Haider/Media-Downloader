@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     if (accessKey) {
       const keyObj = db.accessKeys?.find(k => k.key === accessKey);
       // Secure it: if claimed, verify the userEmail matches
-      if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
+      if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail.toLowerCase() !== userEmail?.toLowerCase()) {
         const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
         if (!isAllowed) {
           return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });

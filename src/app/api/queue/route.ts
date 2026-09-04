@@ -221,7 +221,7 @@ export async function GET(request: Request) {
     if (accessKey) {
       const keyObj = db.accessKeys?.find(k => k.key === accessKey);
       // Secure it: if claimed, verify the userEmail matches
-      if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
+      if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail.toLowerCase() !== userEmail?.toLowerCase()) {
         const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
         if (!isAllowed) {
           return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
@@ -325,31 +325,32 @@ export async function POST(request: Request) {
     } catch (e) {}
 
     let matchedKey: string | undefined = undefined;
-    if (db.accessKeys && db.accessKeys.length > 0 && !isAdmin) {
-      if (!accessKey) {
-        return NextResponse.json({ error: 'Access key is required' }, { status: 403 });
-      }
-      const keyObj = db.accessKeys.find(k => k.key === accessKey);
-      if (!keyObj) {
+    if (accessKey) {
+      const keyObj = db.accessKeys?.find(k => k.key === accessKey);
+      if (keyObj) {
+        if (!isAdmin) {
+          if (keyObj.isActive === false) {
+            return NextResponse.json({ error: 'Access key is disabled' }, { status: 403 });
+          }
+          
+          // Verify claim
+          if (keyObj.ownerEmail && keyObj.ownerEmail.toLowerCase() !== userEmail?.toLowerCase()) {
+            const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
+            if (!isAllowed) {
+              return NextResponse.json({ error: 'Unauthorized to use this space' }, { status: 403 });
+            }
+          }
+
+          if (keyObj.usedGb >= keyObj.maxGb) {
+            return NextResponse.json({ error: 'Access key limit reached' }, { status: 403 });
+          }
+        }
+        matchedKey = accessKey;
+      } else if (!isAdmin) {
         return NextResponse.json({ error: 'Invalid access key' }, { status: 403 });
       }
-      
-      if (keyObj.isActive === false) {
-        return NextResponse.json({ error: 'Access key is disabled' }, { status: 403 });
-      }
-      
-      // Verify claim
-      if (keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
-        const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
-        if (!isAllowed) {
-          return NextResponse.json({ error: 'Unauthorized to use this space' }, { status: 403 });
-        }
-      }
-
-      if (keyObj.usedGb >= keyObj.maxGb) {
-        return NextResponse.json({ error: 'Access key limit reached' }, { status: 403 });
-      }
-      matchedKey = accessKey;
+    } else if (db.accessKeys && db.accessKeys.length > 0 && !isAdmin) {
+      return NextResponse.json({ error: 'Access key is required' }, { status: 403 });
     }
 
     const id = randomBytes(8).toString('hex');

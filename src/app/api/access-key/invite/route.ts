@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const db = readDB();
     const keyObj = db.accessKeys?.find(k => k.key === key);
 
-    if (!keyObj || keyObj.ownerEmail !== userEmail) {
+    if (!keyObj || keyObj.ownerEmail?.toLowerCase() !== userEmail?.toLowerCase()) {
       return NextResponse.json({ error: 'Not authorized to manage this space' }, { status: 403 });
     }
 

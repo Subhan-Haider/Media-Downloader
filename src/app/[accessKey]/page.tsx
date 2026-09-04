@@ -791,7 +791,7 @@ export default function PersonalSpacePage() {
         </div>
 
         {/* Access Management (Owner Only) */}
-        {stats?.ownerEmail && stats?.currentUserEmail && stats.ownerEmail === stats.currentUserEmail && (
+        {stats?.ownerEmail && stats?.currentUserEmail && stats.ownerEmail.toLowerCase() === stats.currentUserEmail.toLowerCase() && (
           <div style={{ gridColumn: '1 / -1', marginTop: '1rem' }}>
             <h3 style={{ margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Users size={20} color="var(--primary)" /> Access Management</h3>
             <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>

@@ -37,8 +37,8 @@ export async function POST(request: Request) {
 
     // If key is claimed, check if user matches ownerEmail, is in allowedEmails, or is admin
     if (keyObj.ownerEmail) {
-      const isOwner = keyObj.ownerEmail === userEmail;
-      const isAllowed = keyObj.allowedEmails?.includes(userEmail || '');
+      const isOwner = keyObj.ownerEmail.toLowerCase() === userEmail?.toLowerCase();
+      const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
       if (!isAdmin && !isOwner && !isAllowed) {
         return NextResponse.json({ error: 'Unauthorized', claimed: true }, { status: 403 });
       }
