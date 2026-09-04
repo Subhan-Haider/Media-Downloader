@@ -224,7 +224,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
                 {label}
               </Link>
             ))}
-            {isAdmin ? (
+            {(isAdmin || userEmail) ? (
               <button onClick={handleLogout} className="h-nav-item logout" title={userEmail ? `Signed in as ${userEmail}` : 'Sign Out'}>
                 <LogOut size={17} />
                 Logout
@@ -253,7 +253,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
               {label}
             </Link>
           ))}
-          {isAdmin ? (
+          {(isAdmin || userEmail) ? (
             <button onClick={handleLogout} className="h-nav-item logout">
               <LogOut size={17} />
               Logout
