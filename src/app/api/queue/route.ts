@@ -75,6 +75,121 @@ function applyWatermarkPromise(filePath: string, id: string): Promise<void> {
   });
 }
 
+/**
+ * Download an HLS (.m3u8) playlist using ffmpeg directly.
+ * Handles token-protected streams by forwarding arbitrary HTTP headers.
+ * Updates queue progress using ffmpeg's time= output.
+ */
+function downloadHlsWithFfmpeg(
+  id: string,
+  hlsUrl: string,
+  outputPath: string,
+  headers: Record<string, string>,
+  ffmpegPath: string
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    // Guard: ffmpeg binary must exist
+    if (!fs.existsSync(ffmpegPath)) {
+      return reject(new Error(`ffmpeg binary not found at: ${ffmpegPath}`));
+    }
+
+    // Build the HTTP headers block ffmpeg expects: "Key: Value\r\n" per header
+    const defaultHeaders: Record<string, string> = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+      ...headers,
+    };
+    const headersBlock = Object.entries(defaultHeaders)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('\r\n') + '\r\n';
+
+    updateQueueItem(id, { progress: 'Starting HLS download...' });
+
+    const args = [
+      '-hide_banner',
+      '-loglevel', 'warning',
+      // Allow all protocols needed for HLS (crypto = AES-encrypted segments)
+      '-allowed_extensions', 'ALL',
+      '-protocol_whitelist', 'file,http,https,tcp,tls,crypto',
+      // Reconnect on dropped connections (common with token-protected CDNs)
+      '-reconnect', '1',
+      '-reconnect_streamed', '1',
+      '-reconnect_delay_max', '5',
+      '-headers', headersBlock,
+      '-i', hlsUrl,
+      '-c', 'copy',
+      '-bsf:a', 'aac_adtstoasc',
+      '-movflags', '+faststart',
+      '-y',
+      outputPath
+    ];
+
+    addLog(`[HLS] ffmpeg args for ${id}: ${args.slice(0, 4).join(' ')} -i <url> ...`, 'info');
+
+    const proc = spawn(ffmpegPath, args, { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    activeProcesses[id] = proc;
+    proc.unref();
+
+    // Track total duration for percent calculation
+    let totalSeconds = 0;
+    // Accumulate stderr to include in error messages
+    let lastStderr = '';
+
+    const parseFfmpegTime = (t: string): number => {
+      const parts = t.split(':').map(Number);
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return parts[0] || 0;
+    };
+
+    proc.stderr.on('data', (data: Buffer) => {
+      const text = data.toString();
+      // Keep a rolling window of the last 800 chars for error reporting
+      lastStderr = (lastStderr + text).slice(-800);
+
+      // Extract total duration from ffmpeg's stream info: "Duration: HH:MM:SS.ms"
+      if (!totalSeconds) {
+        const durMatch = text.match(/Duration:\s*(\d+:\d+:[\d.]+)/);
+        if (durMatch) totalSeconds = parseFfmpegTime(durMatch[1]);
+      }
+
+      // Parse current time position: "time=HH:MM:SS.ms"
+      const timeMatch = text.match(/time=(\d+:\d+:[\d.]+)/);
+      if (timeMatch) {
+        const elapsed = parseFfmpegTime(timeMatch[1]);
+        if (totalSeconds > 0) {
+          const pct = Math.min(99, Math.round((elapsed / totalSeconds) * 100));
+          updateQueueItem(id, { progress: `Downloading HLS stream ${pct}%...` });
+        } else {
+          updateQueueItem(id, { progress: `Downloading HLS stream (${timeMatch[1]} elapsed)...` });
+        }
+      }
+
+      // Log auth errors immediately
+      if (/401|403|forbidden|unauthorized/i.test(text)) {
+        addLog(`[HLS] Auth error for ${id}: ${text.trim().slice(0, 200)}`, 'error');
+      }
+    });
+
+    proc.stdout.on('data', () => {}); // drain stdout
+
+    proc.on('error', (err: Error) => {
+      delete activeProcesses[id];
+      reject(new Error(`ffmpeg spawn error: ${err.message}`));
+    });
+
+    proc.on('close', (code: number) => {
+      delete activeProcesses[id];
+      if (code === 0 && fs.existsSync(outputPath)) {
+        resolve();
+      } else {
+        const detail = lastStderr.trim().split('\n').pop()?.trim() || `exit code ${code}`;
+        addLog(`[HLS] ffmpeg failed for ${id} (code ${code}): ${lastStderr.slice(-300)}`, 'error');
+        reject(new Error(`ffmpeg failed (code ${code}): ${detail}`));
+      }
+    });
+  });
+}
+
 // Map to track active download subprocesses
 const activeProcesses: Record<string, ReturnType<typeof spawn>> = {};
 
@@ -158,7 +273,8 @@ export async function DELETE(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { url, type, quality = '1080', embedSubs, browserAuth, isPrivate, accessKey } = body; // type is 'video' or 'audio'
+    const { url, type, quality = '1080', embedSubs, browserAuth, isPrivate, accessKey,
+            hlsHeaders, hlsReferer, hlsUserAgent } = body; // type is 'video' or 'audio'
 
     if (!url) {
       return NextResponse.json({ error: 'URL is required' }, { status: 400 });
@@ -257,7 +373,7 @@ export async function POST(request: Request) {
     }
 
     // Kick off background download
-    startDownload(id, url, type, quality, embedSubs, browserAuth, matchedKey, isAdmin ? null : db.settings?.maxFileSizeMB, !!isPrivate).catch(err => {
+    startDownload(id, url, type, quality, embedSubs, browserAuth, matchedKey, isAdmin ? null : db.settings?.maxFileSizeMB, !!isPrivate, hlsHeaders, hlsReferer, hlsUserAgent).catch(err => {
       console.error('Background download failed:', err);
     });
 
@@ -310,7 +426,20 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
   }
 }
 
-async function startDownload(id: string, url: string, type: string, quality: string, embedSubs: boolean, browserAuth?: string, matchedKey?: string, maxFileSizeMB?: number | null, isPrivate: boolean = false) {
+async function startDownload(
+  id: string,
+  url: string,
+  type: string,
+  quality: string,
+  embedSubs: boolean,
+  browserAuth?: string,
+  matchedKey?: string,
+  maxFileSizeMB?: number | null,
+  isPrivate: boolean = false,
+  hlsHeaders?: Record<string, string>,
+  hlsReferer?: string,
+  hlsUserAgent?: string
+) {
   let isAudio = type === 'audio';
   let isImage = type === 'image';
   let containerExt = isAudio ? 'mp3' : isImage ? 'jpg' : 'mp4';
@@ -342,6 +471,114 @@ async function startDownload(id: string, url: string, type: string, quality: str
       ownerKey: matchedKey
     });
   };
+
+  // --- HLS Stream Special Handling ---
+  // Intercept .m3u8 URLs before yt-dlp so we can forward auth tokens via ffmpeg -headers
+  const isHlsUrl = /\.m3u8(\?|$|#)/i.test(url) || url.includes('/hls/') || url.includes('/playlist.m3u8');
+  if (isHlsUrl && !isAudio) {
+    updateQueueItem(id, { status: 'downloading', progress: 'Preparing HLS download...' });
+
+    // Auto-extract auth tokens from URL query params (token=, auth=, Authorization=, etc.)
+    const collectedHeaders: Record<string, string> = {};
+    try {
+      const urlObj = new URL(url);
+      const tokenParam = urlObj.searchParams.get('token') || urlObj.searchParams.get('auth') || urlObj.searchParams.get('Authorization');
+      if (tokenParam) collectedHeaders['Authorization'] = tokenParam.startsWith('Bearer ') ? tokenParam : `Bearer ${tokenParam}`;
+      const refererParam = urlObj.searchParams.get('referer') || urlObj.searchParams.get('Referer');
+      if (refererParam) collectedHeaders['Referer'] = refererParam;
+    } catch (_) {}
+
+    // Merge caller-supplied headers (highest priority)
+    if (hlsHeaders) Object.assign(collectedHeaders, hlsHeaders);
+    if (hlsReferer) collectedHeaders['Referer'] = hlsReferer;
+    if (hlsUserAgent) collectedHeaders['User-Agent'] = hlsUserAgent;
+
+    const finalPath = join(process.cwd(), 'data', 'library', `${id}.mp4`);
+    fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
+
+    try {
+      await downloadHlsWithFfmpeg(id, url, finalPath, collectedHeaders, ffmpegPath);
+      await applyWatermarkPromise(finalPath, id);
+      updateQueueItem(id, {
+        title: 'HLS Stream Download',
+        filename: `${id}.mp4`,
+        status: 'completed',
+        progress: 'Completed'
+      });
+      moveToLibrary(id);
+      notifyDiscord({ event: 'completed', title: 'HLS Stream Download', url, id, type: 'video' }).catch(() => {});
+    } catch (hlsErr: any) {
+      addLog(`[HLS] ffmpeg attempt failed for ${id}: ${hlsErr.message}`, 'error');
+      updateQueueItem(id, { progress: 'ffmpeg failed, trying yt-dlp fallback...' });
+
+      // Fallback: yt-dlp with --no-check-formats so it treats raw m3u8 as a direct HLS stream
+      // (--hls-prefer-native and --hls-use-mpegts trigger the [generic] extractor for plain .m3u8 URLs)
+      const ytDlpPath = require('youtube-dl-exec/src/constants').YOUTUBE_DL_PATH;
+      const hlsFallbackArgs = [
+        url,
+        '-o', join(process.cwd(), 'data', 'library', `${id}.%(ext)s`),
+        '--no-warnings', '--no-check-certificates',
+        '--ffmpeg-location', ffmpegPath,
+        '--no-check-formats',          // skip format probing — lets yt-dlp download raw m3u8 directly
+        '--merge-output-format', 'mp4',
+        '--concurrent-fragments', '4',
+        '--add-header', `User-Agent:${collectedHeaders['User-Agent'] || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}`,
+      ];
+      if (collectedHeaders['Referer']) hlsFallbackArgs.push('--add-header', `Referer:${collectedHeaders['Referer']}`);
+      if (collectedHeaders['Authorization']) hlsFallbackArgs.push('--add-header', `Authorization:${collectedHeaders['Authorization']}`);
+      // Pass cookies only if the file exists for known platforms
+      const genCookiesPath = join(process.cwd(), 'data', 'youtube_cookies.txt');
+      if (fs.existsSync(genCookiesPath)) hlsFallbackArgs.push('--cookies', genCookiesPath);
+
+      const { spawn: spawnFallback } = require('child_process');
+      const hlsFallbackProc = spawnFallback(ytDlpPath, hlsFallbackArgs, { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      activeProcesses[id] = hlsFallbackProc;
+      hlsFallbackProc.unref();
+
+      let ytdlpStderr = '';
+      hlsFallbackProc.stderr?.on('data', (d: Buffer) => {
+        const t = d.toString();
+        ytdlpStderr = (ytdlpStderr + t).slice(-600);
+        // HLS segment progress from yt-dlp stderr
+        const fragMatch = t.match(/fragment\s+(\d+)\s+of\s+(\d+)/i);
+        if (fragMatch) {
+          const pct = Math.round((+fragMatch[1] / +fragMatch[2]) * 100);
+          updateQueueItem(id, { progress: `Downloading HLS segment ${fragMatch[1]}/${fragMatch[2]} (${pct}%)...` });
+        }
+      });
+
+      hlsFallbackProc.stdout.on('data', (d: Buffer) => {
+        const t = d.toString();
+        const m = t.match(/\[download\]\s+([\d\.]+%) /);
+        if (m) updateQueueItem(id, { progress: `Downloading ${m[1]}...` });
+        const fragM = t.match(/\[download\].*fragment\s+(\d+)\s+of\s+(\d+)/i);
+        if (fragM) {
+          const pct = Math.round((+fragM[1] / +fragM[2]) * 100);
+          updateQueueItem(id, { progress: `Downloading HLS segment ${fragM[1]}/${fragM[2]} (${pct}%)...` });
+        }
+      });
+
+      hlsFallbackProc.on('close', (code: number) => {
+        delete activeProcesses[id];
+        const fp = join(process.cwd(), 'data', 'library', `${id}.mp4`);
+        const fpTs = join(process.cwd(), 'data', 'library', `${id}.ts`);
+        const outputExists = fs.existsSync(fp) || fs.existsSync(fpTs);
+        if (code === 0 || outputExists) {
+          const resolvedPath = fs.existsSync(fp) ? fp : fpTs;
+          applyWatermarkPromise(resolvedPath, id).then(() => { moveToLibrary(id); });
+          updateQueueItem(id, { title: 'HLS Stream Download', filename: `${id}.mp4`, status: 'completed', progress: 'Completed' });
+        } else {
+          const lastLine = ytdlpStderr.trim().split('\n').pop()?.trim() || '';
+          const errMsg = lastLine
+            ? `HLS download failed: ${lastLine.slice(0, 200)}`
+            : `HLS download failed (ffmpeg code 1 + yt-dlp code ${code}). Check if the stream URL is still valid or requires additional headers.`;
+          addLog(`[HLS] yt-dlp fallback failed for ${id} (code ${code}): ${ytdlpStderr.slice(-300)}`, 'error');
+          failItem(errMsg);
+        }
+      });
+    }
+    return;
+  }
 
   // --- Direct Image URL Special Handling ---
   if (url.match(/\.(jpg|jpeg|png|webp|gif|avif)(\?.*)?$/i) || url.includes('preview.redd.it') || url.includes('i.redd.it')) {
@@ -877,6 +1114,10 @@ async function startDownload(id: string, url: string, type: string, quality: str
 
   const { spawn } = require('child_process');
   const ytDlpPath = require('youtube-dl-exec/src/constants').YOUTUBE_DL_PATH;
+
+  // Build base headers to forward (Referer, User-Agent) when caller supplies them
+  const forwardReferer = hlsReferer || '';
+  const forwardUserAgent = hlsUserAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
   
   const args = [
     url,
@@ -886,8 +1127,19 @@ async function startDownload(id: string, url: string, type: string, quality: str
     '--write-info-json',
     '--concurrent-fragments', '10',
     '--js-runtimes', `node:${process.execPath}`,
-    '--impersonate', 'firefox'
+    '--impersonate', 'firefox',
+    '--add-header', `User-Agent:${forwardUserAgent}`,
   ];
+
+  // Forward Referer if provided (important for token-protected streams)
+  if (forwardReferer) {
+    args.push('--add-header', `Referer:${forwardReferer}`);
+  }
+
+  // Forward Authorization header if provided
+  if (hlsHeaders?.['Authorization']) {
+    args.push('--add-header', `Authorization:${hlsHeaders['Authorization']}`);
+  }
 
   const db = readDB();
   if (db.settings?.proxyUrl) {
@@ -961,10 +1213,24 @@ subprocess.stderr.on('data', (data: Buffer) => {
     if (text.includes('429') || text.toLowerCase().includes('rate limit') || text.toLowerCase().includes('too many requests')) {
       notifyDiscord({ event: 'rate_limit_error', title: 'Rate limit hit', url, id, errorMessage: text.substring(0, 300) }).catch(() => {});
     }
+    // HLS segment progress via yt-dlp stderr (e.g. "[hlsnative] Downloading m3u8 manifest")
+    if (text.includes('[hlsnative]') || text.includes('fragment')) {
+      const fragMatch = text.match(/fragment\s+(\d+)\s+of\s+(\d+)/i);
+      if (fragMatch) {
+        const pct = Math.round((+fragMatch[1] / +fragMatch[2]) * 100);
+        updateQueueItem(id, { progress: `Downloading HLS segment ${fragMatch[1]}/${fragMatch[2]} (${pct}%)...` });
+      }
+    }
   });
 
   subprocess.stdout.on('data', (data: Buffer) => {
     const text = data.toString();
+    // HLS fragment progress (yt-dlp stdout: "[download] fragment X of Y")
+    const fragMatch = text.match(/\[download\].*fragment\s+(\d+)\s+of\s+(\d+)/i);
+    if (fragMatch) {
+      const pct = Math.round((+fragMatch[1] / +fragMatch[2]) * 100);
+      updateQueueItem(id, { progress: `Downloading HLS segment ${fragMatch[1]}/${fragMatch[2]} (${pct}%)...` });
+    }
     const match = text.match(/\[download\]\s+([\d\.]+%) /);
     if (match) {
       updateQueueItem(id, { progress: `Downloading ${match[1]}...` });

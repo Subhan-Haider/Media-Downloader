@@ -51,6 +51,9 @@ export default function LibraryPage() {
     fetchLibrary();
     fetchSettings();
     fetchAuth();
+    
+    const interval = setInterval(fetchLibrary, 2000);
+    return () => clearInterval(interval);
   }, []);
 
   const saveSettings = async (days: number, watermark?: boolean) => {
