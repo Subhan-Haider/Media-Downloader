@@ -698,7 +698,7 @@ export default function PersonalSpacePage() {
       </div>
 
       {/* Downloader */}
-      <div className="glass-panel" style={{ padding: '2rem', borderRadius: '16px', marginBottom: '3rem', display: 'flex', gap: '1rem' }}>
+      <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '16px', marginBottom: '3rem', display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
         <input 
           type="text" 
           placeholder="Paste URL to download (e.g., https://youtube.com/...)"
@@ -706,12 +706,12 @@ export default function PersonalSpacePage() {
           onChange={e => setUrl(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleDownload()}
           disabled={usagePercent >= 100 || downloading}
-          style={{ flex: 1, padding: '1rem 1.5rem', borderRadius: '12px', border: '1px solid rgba(0,0,0,0.1)', background: 'rgba(255,255,255,0.8)', fontSize: '1.1rem' }}
+          style={{ flex: '1 1 200px', minWidth: 0, padding: '1rem 1.5rem', borderRadius: '12px', border: '1px solid rgba(0,0,0,0.1)', background: 'rgba(255,255,255,0.8)', fontSize: '1rem' }}
         />
         <button 
           onClick={handleDownload}
           disabled={usagePercent >= 100 || downloading}
-          style={{ padding: '0 2rem', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 600, cursor: (usagePercent >= 100 || downloading) ? 'not-allowed' : 'pointer', opacity: (usagePercent >= 100 || downloading) ? 0.7 : 1, display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+          style={{ flex: '1 1 auto', justifyContent: 'center', minHeight: '54px', padding: '0 2rem', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 600, cursor: (usagePercent >= 100 || downloading) ? 'not-allowed' : 'pointer', opacity: (usagePercent >= 100 || downloading) ? 0.7 : 1, display: 'flex', alignItems: 'center', gap: '0.5rem', whiteSpace: 'nowrap' }}
         >
           {downloading ? <Loader2 className="animate-spin" size={20} /> : <Download size={20} />}
           Download
