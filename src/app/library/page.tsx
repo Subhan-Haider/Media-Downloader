@@ -112,7 +112,6 @@ export default function LibraryPage() {
   };
 
   const filteredLibrary = library.filter(item => {
-    if (item.isPrivate && !isAdmin) return false;
     if (filter === 'All') return true;
     if (!item.filename) return false;
     const ext = item.filename.toLowerCase();

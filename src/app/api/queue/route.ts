@@ -217,16 +217,33 @@ export async function GET(request: Request) {
   } catch (e) {}
 
   let filteredQueue = db.queue;
-  if (!isAdmin && accessKey) {
-    const keyObj = db.accessKeys?.find(k => k.key === accessKey);
-    // Secure it: if claimed, verify the userEmail matches
-    if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
-      const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
-      if (!isAllowed) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+  if (!isAdmin) {
+    if (accessKey) {
+      const keyObj = db.accessKeys?.find(k => k.key === accessKey);
+      // Secure it: if claimed, verify the userEmail matches
+      if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
+        const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
+        if (!isAllowed) {
+          return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+        }
       }
+      filteredQueue = db.queue.filter(q => q.ownerKey === accessKey);
+    } else {
+      // Global queue requested by non-admin
+      filteredQueue = db.queue.filter(item => {
+        if (!item.isPrivate) return true;
+        // If it is private, check if the user has access to its ownerKey space
+        if (item.ownerKey) {
+          const keyObj = db.accessKeys?.find(k => k.key === item.ownerKey);
+          if (!keyObj) return false;
+          if (!keyObj.ownerEmail) return true; // Unclaimed space
+          if (keyObj.ownerEmail.toLowerCase() === userEmail?.toLowerCase()) return true;
+          const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
+          if (isAllowed) return true;
+        }
+        return false;
+      });
     }
-    filteredQueue = db.queue.filter(q => q.ownerKey === accessKey);
   }
 
   return NextResponse.json({ queue: filteredQueue });

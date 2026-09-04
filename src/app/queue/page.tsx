@@ -35,10 +35,7 @@ export default function QueuePage() {
     setQueue(prev => prev.filter(i => i.status !== 'error' && i.status !== 'completed'));
   };
 
-  const filteredQueue = queue.filter(item => {
-    if (item.isPrivate && !isAdmin) return false;
-    return true;
-  });
+  const filteredQueue = queue;
 
   return (
     <div style={{ maxWidth: '800px', margin: '0 auto', padding: '0 0.5rem', boxSizing: 'border-box' }}>
