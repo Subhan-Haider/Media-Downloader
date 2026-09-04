@@ -221,7 +221,10 @@ export async function GET(request: Request) {
     const keyObj = db.accessKeys?.find(k => k.key === accessKey);
     // Secure it: if claimed, verify the userEmail matches
     if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+      const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
+      if (!isAllowed) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+      }
     }
     filteredQueue = db.queue.filter(q => q.ownerKey === accessKey);
   }
@@ -320,7 +323,10 @@ export async function POST(request: Request) {
       
       // Verify claim
       if (keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
-        return NextResponse.json({ error: 'Unauthorized to use this space' }, { status: 403 });
+        const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
+        if (!isAllowed) {
+          return NextResponse.json({ error: 'Unauthorized to use this space' }, { status: 403 });
+        }
       }
 
       if (keyObj.usedGb >= keyObj.maxGb) {

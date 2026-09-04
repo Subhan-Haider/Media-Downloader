@@ -31,6 +31,7 @@ export interface AccessKey {
   maxGb: number;
   usedGb: number;
   ownerEmail?: string;
+  allowedEmails?: string[];
   isActive?: boolean;
 }
 

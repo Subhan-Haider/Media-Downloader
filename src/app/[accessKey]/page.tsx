@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Download, ShieldAlert, CheckCircle2, Loader2, Database, ShieldCheck, Copy, Check, ArrowLeft, KeyRound, Mail, Smartphone } from 'lucide-react';
+import { Download, ShieldAlert, CheckCircle2, Loader2, Database, ShieldCheck, Copy, Check, ArrowLeft, KeyRound, Mail, Smartphone, Users } from 'lucide-react';
 import Link from 'next/link';
 import { signInWithGoogle } from '@/lib/firebase';
 
@@ -13,7 +13,9 @@ export default function PersonalSpacePage() {
 
   const [authStatus, setAuthStatus] = useState<'loading' | 'unclaimed' | 'unauthorized' | 'ready' | 'error'>('loading');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [stats, setStats] = useState<{ name: string; usedGb: number; maxGb: number } | null>(null);
+  const [stats, setStats] = useState<{ name: string; usedGb: number; maxGb: number; ownerEmail?: string; allowedEmails?: string[]; currentUserEmail?: string } | null>(null);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteLoading, setInviteLoading] = useState(false);
   const [url, setUrl] = useState('');
   const [downloading, setDownloading] = useState(false);
   const [queue, setQueue] = useState<any[]>([]);
@@ -65,6 +67,29 @@ export default function PersonalSpacePage() {
       setAuthStatus('error');
     }
   };
+
+  const handleInvite = async (action: 'add' | 'remove', email: string) => {
+    setInviteLoading(true);
+    try {
+      const res = await fetch('/api/access-key/invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: accessKey, email, action })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setStats(prev => prev ? { ...prev, allowedEmails: data.allowedEmails } : null);
+        if (action === 'add') setInviteEmail('');
+      } else {
+        alert(data.error || 'Failed to update access');
+      }
+    } catch (e: any) {
+      alert(`Error: ${e.message}`);
+    } finally {
+      setInviteLoading(false);
+    }
+  };
+
 
   useEffect(() => {
     if (accessKey) checkAccess();
@@ -765,6 +790,50 @@ export default function PersonalSpacePage() {
           </div>
         </div>
 
+        {/* Access Management (Owner Only) */}
+        {stats?.ownerEmail && stats?.currentUserEmail && stats.ownerEmail === stats.currentUserEmail && (
+          <div style={{ gridColumn: '1 / -1', marginTop: '1rem' }}>
+            <h3 style={{ margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Users size={20} color="var(--primary)" /> Access Management</h3>
+            <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <p style={{ margin: 0, color: 'var(--text-muted)' }}>You are the owner of this space. You can invite other Google accounts to access it.</p>
+              
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <input 
+                  type="email" 
+                  placeholder="Enter Google email to invite..." 
+                  value={inviteEmail}
+                  onChange={e => setInviteEmail(e.target.value)}
+                  style={{ flex: '1 1 200px', padding: '0.8rem 1rem', borderRadius: '8px', border: '1px solid rgba(0,0,0,0.1)', background: 'rgba(255,255,255,0.8)' }}
+                />
+                <button 
+                  onClick={() => handleInvite('add', inviteEmail)}
+                  disabled={inviteLoading || !inviteEmail}
+                  style={{ padding: '0.8rem 1.5rem', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 600, cursor: (inviteLoading || !inviteEmail) ? 'not-allowed' : 'pointer', opacity: (inviteLoading || !inviteEmail) ? 0.7 : 1, whiteSpace: 'nowrap' }}
+                >
+                  {inviteLoading ? <Loader2 size={16} className="animate-spin" /> : 'Invite User'}
+                </button>
+              </div>
+
+              {stats.allowedEmails && stats.allowedEmails.length > 0 && (
+                <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-muted)' }}>Invited Users</div>
+                  {stats.allowedEmails.map(email => (
+                    <div key={email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.8rem 1rem', background: 'rgba(0,0,0,0.03)', borderRadius: '8px' }}>
+                      <span>{email}</span>
+                      <button 
+                        onClick={() => handleInvite('remove', email)}
+                        disabled={inviteLoading}
+                        style={{ background: 'none', border: 'none', color: 'red', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

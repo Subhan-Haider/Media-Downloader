@@ -35,9 +35,11 @@ export async function POST(request: Request) {
       }
     } catch (e) {}
 
-    // If key is claimed, check if user matches ownerEmail or is admin
+    // If key is claimed, check if user matches ownerEmail, is in allowedEmails, or is admin
     if (keyObj.ownerEmail) {
-      if (!isAdmin && keyObj.ownerEmail !== userEmail) {
+      const isOwner = keyObj.ownerEmail === userEmail;
+      const isAllowed = keyObj.allowedEmails?.includes(userEmail || '');
+      if (!isAdmin && !isOwner && !isAllowed) {
         return NextResponse.json({ error: 'Unauthorized', claimed: true }, { status: 403 });
       }
     }
@@ -47,7 +49,10 @@ export async function POST(request: Request) {
       claimed: !!keyObj.ownerEmail,
       name: keyObj.name, 
       usedGb: keyObj.usedGb, 
-      maxGb: keyObj.maxGb 
+      maxGb: keyObj.maxGb,
+      ownerEmail: keyObj.ownerEmail,
+      allowedEmails: keyObj.allowedEmails || [],
+      currentUserEmail: userEmail
     });
   } catch (error) {
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
