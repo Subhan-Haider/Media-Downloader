@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { MediaItem } from '@/lib/db';
-import { Play, Download, Trash2, X, ArrowUpRight, Wand2, Music, Volume2, Share2, Settings, Repeat, Repeat1, Lock, Unlock, Cloud } from 'lucide-react';
+import { Play, Download, Trash2, X, ArrowUpRight, Wand2, Music, Volume2, Share2, Settings, Repeat, Repeat1, Lock, Unlock, Cloud, RefreshCw } from 'lucide-react';
 
 export default function LibraryPage() {
   const [library, setLibrary] = useState<MediaItem[]>([]);
@@ -15,6 +15,7 @@ export default function LibraryPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [uploadingExternalId, setUploadingExternalId] = useState<string | null>(null);
+  const [convertingId, setConvertingId] = useState<string | null>(null);
 
   const cycleRepeat = () => {
     setRepeatMode(prev => prev === 'off' ? 'loop' : prev === 'loop' ? 'one' : 'off');
@@ -108,6 +109,29 @@ export default function LibraryPage() {
       alert('Upload error: ' + e.message);
     } finally {
       setUploadingExternalId(null);
+    }
+  };
+
+  const convertToMp4 = async (id: string) => {
+    try {
+      setConvertingId(id);
+      const res = await fetch(`/api/media/${id}/convert`, {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (data.error) {
+        alert('Conversion failed: ' + data.error);
+      } else {
+        // Refresh library to show mp4
+        const libRes = await fetch('/api/library');
+        const libData = await libRes.json();
+        setLibrary(libData.library || []);
+        alert('✅ Converted to MP4 successfully!');
+      }
+    } catch (e: any) {
+      alert('Conversion error: ' + e.message);
+    } finally {
+      setConvertingId(null);
     }
   };
 
@@ -511,8 +535,10 @@ export default function LibraryPage() {
                   </div>
                 )}
                 {(() => {
-                  const isImageFile = item.filename && ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'].some(ext => item.filename.toLowerCase().endsWith(ext));
-                  const isVideoFile = item.filename && ['.mp4', '.webm', '.mkv', '.mov'].some(ext => item.filename.toLowerCase().endsWith(ext));
+                  const fname = item.filename?.toLowerCase() ?? '';
+                  const isPartFile = fname.endsWith('.part');
+                  const isImageFile = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'].some(ext => fname.endsWith(ext));
+                  const isVideoFile = isPartFile || ['.mp4', '.webm', '.mkv', '.mov'].some(ext => fname.endsWith(ext));
 
                   if (isImageFile) {
                     return <img src={`/api/media/${item.id}`} alt={item.title} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} />;
@@ -573,9 +599,24 @@ export default function LibraryPage() {
                       <Unlock size={12} />
                     </div>
                   ) : null}
-                  <div style={{ background: 'rgba(0,0,0,0.8)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.05em' }}>
-                    {item.filename.split('.').pop()?.toUpperCase()}
-                  </div>
+                  {(() => {
+                    const ext = item.filename?.split('.').pop()?.toUpperCase() ?? '';
+                    const isPart = ext === 'PART';
+                    return (
+                      <div style={{
+                        background: isPart ? 'rgba(245, 158, 11, 0.9)' : 'rgba(0,0,0,0.8)',
+                        color: 'white',
+                        padding: '0.2rem 0.5rem',
+                        borderRadius: '4px',
+                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        letterSpacing: '0.05em',
+                        boxShadow: isPart ? '0 0 8px rgba(245,158,11,0.5)' : 'none',
+                      }}>
+                        {ext}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
               <div style={{ padding: '1rem', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
@@ -583,6 +624,24 @@ export default function LibraryPage() {
                   {item.title}
                 </h3>
                 <div style={{ display: 'flex', gap: '0.25rem' }}>
+                  {isAdmin && item.filename?.toLowerCase().endsWith('.part') && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        convertToMp4(item.id);
+                      }}
+                      title="Convert to MP4"
+                      disabled={convertingId === item.id}
+                      style={{
+                        background: 'none', border: 'none', cursor: convertingId === item.id ? 'wait' : 'pointer', color: '#f59e0b',
+                        padding: '0.2rem', borderRadius: '4px', transition: 'background 0.2s', opacity: convertingId === item.id ? 0.5 : 1
+                      }}
+                      onMouseEnter={e => { if (convertingId !== item.id) e.currentTarget.style.background = 'rgba(245, 158, 11, 0.1)' }}
+                      onMouseLeave={e => { if (convertingId !== item.id) e.currentTarget.style.background = 'none' }}
+                    >
+                      <RefreshCw size={18} className={convertingId === item.id ? 'spin' : ''} />
+                    </button>
+                  )}
                   {isAdmin && (
                     <button
                       onClick={(e) => {
