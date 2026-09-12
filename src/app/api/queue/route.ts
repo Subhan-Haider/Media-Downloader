@@ -290,6 +290,40 @@ export async function DELETE(request: Request) {
   return NextResponse.json({ success: true });
 }
 
+export async function PATCH(request: Request) {
+  // Admin-only: rename a queue item's title
+  try {
+    let isAdmin = false;
+    try {
+      const cookieStore = await cookies();
+      const session = cookieStore.get('session')?.value;
+      if (session) {
+        const decodedToken = await adminAuth.verifySessionCookie(session);
+        const userEmail = decodedToken.email || null;
+        const admins = getAdmins();
+        if (userEmail && admins.some(a => a.email.toLowerCase() === (userEmail as string).toLowerCase())) {
+          isAdmin = true;
+        }
+      }
+    } catch (e) {}
+
+    if (!isAdmin) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+    }
+
+    const { id, title } = await request.json();
+    if (!id || typeof title !== 'string' || !title.trim()) {
+      return NextResponse.json({ error: 'id and title are required' }, { status: 400 });
+    }
+
+    updateQueueItem(id, { title: title.trim() });
+    addLog(`Admin renamed queue item ${id} to "${title.trim()}"`, 'info');
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
