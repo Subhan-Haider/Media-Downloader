@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { addToQueue, updateQueueItem, moveToLibrary, readDB, clearErrorsFromQueue, clearAllQueue, cleanupOldMedia, getAdmins, addFailedDownload } from '@/lib/db';
+import { addToQueue, updateQueueItem, moveToLibrary, readDB, writeDB, clearErrorsFromQueue, clearAllQueue, cleanupOldMedia, getAdmins, addFailedDownload } from '@/lib/db';
 import { addLog } from '@/lib/logs';
 import youtubedl from 'youtube-dl-exec';
 import { join } from 'path';
@@ -291,7 +291,7 @@ export async function DELETE(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  // Admin-only: rename a queue item's title
+  // Admin-only: rename a queue/library item title + physical file on disk
   try {
     let isAdmin = false;
     try {
@@ -316,9 +316,60 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'id and title are required' }, { status: 400 });
     }
 
-    updateQueueItem(id, { title: title.trim() });
-    addLog(`Admin renamed queue item ${id} to "${title.trim()}"`, 'info');
-    return NextResponse.json({ success: true });
+    const newTitle = title.trim();
+
+    // Sanitize into a safe filename (keep letters, digits, spaces, hyphens, underscores, dots)
+    const safeBase = newTitle.replace(/[^a-zA-Z0-9 \-_.()]/g, '').trim() || id;
+
+    const db = readDB();
+
+    // Find the item in queue or library to get the current filename/extension
+    const queueItem = db.queue.find(i => i.id === id);
+    const libraryItem = db.library.find(i => i.id === id);
+    const anyItem = queueItem || libraryItem;
+
+    let newFilename: string | undefined;
+
+    if (anyItem?.filename) {
+      const ext = anyItem.filename.split('.').pop() || 'mp4';
+      newFilename = `${safeBase}.${ext}`;
+
+      const libraryDir = join(process.cwd(), 'data', 'library');
+      const oldPath = join(libraryDir, anyItem.filename);
+      const newPath = join(libraryDir, newFilename);
+
+      // Rename the physical file if it exists
+      if (fs.existsSync(oldPath) && oldPath !== newPath) {
+        try {
+          fs.renameSync(oldPath, newPath);
+          addLog(`Admin renamed file on disk: ${anyItem.filename} → ${newFilename}`, 'info');
+        } catch (fsErr: any) {
+          addLog(`Failed to rename file on disk for ${id}: ${fsErr.message}`, 'error');
+          // Don't abort — still update the title in DB
+          newFilename = anyItem.filename; // keep old filename if rename failed
+        }
+      }
+    }
+
+    // Update queue entry
+    if (queueItem) {
+      const updates: Partial<typeof queueItem> = { title: newTitle };
+      if (newFilename) updates.filename = newFilename;
+      updateQueueItem(id, updates);
+    }
+
+    // Update library entry
+    if (libraryItem) {
+      const libIndex = db.library.findIndex(i => i.id === id);
+      if (libIndex !== -1) {
+        db.library[libIndex].title = newTitle;
+        if (newFilename) db.library[libIndex].filename = newFilename;
+        writeDB(db);
+      }
+    }
+
+    addLog(`Admin renamed item ${id} to "${newTitle}"${newFilename ? ` (file: ${newFilename})` : ''}`, 'info');
+    return NextResponse.json({ success: true, newFilename });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
