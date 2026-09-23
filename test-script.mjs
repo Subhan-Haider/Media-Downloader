@@ -1,0 +1,8 @@
+import { getFacebookMedia } from './src/lib/facebook.ts';
+
+async function run() {
+  const result = await getFacebookMedia('https://www.facebook.com/share/p/1KEj95fmVH');
+  console.log(JSON.stringify(result, null, 2));
+}
+
+run();

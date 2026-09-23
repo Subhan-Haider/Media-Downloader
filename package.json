@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -20,9 +20,12 @@
     "next": "16.2.9",
     "nodemailer": "^9.0.1",
     "otplib": "^13.4.1",
+    "puppeteer": "^25.12.0",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "shadowx-fbdl": "^1.1.0",
+    "snapsave-media-downloader": "^2.5.1",
     "youtube-dl-exec": "^3.1.8"
   },
   "devDependencies": {

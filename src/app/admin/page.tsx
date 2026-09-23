@@ -330,7 +330,7 @@ export default function AdminDashboard() {
       const res = await fetch('/api/admin/successful_downloads');
       if (res.ok) {
         const data = await res.json();
-        setSuccessfulDownloads(data.urls || []);
+        setSuccessfulDownloads(data.links || []);
       }
     } catch (e) {}
   };

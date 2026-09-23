@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['youtube-dl-exec', '@distube/ytdl-core'],
+  serverExternalPackages: ['youtube-dl-exec', '@distube/ytdl-core', 'puppeteer'],
   images: {
     remotePatterns: [
       {
@@ -15,6 +15,15 @@ const nextConfig: NextConfig = {
   // symlinks that point outside the project root and crash Turbopack.
   outputFileTracingExcludes: {
     '*': ['**/venv/**', 'venv/**', 'data/venv/**'],
+  },
+  webpack: (config, { dev, isServer }) => {
+    if (dev && !isServer) {
+      config.watchOptions = {
+        ...config.watchOptions,
+        ignored: ['**/data/**'],
+      };
+    }
+    return config;
   },
 };
 

@@ -49,7 +49,13 @@ export async function GET() {
       }, { headers });
     }
   } catch (error: any) {
-    console.error('Error in /api/auth/me:', error?.message || error);
-    return NextResponse.json({ isAdmin: false, isSuperAdmin: false, role: null, email: null }, { headers });
+    if (error?.code !== 'auth/session-cookie-expired' && error?.code !== 'auth/id-token-expired') {
+      console.error('Error in /api/auth/me:', error?.message || error);
+    }
+    
+    const res = NextResponse.json({ isAdmin: false, isSuperAdmin: false, role: null, email: null }, { headers });
+    // Clear the expired cookie
+    res.cookies.delete('session');
+    return res;
   }
 }

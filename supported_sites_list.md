@@ -1,6 +1,6 @@
 # Supported Sites list for yt-dlp
 
-- boyfriendtv.com (via custom extractor fallback)
+- 
 
 10play: [10play]
 10play:season

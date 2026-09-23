@@ -21,6 +21,21 @@ export async function getFacebookMedia(url: string): Promise<FacebookResult> {
     'Mozilla/5.0 (iPhone; CPU iPhone OS 16_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.5 Mobile/15E148 Safari/604.1'
   ];
 
+let bestResult: FacebookResult | null = null;
+
+  try {
+    const puppeteerResult = await getPuppeteerFacebookMedia(url);
+    if (puppeteerResult.success) {
+      return puppeteerResult;
+    }
+  } catch (err: any) {
+    console.warn("Puppeteer scraper failed:", err);
+    try {
+      const fs = (await import('fs')).default;
+      fs.writeFileSync('C:\\Users\\setup\\Videos\\Websites\\Done\\Media-Downloader\\fb-puppeteer-err.txt', err ? err.stack || err.toString() : "Unknown error");
+    } catch (e) {}
+  }
+
   for (const ua of userAgents) {
     try {
       const res = await fetch(url, {
@@ -105,41 +120,25 @@ export async function getFacebookMedia(url: string): Promise<FacebookResult> {
       while ((m = scontentRegex.exec(html)) !== null) {
         const clean = m[0].replace(/\\/g, '').replace(/&amp;/g, '&');
         // Deduplicate and skip tiny thumbnails (profile pics etc.)
-        if (!allScontentUrls.includes(clean)) {
+        if (!allScontentUrls.includes(clean) && 
+            !clean.includes('p200x200') && 
+            !clean.includes('p36x36') && 
+            !clean.includes('p50x50') && 
+            !clean.includes('p75x75') && 
+            !clean.includes('p100x100') && 
+            !clean.includes('p160x160') &&
+            !clean.includes('p40x40')) {
           allScontentUrls.push(clean);
         }
       }
 
-      // Strategy 2: extract photo_ids from JSON and build lookaside URLs
-      const photoIdSet = new Set<string>();
+      const allImageUrls: string[] = allScontentUrls.length > 0
+        ? allScontentUrls
+        : primaryImageUrl
+          ? [primaryImageUrl]
+          : [];
 
-      // Pattern: "photo_id":"123456789"  or  "mediaId":"123456789"
-      const photoIdRegex = /"(?:photo_id|mediaId|media_id|fbid)":\s*"(\d{10,})"/g;
-      while ((m = photoIdRegex.exec(html)) !== null) {
-        photoIdSet.add(m[1]);
-      }
-
-      // Pattern: /photos/123456789 or ?fbid=123456789
-      const fbidRegex = /(?:\/photos?\/|[?&]fbid=)(\d{10,})/g;
-      while ((m = fbidRegex.exec(html)) !== null) {
-        photoIdSet.add(m[1]);
-      }
-
-      // Build lookaside URLs for each photo_id found
-      const lookasideUrls = Array.from(photoIdSet).map(
-        pid => `https://lookaside.fbsbx.com/lookaside/crawler/media/?media_id=${pid}`
-      );
-
-      // Merge: prefer lookaside (higher quality), fall back to scontent CDN URLs
-      const allImageUrls: string[] = lookasideUrls.length > 0
-        ? lookasideUrls
-        : allScontentUrls.length > 0
-          ? allScontentUrls
-          : primaryImageUrl
-            ? [primaryImageUrl]
-            : [];
-
-      if (allImageUrls.length > 0) {
+      if (allImageUrls.length > 1) {
         return {
           success: true,
           title: cleanTitle || 'Facebook Media',
@@ -148,11 +147,22 @@ export async function getFacebookMedia(url: string): Promise<FacebookResult> {
           imageUrls: allImageUrls,
           isVideo: false
         };
+      } else if (allImageUrls.length === 1) {
+        if (!bestResult) {
+          bestResult = {
+            success: true,
+            title: cleanTitle || 'Facebook Media',
+            thumbnail: allImageUrls[0],
+            imageUrl: allImageUrls[0],
+            imageUrls: allImageUrls,
+            isVideo: false
+          };
+        }
       }
 
       // Last resort: single og:image
-      if (primaryImageUrl) {
-        return {
+      if (primaryImageUrl && !bestResult) {
+        bestResult = {
           success: true,
           title: cleanTitle || 'Facebook Media',
           thumbnail: primaryImageUrl,
@@ -166,10 +176,121 @@ export async function getFacebookMedia(url: string): Promise<FacebookResult> {
     }
   }
 
+  if (bestResult) return bestResult;
+
   return {
     success: false,
     title: 'Facebook Post',
     isVideo: false,
     error: 'Could not fetch media from this Facebook post'
   };
+}
+
+async function getPuppeteerFacebookMedia(url: string): Promise<FacebookResult> {
+  let browser = null;
+  try {
+    const puppeteer = (await import('puppeteer')).default;
+    browser = await puppeteer.launch({
+      headless: 'new',
+      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    });
+    const page = await browser.newPage();
+    
+    // 1. Fetch main page with Googlebot UA to get all media IDs via lookaside URLs
+    await page.setUserAgent('Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)');
+    await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
+    
+    const html = await page.content();
+    const title = await page.title();
+    
+    const cleanTitle = title
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#039;/g, "'")
+      .replace(/&#x27;/g, "'")
+      .replace(/&#xb7;/g, '·')
+      .replace(/ \| Facebook$/i, '')
+      .trim();
+
+    // Check for lookaside crawler media IDs
+    const srcs = [...html.matchAll(/src="([^"]+)"/g)].map(m => m[1]);
+    const lookaside = srcs.filter(s => s.includes('lookaside.fbsbx.com/lookaside/crawler/media/?media_id='));
+    const uniqueLookaside = [...new Set(lookaside)];
+    
+    const mediaIds = uniqueLookaside.map(u => {
+      const match = u.match(/media_id=(\d+)/);
+      return match ? match[1] : null;
+    }).filter(Boolean);
+    
+    // Also look for scontent URLs just in case (fallback)
+    const allScontentUrls: string[] = [];
+    const scontentRegex = /https:(?:\\\\\/\\\\\/|\/\/)scontent[^"'\s\\]+\.(?:jpg|png|webp)[^"'\s\\]*/g;
+    let m: RegExpExecArray | null;
+    while ((m = scontentRegex.exec(html)) !== null) {
+      const clean = m[0].replace(/\\/g, '').replace(/&amp;/g, '&');
+      if (!allScontentUrls.includes(clean) && 
+          !clean.includes('p200x200') && 
+          !clean.includes('p36x36') && 
+          !clean.includes('p50x50') && 
+          !clean.includes('p75x75') && 
+          !clean.includes('p100x100') && 
+          !clean.includes('p160x160')) {
+        allScontentUrls.push(clean);
+      }
+    }
+    
+    // 2. Fetch photo.php for each media ID using Desktop UA
+    if (mediaIds.length > 0) {
+      const desktopPage = await browser.newPage();
+      await desktopPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
+      
+      // Limit to 40 images to avoid taking too long
+      const idsToFetch = mediaIds.slice(0, 40);
+      for (const id of idsToFetch) {
+        try {
+          await desktopPage.goto(`https://www.facebook.com/photo.php?fbid=${id}`, { waitUntil: 'domcontentloaded', timeout: 10000 });
+          const photoHtml = await desktopPage.content();
+          const photoMatch = photoHtml.match(/https:(?:\\\\\/\\\\\/|\/\/)scontent[^"'\s\\]+\.(?:jpg|png|webp)[^"'\s\\]*/g);
+          
+          if (photoMatch) {
+            for (const pm of photoMatch) {
+              const clean = pm.replace(/\\/g, '').replace(/&amp;/g, '&');
+              if (!allScontentUrls.includes(clean) && 
+                  !clean.includes('p200x200') && 
+                  !clean.includes('p36x36') && 
+                  !clean.includes('p50x50') && 
+                  !clean.includes('p75x75') && 
+                  !clean.includes('p100x100') && 
+                  !clean.includes('p160x160')) {
+                allScontentUrls.push(clean);
+                break; // Only grab one high-res image per media ID
+              }
+            }
+          }
+        } catch (e) {
+          console.warn(`Could not fetch photo page for ID ${id}`, e);
+        }
+      }
+    }
+    
+    const allImageUrls = allScontentUrls;
+    
+    if (allImageUrls.length > 0) {
+      return {
+        success: true,
+        title: cleanTitle || 'Facebook Media',
+        thumbnail: allImageUrls[0],
+        imageUrl: allImageUrls[0],
+        imageUrls: allImageUrls,
+        isVideo: false
+      };
+    }
+    
+  } catch (err: any) {
+    console.error("Puppeteer internal error:", err);
+  } finally {
+    if (browser) await browser.close();
+  }
+  
+  return { success: false, title: '', isVideo: false };
 }

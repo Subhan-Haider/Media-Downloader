@@ -23,7 +23,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           setUserEmail(data.email || null);
         }
       } catch (e) {
-        console.error(e);
+        // Silently ignore fetch errors to prevent dev overlays when server drops connection
       }
     }
     checkAuth();

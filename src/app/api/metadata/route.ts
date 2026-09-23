@@ -50,6 +50,25 @@ export async function POST(request: Request) {
       }
     }
 
+    // Handle Facebook before yt-dlp (yt-dlp always 404s on Facebook pages)
+    if (url.includes('facebook.com') || url.includes('fb.watch')) {
+      const { getFacebookMedia } = await import('@/lib/facebook');
+      const fbData = await getFacebookMedia(url);
+      if (fbData.success) {
+        const photoCount = fbData.imageUrls ? fbData.imageUrls.length : (fbData.imageUrl ? 1 : 0);
+        return NextResponse.json({
+          title: fbData.title,
+          thumbnail: fbData.thumbnail,
+          duration: '',
+          qualities: fbData.isVideo ? ['720'] : [],
+          isPhoto: !fbData.isVideo,
+          photoCount: !fbData.isVideo && photoCount > 1 ? photoCount : undefined,
+        });
+      }
+      // Hard-fail early — no point running yt-dlp on Facebook
+      return NextResponse.json({ error: fbData.error || 'Could not fetch metadata from this Facebook post. The post may be private or require login.' }, { status: 500 });
+    }
+
     if (browserAuth && browserAuth !== 'none') {
       options.cookiesFromBrowser = browserAuth;
     }
@@ -188,25 +207,6 @@ export async function POST(request: Request) {
         });
       } else {
         console.log("Fallback failed: no image match found via instaloader or yt-dlp");
-      }
-    }
-
-    // Fallback for Facebook posts / share links / reels / videos
-    if (url.includes('facebook.com') || url.includes('fb.watch')) {
-      try {
-        const { getFacebookMedia } = await import('@/lib/facebook');
-        const fbData = await getFacebookMedia(url);
-        if (fbData.success) {
-          return NextResponse.json({
-            title: fbData.title,
-            thumbnail: fbData.thumbnail,
-            duration: '',
-            qualities: fbData.isVideo ? ['720'] : [],
-            isPhoto: !fbData.isVideo
-          });
-        }
-      } catch (fbErr) {
-        console.error('Facebook metadata scrape failed:', fbErr);
       }
     }
 
