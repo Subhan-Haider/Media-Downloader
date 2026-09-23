@@ -1154,10 +1154,47 @@ async function startDownload(
               }
             }
 
-            if (fbData.imageUrl) {
-              updateQueueItem(id, { progress: 'Downloading Facebook image...' });
-              await downloadImageUrl(id, fbData.imageUrl, 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)');
-              updateQueueItem(id, { title: fbData.title, thumbnail: fbData.thumbnail || fbData.imageUrl });
+            // Multi-image support (albums): iterate all discovered image URLs
+            const allFbImages = fbData.imageUrls && fbData.imageUrls.length > 0
+              ? fbData.imageUrls
+              : fbData.imageUrl
+                ? [fbData.imageUrl]
+                : [];
+
+            if (allFbImages.length > 0) {
+              const postTitle = fbData.title || 'Facebook Post';
+              updateQueueItem(id, {
+                progress: `Downloading Facebook image${allFbImages.length > 1 ? 's' : ''}...`,
+                title: allFbImages.length > 1 ? `${postTitle} (1/${allFbImages.length})` : postTitle,
+              });
+
+              const fbUA = 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)';
+              for (let i = 0; i < allFbImages.length; i++) {
+                const imgUrl = allFbImages[i];
+                if (i === 0) {
+                  // Re-use the original queue entry for the first image
+                  await downloadImageUrl(id, imgUrl, fbUA);
+                  updateQueueItem(id, { title: allFbImages.length > 1 ? `${postTitle} (1/${allFbImages.length})` : postTitle, thumbnail: fbData.thumbnail || imgUrl });
+                } else {
+                  // New queue entry for each additional image
+                  const extraId = randomBytes(8).toString('hex');
+                  const urlObj2 = new URL(imgUrl);
+                  const extMatch = urlObj2.pathname.match(/\.([^.]+)$/);
+                  const ext = extMatch ? extMatch[1] : 'jpg';
+                  addToQueue({
+                    id: extraId,
+                    url,
+                    title: `${postTitle} (${i + 1}/${allFbImages.length})`,
+                    filename: `${extraId}.${ext}`,
+                    status: 'downloading',
+                    addedAt: Date.now(),
+                    isPrivate: !!isPrivate,
+                    ownerKey: matchedKey,
+                    progress: `Downloading image ${i + 1}/${allFbImages.length}...`,
+                  });
+                  await downloadImageUrl(extraId, imgUrl, fbUA);
+                }
+              }
               return;
             }
           }
