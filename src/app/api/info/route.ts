@@ -41,6 +41,68 @@ export async function GET(request: Request) {
       });
     }
 
+    if (url.includes('facebook.com') || url.includes('fb.watch')) {
+      try {
+        const { getFacebookMedia } = await import('@/lib/facebook');
+        const fbData = await getFacebookMedia(url);
+        if (fbData.success) {
+          if (fbData.isVideo && fbData.videoUrl) {
+            return NextResponse.json({
+              title: fbData.title || 'Facebook Video',
+              thumbnail: fbData.thumbnail,
+              duration: null,
+              formats: [{
+                itag: 'direct_video',
+                qualityLabel: 'HD Video (MP4)',
+                hasVideo: true,
+                hasAudio: true,
+                container: 'mp4',
+                contentLength: 0,
+              }],
+            });
+          }
+
+          const allImages = fbData.imageUrls && fbData.imageUrls.length > 0
+            ? fbData.imageUrls
+            : fbData.imageUrl
+              ? [fbData.imageUrl]
+              : [];
+
+          if (allImages.length > 1) {
+            return NextResponse.json({
+              isPlaylist: true,
+              title: fbData.title || 'Facebook Album',
+              entries: allImages.map((imgUrl, idx) => ({
+                title: `${fbData.title || 'Facebook Photo'} (${idx + 1}/${allImages.length})`,
+                url: imgUrl,
+                duration: null,
+              })),
+            });
+          } else if (allImages.length === 1) {
+            return NextResponse.json({
+              title: fbData.title || 'Facebook Image',
+              thumbnail: allImages[0],
+              duration: null,
+              formats: [{
+                itag: 'direct_image',
+                qualityLabel: 'High-Res Facebook Image',
+                hasVideo: false,
+                hasAudio: false,
+                container: allImages[0].match(/\.png/i) ? 'png' : 'jpg',
+                contentLength: 0
+              }],
+            });
+          }
+        }
+
+        if (fbData.error) {
+          return NextResponse.json({ error: fbData.error }, { status: 403 });
+        }
+      } catch (e) {
+        console.error('Facebook info error:', e);
+      }
+    }
+
     const options: any = {
       dumpSingleJson: true,
       noWarnings: true,
@@ -178,42 +240,6 @@ export async function GET(request: Request) {
           }
         }
       } catch (e) {}
-    }
-
-    if ((url.includes('facebook.com') || url.includes('fb.watch')) && errMsg.toLowerCase().includes('cannot parse data')) {
-      try {
-        // Fetch to resolve any redirects (like /share/ or fb.watch)
-        const res = await fetch(url, { redirect: 'follow' });
-        const finalUrl = res.url;
-        
-        let fbid = null;
-        const fbidMatch = finalUrl.match(/fbid[=:](\d+)/);
-        if (fbidMatch) {
-          fbid = fbidMatch[1];
-        } else {
-          const pathMatch = finalUrl.match(/\/photos?\/(?:[^\/]+\/)*?(\d+)/);
-          if (pathMatch) fbid = pathMatch[1];
-        }
-
-        if (fbid) {
-          const imageUrl = `https://lookaside.fbsbx.com/lookaside/crawler/media/?media_id=${fbid}`;
-          return NextResponse.json({
-            title: 'Facebook Image',
-            thumbnail: imageUrl,
-            duration: null,
-            formats: [{
-              itag: 'facebook_image', // Custom itag
-              qualityLabel: 'High-Res Facebook Image',
-              hasVideo: false,
-              hasAudio: false,
-              container: 'jpg', // Lookaside usually returns JPEG
-              contentLength: 0
-            }],
-          });
-        }
-      } catch (e) {
-        console.error('Facebook info fallback error:', e);
-      }
     }
 
     console.error('Error fetching video info:', error.stderr || error);

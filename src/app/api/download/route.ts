@@ -28,65 +28,81 @@ export async function GET(request: Request) {
   const safeTitle = encodeURIComponent(title.replace(/[/\\?%*:|"<>]/g, '-'));
 
   try {
-    if (itag === 'direct_image' || url.match(/\.(jpg|jpeg|png|webp|gif|avif)(\?.*)?$/i) || url.includes('preview.redd.it') || url.includes('i.redd.it')) {
-      const imageRes = await fetch(url);
-      if (imageRes.ok && imageRes.body) {
+    // If it's a direct image URL (CDN, reddit, lookaside, etc.)
+    const isDirectImageUrl = url.match(/\.(jpg|jpeg|png|webp|gif|avif)(\?.*)?$/i) ||
+      url.includes('preview.redd.it') ||
+      url.includes('i.redd.it') ||
+      url.includes('scontent') ||
+      url.includes('lookaside');
+
+    if (isDirectImageUrl || (itag === 'direct_image' && !url.includes('facebook.com') && !url.includes('fb.watch'))) {
+      const imageRes = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)'
+        }
+      });
+      const rawType = (imageRes.headers.get('content-type') || '').toLowerCase();
+      if (imageRes.ok && imageRes.body && !rawType.includes('text/html')) {
         const ext = url.match(/\.png/i) ? 'png' : url.match(/\.webp/i) ? 'webp' : 'jpg';
-        const headers = new Headers(imageRes.headers);
+        const headers = new Headers();
+        headers.set('Content-Type', rawType || (ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg'));
         headers.set('Content-Disposition', `attachment; filename="${safeTitle}.${ext}"`);
         return new NextResponse(imageRes.body as any, { headers });
       }
-      throw new Error('Failed to download direct image');
+      throw new Error('The image URL did not return an image (the source may require login).');
     }
 
-    if (itag === 'reddit_image' && url.includes('reddit.com')) {
-      const redirectRes = await fetch(url, { method: 'HEAD' });
-      const finalUrlObj = new URL(redirectRes.url);
-      const embedUrl = 'https://embed.reddit.com' + finalUrlObj.pathname;
-      const res = await fetch(embedUrl);
-      if (res.ok) {
-        const html = await res.text();
-        const match = html.match(/https:\/\/(preview|i)\.redd\.it\/[a-zA-Z0-9_-]+\.(?:jpg|png|webp|gif)(?:\?[^"'\s\\]+)?/);
-        if (match) {
-          const imageUrl = match[0].replace(/&amp;/g, '&');
-          const imageRes = await fetch(imageUrl);
-          if (imageRes.ok && imageRes.body) {
-            const ext = imageUrl.match(/\.png/i) ? 'png' : 'jpg';
-            const headers = new Headers(imageRes.headers);
-            headers.set('Content-Disposition', `attachment; filename="${safeTitle}.${ext}"`);
-            return new NextResponse(imageRes.body as any, { headers });
+    if (itag === 'direct_video' && !url.includes('facebook.com') && !url.includes('fb.watch')) {
+      const videoRes = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+      });
+      if (videoRes.ok && videoRes.body) {
+        const headers = new Headers();
+        headers.set('Content-Type', 'video/mp4');
+        headers.set('Content-Disposition', `attachment; filename="${safeTitle}.mp4"`);
+        return new NextResponse(videoRes.body as any, { headers });
+      }
+      throw new Error('Failed to download direct video');
+    }
+
+    // Facebook post or media
+    if ((url.includes('facebook.com') || url.includes('fb.watch')) && (itag === 'facebook_image' || itag === 'direct_image' || itag === 'direct_video')) {
+      const { getFacebookMedia } = await import('@/lib/facebook');
+      const fbData = await getFacebookMedia(url);
+
+      if (itag === 'direct_video' || fbData.videoUrl) {
+        const targetVid = fbData.videoUrl;
+        if (targetVid) {
+          const videoRes = await fetch(targetVid, {
+            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+          });
+          if (videoRes.ok && videoRes.body) {
+            const headers = new Headers();
+            headers.set('Content-Type', 'video/mp4');
+            headers.set('Content-Disposition', `attachment; filename="${safeTitle}.mp4"`);
+            return new NextResponse(videoRes.body as any, { headers });
           }
         }
       }
-      throw new Error('Failed to fetch Reddit image');
-    }
 
-    if (itag === 'facebook_image' && (url.includes('facebook.com') || url.includes('fb.watch'))) {
-      // Fetch to resolve any redirects (like /share/ or fb.watch)
-      const res = await fetch(url, { redirect: 'follow' });
-      const finalUrl = res.url;
-      
-      let fbid = null;
-      const fbidMatch = finalUrl.match(/fbid[=:](\d+)/);
-      if (fbidMatch) {
-        fbid = fbidMatch[1];
-      } else {
-        const pathMatch = finalUrl.match(/\/photos?\/(?:[^\/]+\/)*?(\d+)/);
-        if (pathMatch) fbid = pathMatch[1];
-      }
+      const targetImg = fbData.imageUrl || (fbData.imageUrls && fbData.imageUrls[0]);
 
-      if (fbid) {
-        const imageUrl = `https://lookaside.fbsbx.com/lookaside/crawler/media/?media_id=${fbid}`;
-        // Fetch the final image using Discordbot
-        const imageRes = await fetch(imageUrl, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' } });
-        if (imageRes.ok && imageRes.body) {
-          const ext = 'jpg'; // Lookaside usually returns JPEG
-          const headers = new Headers(imageRes.headers);
+      if (targetImg) {
+        const imageRes = await fetch(targetImg, {
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' }
+        });
+        const rawType = (imageRes.headers.get('content-type') || '').toLowerCase();
+        if (imageRes.ok && imageRes.body && rawType.startsWith('image/')) {
+          const ext = rawType.includes('png') ? 'png' : rawType.includes('webp') ? 'webp' : 'jpg';
+          const headers = new Headers();
+          headers.set('Content-Type', rawType);
           headers.set('Content-Disposition', `attachment; filename="${safeTitle}.${ext}"`);
           return new NextResponse(imageRes.body as any, { headers });
         }
       }
-      throw new Error('Failed to fetch Facebook image');
+      throw new Error(fbData.error || 'Failed to fetch Facebook media');
     }
 
     if (itag === 'image' && (url.includes('twitter.com') || url.includes('x.com'))) {

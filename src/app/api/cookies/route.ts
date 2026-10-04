@@ -15,7 +15,15 @@ export async function POST(request: Request) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
 
-    const filename = type === 'instagram' ? 'instagram_cookies.txt' : type === 'tubitv' ? 'tubitv_cookies.txt' : type === 'tiktok' ? 'tiktok_cookies.txt' : 'youtube_cookies.txt';
+    const filename = type === 'instagram' 
+      ? 'instagram_cookies.txt' 
+      : type === 'tubitv' 
+        ? 'tubitv_cookies.txt' 
+        : type === 'tiktok' 
+          ? 'tiktok_cookies.txt' 
+          : type === 'facebook'
+            ? 'facebook_cookies.txt'
+            : 'youtube_cookies.txt';
     const cookiesPath = join(dataDir, filename);
     fs.writeFileSync(cookiesPath, cookies, 'utf8');
 

@@ -90,6 +90,10 @@ export default function SettingsPage() {
   const [savingTubiCookies, setSavingTubiCookies] = useState(false);
   const [tubiCookiesSaved, setTubiCookiesSaved] = useState(false);
 
+  const [fbCookies, setFbCookies] = useState('');
+  const [savingFbCookies, setSavingFbCookies] = useState(false);
+  const [fbCookiesSaved, setFbCookiesSaved] = useState(false);
+
   const [systemSettings, setSystemSettings] = useState<{ enableWatermark: boolean }>({ enableWatermark: true });
   const [savingWatermark, setSavingWatermark] = useState(false);
 
@@ -140,13 +144,14 @@ export default function SettingsPage() {
 
   const enabledCount = ALL_EVENTS.filter(e => isEnabled(e)).length;
 
-  const saveCookies = async (type: 'youtube' | 'instagram' | 'tubitv') => {
+  const saveCookies = async (type: 'youtube' | 'instagram' | 'tubitv' | 'facebook') => {
     const isYt = type === 'youtube';
     const isIg = type === 'instagram';
-    const cookieStr = isYt ? ytCookies : isIg ? igCookies : tubiCookies;
-    const setSavingFn = isYt ? setSavingCookies : isIg ? setSavingIgCookies : setSavingTubiCookies;
-    const setSavedFn = isYt ? setCookiesSaved : isIg ? setIgCookiesSaved : setTubiCookiesSaved;
-    const clearCookiesFn = isYt ? setYtCookies : isIg ? setIgCookies : setTubiCookies;
+    const isTubi = type === 'tubitv';
+    const cookieStr = isYt ? ytCookies : isIg ? igCookies : isTubi ? tubiCookies : fbCookies;
+    const setSavingFn = isYt ? setSavingCookies : isIg ? setSavingIgCookies : isTubi ? setSavingTubiCookies : setSavingFbCookies;
+    const setSavedFn = isYt ? setCookiesSaved : isIg ? setIgCookiesSaved : isTubi ? setTubiCookiesSaved : setFbCookiesSaved;
+    const clearCookiesFn = isYt ? setYtCookies : isIg ? setIgCookies : isTubi ? setTubiCookies : setFbCookies;
 
     setSavingFn(true);
     try {
@@ -428,6 +433,47 @@ export default function SettingsPage() {
                 {savingTubiCookies ? 'Saving...' : 'Save Tubi TV Cookies'}
               </button>
               <div className={`save-badge ${tubiCookiesSaved ? 'show' : ''}`} style={{ display: 'flex' }}>
+                <Check size={14} /> Saved successfully!
+              </div>
+            </div>
+          </div>
+
+          <div className="notif-card" style={{ padding: '1.25rem', marginTop: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              <span style={{ fontSize: '1.1rem' }}>🌐</span>
+              <div style={{ fontWeight: 600 }}>Facebook Cookies</div>
+            </div>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem 0' }}>
+              Paste your exported Facebook cookies here (Netscape format or raw cookie string) to download private posts, group albums, and friends-only multi-photo posts.
+            </p>
+            <textarea
+              value={fbCookies}
+              onChange={e => setFbCookies(e.target.value)}
+              placeholder="# Netscape HTTP Cookie File&#10;..."
+              style={{
+                width: '100%',
+                height: '100px',
+                padding: '1rem',
+                borderRadius: '10px',
+                border: '1px solid var(--border)',
+                background: 'rgba(0,0,0,0.02)',
+                color: 'var(--foreground)',
+                fontFamily: 'monospace',
+                fontSize: '0.85rem',
+                resize: 'vertical',
+                marginBottom: '1rem'
+              }}
+            />
+            <div className="cookie-btn-row" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <button 
+                className="bulk-btn success" 
+                onClick={() => saveCookies('facebook')}
+                disabled={savingFbCookies || !fbCookies.trim()}
+                style={{ opacity: (savingFbCookies || !fbCookies.trim()) ? 0.5 : 1 }}
+              >
+                {savingFbCookies ? 'Saving...' : 'Save Facebook Cookies'}
+              </button>
+              <div className={`save-badge ${fbCookiesSaved ? 'show' : ''}`} style={{ display: 'flex' }}>
                 <Check size={14} /> Saved successfully!
               </div>
             </div>

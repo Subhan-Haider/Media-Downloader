@@ -522,6 +522,11 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
     
     const arrayBuffer = await response.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    const head = buffer.subarray(0, 64).toString('utf8').trimStart().toLowerCase();
+    if (contentType.includes('text/html') || head.startsWith('<!doctype') || head.startsWith('<html')) {
+      throw new Error('Source returned a web page instead of an image (it may require login)');
+    }
     fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
     fs.writeFileSync(finalPath, buffer);
     
@@ -1164,8 +1169,9 @@ async function startDownload(
             if (allFbImages.length > 0) {
               const postTitle = fbData.title || 'Facebook Post';
               updateQueueItem(id, {
-                progress: `Downloading Facebook image${allFbImages.length > 1 ? 's' : ''}...`,
                 title: allFbImages.length > 1 ? `${postTitle} (1/${allFbImages.length})` : postTitle,
+                thumbnail: fbData.thumbnail || allFbImages[0],
+                progress: `Downloading Facebook image${allFbImages.length > 1 ? 's' : ''}...`,
               });
 
               const fbUA = 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)';
@@ -1174,7 +1180,6 @@ async function startDownload(
                 if (i === 0) {
                   // Re-use the original queue entry for the first image
                   await downloadImageUrl(id, imgUrl, fbUA);
-                  updateQueueItem(id, { title: allFbImages.length > 1 ? `${postTitle} (1/${allFbImages.length})` : postTitle, thumbnail: fbData.thumbnail || imgUrl });
                 } else {
                   // New queue entry for each additional image
                   const extraId = randomBytes(8).toString('hex');
@@ -1215,7 +1220,7 @@ async function startDownload(
         } catch (err) {
           console.error('All Facebook strategies failed:', err);
         }
-        failItem('Could not fetch media from this Facebook post. The post may be private, a reel with DRM, or require login.');
+        failItem('Facebook requires login to view this post, so it cannot be downloaded anonymously. Paste your Facebook cookies in Settings to download it.');
         return;
       }
 
