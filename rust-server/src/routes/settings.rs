@@ -36,6 +36,9 @@ pub async fn post_settings(
             if let Some(wm) = new_settings.get("enableWatermark").and_then(|v| v.as_bool()) {
                 current.enable_watermark = wm;
             }
+            if let Some(enhance) = new_settings.get("enableImageZoomEnhance").and_then(|v| v.as_bool()) {
+                current.enable_image_zoom_enhance = enhance;
+            }
             if let Some(theme) = new_settings.get("themeColor").and_then(|v| v.as_str()) {
                 current.theme_color = Some(theme.to_string());
             }

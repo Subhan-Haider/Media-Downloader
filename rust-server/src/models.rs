@@ -85,6 +85,8 @@ pub struct Settings {
     pub auto_delete_days: i64,
     #[serde(rename = "enableWatermark", default = "default_true")]
     pub enable_watermark: bool,
+    #[serde(rename = "enableImageZoomEnhance", default = "default_true")]
+    pub enable_image_zoom_enhance: bool,
     #[serde(rename = "themeColor", skip_serializing_if = "Option::is_none")]
     pub theme_color: Option<String>,
     #[serde(rename = "siteTitle", skip_serializing_if = "Option::is_none")]
@@ -114,6 +116,7 @@ impl Default for Settings {
         Self {
             auto_delete_days: 2,
             enable_watermark: true,
+            enable_image_zoom_enhance: true,
             theme_color: Some("#0070f3".to_string()),
             site_title: Some("Media Downloader".to_string()),
             site_description: Some("Download your favorite media easily.".to_string()),

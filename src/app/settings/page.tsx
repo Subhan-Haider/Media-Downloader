@@ -94,8 +94,9 @@ export default function SettingsPage() {
   const [savingFbCookies, setSavingFbCookies] = useState(false);
   const [fbCookiesSaved, setFbCookiesSaved] = useState(false);
 
-  const [systemSettings, setSystemSettings] = useState<{ enableWatermark: boolean }>({ enableWatermark: true });
+  const [systemSettings, setSystemSettings] = useState<{ enableWatermark: boolean; enableImageZoomEnhance?: boolean }>({ enableWatermark: true, enableImageZoomEnhance: true });
   const [savingWatermark, setSavingWatermark] = useState(false);
+  const [savingEnhance, setSavingEnhance] = useState(false);
 
   useEffect(() => {
     fetch('/api/notifications').then(r => r.json()).then(d => setPrefs(d.preferences || {}));
@@ -187,6 +188,25 @@ export default function SettingsPage() {
       setSystemSettings(s => ({ ...s, enableWatermark: !newVal })); // revert
     } finally {
       setSavingWatermark(false);
+    }
+  };
+
+  const toggleImageZoomEnhance = async () => {
+    const newVal = systemSettings.enableImageZoomEnhance === false ? true : false;
+    setSavingEnhance(true);
+    setSystemSettings(s => ({ ...s, enableImageZoomEnhance: newVal }));
+    try {
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ settings: { enableImageZoomEnhance: newVal } }),
+      });
+    } catch (e) {
+      console.error(e);
+      alert('Failed to update image zoom enhancement setting');
+      setSystemSettings(s => ({ ...s, enableImageZoomEnhance: !newVal })); // revert
+    } finally {
+      setSavingEnhance(false);
     }
   };
 
@@ -311,6 +331,19 @@ export default function SettingsPage() {
                 className={`toggle-track ${systemSettings.enableWatermark ? 'on' : 'off'}`} 
                 onClick={savingWatermark ? undefined : toggleWatermark}
                 style={{ opacity: savingWatermark ? 0.5 : 1 }}
+              >
+                <div className="toggle-thumb" />
+              </div>
+            </div>
+            <div className="notif-row">
+              <div className="notif-info">
+                <div className="notif-label">Smart Image Zoom & Auto-Deblur</div>
+                <div className="notif-desc">Automatically sharpens and enhances images when zoomed in, removing blur and recovering high-definition details.</div>
+              </div>
+              <div 
+                className={`toggle-track ${systemSettings.enableImageZoomEnhance !== false ? 'on' : 'off'}`} 
+                onClick={savingEnhance ? undefined : toggleImageZoomEnhance}
+                style={{ opacity: savingEnhance ? 0.5 : 1 }}
               >
                 <div className="toggle-thumb" />
               </div>

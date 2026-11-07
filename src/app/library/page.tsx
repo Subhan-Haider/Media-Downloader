@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { MediaItem } from '@/lib/db';
 import { Play, Download, Trash2, X, ArrowUpRight, Wand2, Music, Volume2, Share2, Settings, Repeat, Repeat1, Lock, Unlock, Cloud, RefreshCw } from 'lucide-react';
+import ZoomableImageViewer from '@/components/ZoomableImageViewer';
 
 export default function LibraryPage() {
   const [library, setLibrary] = useState<MediaItem[]>([]);
@@ -384,7 +385,7 @@ export default function LibraryPage() {
             if (isImage) {
               return (
                 <div style={{ width: '100%', background: '#050505', display: 'flex', justifyContent: 'center', position: 'relative' }}>
-                  <img src={`/api/media/${playingId}`} alt="Image" style={{ width: '100%', maxHeight: '70vh', objectFit: 'contain' }} />
+                  <ZoomableImageViewer src={`/api/media/${playingId}`} alt="Image" mediaId={playingId} maxHeight="70vh" />
                 </div>
               );
             }

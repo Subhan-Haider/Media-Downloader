@@ -67,6 +67,7 @@ export interface DatabaseSchema {
   settings: {
     autoDeleteDays: number;
     enableWatermark?: boolean;
+    enableImageZoomEnhance?: boolean;
     themeColor?: string;
     siteTitle?: string;
     siteDescription?: string;
@@ -94,6 +95,7 @@ const defaultSchema: DatabaseSchema = {
   settings: {
     autoDeleteDays: 2,
     enableWatermark: true,
+    enableImageZoomEnhance: true,
     themeColor: '#0070f3',
     siteTitle: 'Media Downloader',
     siteDescription: 'Download your favorite media easily.',

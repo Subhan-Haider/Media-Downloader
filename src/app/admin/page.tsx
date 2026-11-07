@@ -51,6 +51,7 @@ export default function AdminDashboard() {
   const [siteDescription, setSiteDescription] = useState('');
   const [announcementText, setAnnouncementText] = useState('');
   const [proxyUrl, setProxyUrl] = useState('');
+  const [enableImageZoomEnhance, setEnableImageZoomEnhance] = useState(true);
   const [savingBrand, setSavingBrand] = useState(false);
 
   // Cookie Manager
@@ -189,6 +190,7 @@ export default function AdminDashboard() {
         if (data.settings.siteDescription) setSiteDescription(data.settings.siteDescription);
         if (data.settings.announcementText !== undefined) setAnnouncementText(data.settings.announcementText);
         if (data.settings.proxyUrl !== undefined) setProxyUrl(data.settings.proxyUrl);
+        if (data.settings.enableImageZoomEnhance !== undefined) setEnableImageZoomEnhance(!!data.settings.enableImageZoomEnhance);
       }
     } catch (e) {}
   };
@@ -240,7 +242,7 @@ export default function AdminDashboard() {
       await fetch('/api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: { themeColor, siteTitle, siteDescription, announcementText, proxyUrl } })
+        body: JSON.stringify({ settings: { themeColor, siteTitle, siteDescription, announcementText, proxyUrl, enableImageZoomEnhance } })
       });
       alert('Branding updated successfully! Refresh the page to see changes.');
     } catch (e) {
@@ -932,6 +934,19 @@ export default function AdminDashboard() {
                     placeholder="E.g. http://user:pass@ip:port (Leave blank to disable proxy)"
                     style={{ padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
                   />
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', gridColumn: '1 / -1', marginTop: '0.5rem' }}>
+                  <input 
+                    type="checkbox" 
+                    id="zoomEnhanceCheck"
+                    checked={enableImageZoomEnhance} 
+                    onChange={e => setEnableImageZoomEnhance(e.target.checked)}
+                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                  />
+                  <label htmlFor="zoomEnhanceCheck" style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--foreground)', cursor: 'pointer' }}>
+                    Enable Smart Image Zoom & Auto-Deblur (Removes blur and restores high-definition details when users zoom in)
+                  </label>
                 </div>
 
               </div>

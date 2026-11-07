@@ -32,11 +32,37 @@ export async function GET(
     return new NextResponse('Not found', { status: 404 });
   }
 
-  const filePath = join(process.cwd(), 'data', 'library', item.filename);
+  const url = new URL(request.url);
+  const isDownload = url.searchParams.get('download') === 'true';
+  const isEnhance = url.searchParams.get('enhance') === 'true';
   
+  let targetFilePath = join(process.cwd(), 'data', 'library', item.filename);
+  const fileExtension = item.filename.split('.').pop()?.toLowerCase() || 'mp4';
+  const ext = `.${fileExtension}`;
+  const isImageFile = ['.jpg', '.jpeg', '.png', '.webp', '.avif'].includes(ext);
+
+  if (isEnhance && isImageFile) {
+    const fs = require('fs');
+    const enhancedPath = join(process.cwd(), 'data', 'library', `.enhanced_${item.filename}`);
+    if (!fs.existsSync(enhancedPath)) {
+      try {
+        const { promisify } = require('util');
+        const execAsync = promisify(require('child_process').exec);
+        const pyBin = process.platform === 'win32' ? 'python' : 'python3';
+        const helperPath = join(process.cwd(), 'image_enhancer.py');
+        await execAsync(`"${pyBin}" "${helperPath}" "${targetFilePath}" "${enhancedPath}" 2.0`);
+      } catch (err) {
+        console.error('Enhancement generation failed:', err);
+      }
+    }
+    if (fs.existsSync(enhancedPath)) {
+      targetFilePath = enhancedPath;
+    }
+  }
+
   try {
-    const fileStat = await statAsync(filePath);
-    const stream = createReadStream(filePath);
+    const fileStat = await statAsync(targetFilePath);
+    const stream = createReadStream(targetFilePath);
     
     // For video seeking to work, we need 206 Partial Content support in a real app,
     // but for simplicity we'll just stream it with length.
@@ -51,12 +77,7 @@ export async function GET(
       }
     });
 
-    const url = new URL(request.url);
-    const isDownload = url.searchParams.get('download') === 'true';
     const safeTitle = item.title.replace(/[^a-zA-Z0-9 \-_]/g, '').trim() || 'media';
-    
-    const fileExtension = item.filename.split('.').pop()?.toLowerCase() || 'mp4';
-    const ext = `.${fileExtension}`;
 
     // 🔔 Discord: visitor notification
     const visitorIp = getIp(request);

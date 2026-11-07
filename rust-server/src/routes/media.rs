@@ -19,6 +19,7 @@ const MAX_RANGE_CHUNK: u64 = 4 * 1024 * 1024; // 4MB per unconstrained range req
 #[derive(Debug, Deserialize)]
 pub struct MediaQuery {
     pub download: Option<bool>,
+    pub enhance: Option<bool>,
 }
 
 pub async fn get_media(
@@ -38,7 +39,34 @@ pub async fn get_media(
         }
     };
 
-    let file_path = state.db.library_dir().join(&item.filename);
+    let is_img = item.filename.ends_with(".jpg")
+        || item.filename.ends_with(".jpeg")
+        || item.filename.ends_with(".png")
+        || item.filename.ends_with(".webp");
+
+    let file_path = if query.enhance == Some(true) && is_img {
+        let enhanced_filename = format!(".enhanced_{}", item.filename);
+        let enhanced_path = state.db.library_dir().join(&enhanced_filename);
+        if !enhanced_path.exists() {
+            let py_bin = if cfg!(windows) { "python" } else { "python3" };
+            let orig_path = state.db.library_dir().join(&item.filename);
+            let _ = tokio::process::Command::new(py_bin)
+                .arg("image_enhancer.py")
+                .arg(&orig_path)
+                .arg(&enhanced_path)
+                .arg("2.0")
+                .output()
+                .await;
+        }
+        if enhanced_path.exists() {
+            enhanced_path
+        } else {
+            state.db.library_dir().join(&item.filename)
+        }
+    } else {
+        state.db.library_dir().join(&item.filename)
+    };
+
     let meta = match tokio::fs::metadata(&file_path).await {
         Ok(m) => m,
         Err(_) => return (StatusCode::NOT_FOUND, "File not found on disk").into_response(),

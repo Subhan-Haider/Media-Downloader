@@ -63,6 +63,10 @@ export async function POST(req: Request) {
       }).catch(() => {});
     }
 
+    if (typeof settings?.enableImageZoomEnhance === 'boolean') {
+      db.settings.enableImageZoomEnhance = settings.enableImageZoomEnhance;
+    }
+
     if (settings?.themeColor !== undefined) db.settings.themeColor = settings.themeColor;
     if (settings?.siteTitle !== undefined) db.settings.siteTitle = settings.siteTitle;
     if (settings?.siteDescription !== undefined) db.settings.siteDescription = settings.siteDescription;

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 import { notifyDiscord } from '@/lib/discord';
 import { headers } from 'next/headers';
+import ZoomableImageViewer from '@/components/ZoomableImageViewer';
 
 export const dynamic = 'force-dynamic';
 
@@ -115,7 +116,12 @@ export default async function SharedMediaPage({ params }: { params: Promise<{ id
           {/* Media Player Area */}
           <div style={{ width: '100%', background: 'rgba(0,0,0,0.03)', display: 'flex', justifyContent: 'center', position: 'relative' }}>
             {isImageFile && (
-              <img src={`/api/media/${item.id}`} alt={item.title} style={{ display: 'block', maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain' }} />
+              <ZoomableImageViewer 
+                src={`/api/media/${item.id}`} 
+                alt={item.title} 
+                mediaId={item.id} 
+                maxHeight="75vh" 
+              />
             )}
             
             {isVideoFile && (
