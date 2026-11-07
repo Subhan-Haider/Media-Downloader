@@ -84,13 +84,16 @@ export default function AdminDashboard() {
     try {
       const res = await fetch('/api/admin/stats');
       if (res.ok) {
-        const json = await res.json();
+        const json = await res.json().catch(() => ({}));
         setStats(json.data);
+        setError(null);
+      } else if (res.status === 401) {
+        // Not authenticated yet, monitor mode message is shown
       } else {
         setError('Failed to load stats');
       }
     } catch (err: any) {
-      setError(err.message || 'Error fetching stats');
+      // Ignore network aborts or silent refreshes
     } finally {
       setLoading(false);
     }

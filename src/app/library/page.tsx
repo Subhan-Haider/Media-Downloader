@@ -101,6 +101,23 @@ export default function LibraryPage() {
     }
   };
 
+  const makeAllPublic = async () => {
+    if (!confirm('Make all library items public?')) return;
+    setLibrary(prev => prev.map(i => ({ ...i, isPrivate: false })));
+    try {
+      await Promise.all(
+        library.filter(i => i.isPrivate).map(item =>
+          fetch(`/api/media/${item.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isPrivate: false })
+          })
+        )
+      );
+      alert('All items are now Public!');
+    } catch (e) {}
+  };
+
   const uploadToExternal = async (id: string, isPrivate: boolean = false) => {
     try {
       setUploadingExternalId(id);
@@ -166,7 +183,23 @@ export default function LibraryPage() {
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 0.5rem', boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2.5rem', padding: '1rem 0' }}>
         <h1 style={{ fontSize: '2.5rem', fontWeight: 800, margin: 0, background: 'linear-gradient(135deg, var(--foreground) 0%, var(--text-muted) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.02em' }}>Media Library</h1>
-        <div style={{ display: 'flex', gap: '1rem', position: 'relative' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', position: 'relative', alignItems: 'center' }}>
+          {library.some(i => i.isPrivate) && (
+            <button
+              onClick={makeAllPublic}
+              style={{
+                padding: '0.5rem 0.9rem', borderRadius: '8px', border: '1px solid var(--border)',
+                background: 'var(--card-bg)', color: 'var(--foreground)', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600,
+                transition: 'background 0.2s'
+              }}
+              title="Unlock all private items to make them public"
+            >
+              <Unlock size={16} color="#22c55e" />
+              <span>Make All Public</span>
+            </button>
+          )}
+
           {isAdmin && (
             <button
               onClick={() => setShowSettings(!showSettings)}
@@ -597,31 +630,33 @@ export default function LibraryPage() {
                 <div style={{ position: 'absolute', bottom: '0.5rem', right: '0.5rem', display: 'flex', gap: '0.5rem' }}>
                   {item.isPrivate ? (
                     <div 
-                      onClick={(e) => isAdmin ? togglePrivacy(e, item.id, true) : undefined}
+                      onClick={(e) => togglePrivacy(e, item.id, true)}
                       style={{ 
                         background: 'rgba(239, 68, 68, 0.9)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px',
-                        cursor: isAdmin ? 'pointer' : 'default', transition: 'background 0.2s'
+                        cursor: 'pointer', transition: 'background 0.2s'
                       }} 
-                      onMouseEnter={e => { if (isAdmin) e.currentTarget.style.background = 'rgba(220, 38, 38, 1)' }}
-                      onMouseLeave={e => { if (isAdmin) e.currentTarget.style.background = 'rgba(239, 68, 68, 0.9)' }}
-                      title={isAdmin ? "Click to make Public" : "Private Download"}
+                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(220, 38, 38, 1)' }}
+                      onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.9)' }}
+                      title="Click to make Public"
                     >
                       <Lock size={12} />
+                      <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Private</span>
                     </div>
-                  ) : isAdmin ? (
+                  ) : (
                     <div 
                       onClick={(e) => togglePrivacy(e, item.id, false)}
                       style={{ 
                         background: 'rgba(0, 0, 0, 0.5)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px',
                         cursor: 'pointer', transition: 'background 0.2s'
                       }} 
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.8)'}
+                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(34, 197, 94, 0.8)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'rgba(0, 0, 0, 0.5)'}
                       title="Click to make Private"
                     >
                       <Unlock size={12} />
+                      <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Public</span>
                     </div>
-                  ) : null}
+                  )}
                   {(() => {
                     const ext = item.filename?.split('.').pop()?.toUpperCase() ?? '';
                     const isPart = ext === 'PART';

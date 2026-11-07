@@ -141,6 +141,25 @@ impl DbManager {
         }
     }
 
+    pub async fn update_library_privacy(&self, id: &str, is_private: bool) -> bool {
+        let mut updated = false;
+        {
+            let mut schema = self.state.write().await;
+            if let Some(item) = schema.library.iter_mut().find(|i| i.id == id) {
+                item.is_private = is_private;
+                updated = true;
+            }
+            if let Some(item) = schema.queue.iter_mut().find(|i| i.id == id) {
+                item.is_private = is_private;
+                updated = true;
+            }
+        }
+        if updated {
+            let _ = self.save().await;
+        }
+        updated
+    }
+
     pub async fn delete_library_item(&self, id: &str) -> bool {
         let mut removed_filename: Option<String> = None;
         {

@@ -183,6 +183,28 @@ pub async fn delete_media(
     }
 }
 
+#[derive(Debug, Deserialize)]
+pub struct PatchMediaPayload {
+    #[serde(rename = "isPrivate")]
+    pub is_private: Option<bool>,
+}
+
+pub async fn patch_media(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    Json(payload): Json<PatchMediaPayload>,
+) -> impl IntoResponse {
+    if let Some(is_private) = payload.is_private {
+        let ok = state.db.update_library_privacy(&id, is_private).await;
+        if ok {
+            return (StatusCode::OK, Json(json!({ "success": true, "isPrivate": is_private }))).into_response();
+        } else {
+            return (StatusCode::NOT_FOUND, Json(json!({ "error": "Item not found" }))).into_response();
+        }
+    }
+    (StatusCode::BAD_REQUEST, Json(json!({ "error": "Missing isPrivate in payload" }))).into_response()
+}
+
 pub async fn convert_media(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,

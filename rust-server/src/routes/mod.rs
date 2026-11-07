@@ -63,7 +63,9 @@ pub fn create_router(state: Arc<AppState>) -> Router {
         )
         .route(
             "/api/media/{id}",
-            get(media::get_media).delete(media::delete_media),
+            get(media::get_media)
+                .delete(media::delete_media)
+                .patch(media::patch_media),
         )
         .route("/api/media/{id}/convert", post(media::convert_media))
         .route("/api/thumbnail", get(thumbnail::get_thumbnail))

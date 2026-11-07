@@ -243,8 +243,24 @@ export function getAdmins(): AdminUser[] {
   const db = readDB();
   let admins: any[] = db.admins;
 
+  const defaultEmails = [
+    'setupg98@gmail.com',
+    'subhansyed500@gmail.com',
+    'setupg963@gmail.com',
+  ];
+  if (process.env.ADMIN_EMAIL) {
+    process.env.ADMIN_EMAIL.split(',').forEach(e => {
+      const trimmed = e.trim().toLowerCase();
+      if (trimmed && !defaultEmails.includes(trimmed)) defaultEmails.push(trimmed);
+    });
+  }
+  if (process.env.SMTP_USER) {
+    const trimmed = process.env.SMTP_USER.trim().toLowerCase();
+    if (trimmed && trimmed.includes('@') && !defaultEmails.includes(trimmed)) defaultEmails.push(trimmed);
+  }
+
   if (!admins || !Array.isArray(admins) || admins.length === 0) {
-    admins = [{ email: 'setupg98@gmail.com', role: 'super' }];
+    admins = defaultEmails.map(email => ({ email, role: 'super' as const }));
     setAdmins(admins);
     return admins;
   }
@@ -259,20 +275,23 @@ export function getAdmins(): AdminUser[] {
       const lower = item.trim().toLowerCase();
       normalized.push({
         email: lower,
-        role: lower === 'setupg98@gmail.com' ? 'super' : 'full'
+        role: 'super'
       });
     } else if (item && typeof item === 'object' && item.email) {
       const lower = item.email.trim().toLowerCase();
       normalized.push({
         email: lower,
-        role: item.role || (lower === 'setupg98@gmail.com' ? 'super' : 'full')
+        role: item.role || 'super'
       });
     }
   }
 
-  if (normalized.length === 0) {
-    normalized.push({ email: 'setupg98@gmail.com', role: 'super' });
-    changed = true;
+  // Ensure all recognized admin emails are always present in the admin list
+  for (const def of defaultEmails) {
+    if (!normalized.some(a => a.email.toLowerCase() === def.toLowerCase())) {
+      normalized.push({ email: def, role: 'super' });
+      changed = true;
+    }
   }
 
   if (changed) {
