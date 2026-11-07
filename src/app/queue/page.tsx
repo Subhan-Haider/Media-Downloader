@@ -16,15 +16,19 @@ export default function QueuePage() {
     const fetchQueue = async () => {
       try {
         const res = await fetch('/api/queue');
-        const data = await res.json();
-        setQueue(data.queue || []);
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setQueue(data.queue || []);
+        }
       } catch (e) {}
     };
     const fetchAuth = async () => {
       try {
         const res = await fetch('/api/auth/me');
-        const data = await res.json();
-        setIsAdmin(data.isAdmin);
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setIsAdmin(data.isAdmin);
+        }
       } catch (e) {}
     };
 

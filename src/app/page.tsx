@@ -29,18 +29,18 @@ export default function Home() {
           fetch('/api/auth/me', { cache: 'no-store' }),
           fetch('/api/settings', { cache: 'no-store' })
         ]);
-        const authData = await authRes.json();
-        const settingsData = await settingsRes.json();
+        const authData = authRes.ok ? await authRes.json().catch(() => ({})) : {};
+        const settingsData = settingsRes.ok ? await settingsRes.json().catch(() => ({})) : {};
         
-        setIsAdmin(!!authData.isAdmin);
-        setAccessKeysRequired(!!settingsData.accessKeysRequired);
-        if (settingsData.settings?.sponsorHtml && !authData.isAdmin) {
+        setIsAdmin(!!authData?.isAdmin);
+        setAccessKeysRequired(!!settingsData?.accessKeysRequired);
+        if (settingsData?.settings?.sponsorHtml && !authData?.isAdmin) {
           setSponsorHtml(settingsData.settings.sponsorHtml);
         }
         
         // If we have an access key saved in local storage, use it
         const savedKey = localStorage.getItem('accessKey');
-        if (savedKey && settingsData.accessKeysRequired && !authData.isAdmin) {
+        if (savedKey && settingsData?.accessKeysRequired && !authData?.isAdmin) {
           router.push('/' + savedKey);
         }
       } catch (e) {
@@ -130,7 +130,7 @@ export default function Home() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url, type, quality, embedSubs: true, isPrivate, accessKey }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           if (data.error === 'Invalid access key' || data.error === 'Access key limit reached') {
             setIsUnlocked(false);
@@ -160,7 +160,7 @@ export default function Home() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: accessKey })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.valid) {
         localStorage.setItem('accessKey', accessKey);
         router.push('/' + accessKey);

@@ -152,11 +152,13 @@ export default function AdminDashboard() {
   const fetchAuth = async () => {
     try {
       const res = await fetch('/api/auth/me');
-      const data = await res.json();
-      setIsAdmin(!!data.isAdmin);
-      setIsSuperAdmin(!!data.isSuperAdmin);
-      setUserRole(data.role || (data.isAdmin ? 'full' : null));
-      setAuthEmail(data.email || null);
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setIsAdmin(!!data.isAdmin);
+        setIsSuperAdmin(!!data.isSuperAdmin);
+        setUserRole(data.role || (data.isAdmin ? 'full' : null));
+        setAuthEmail(data.email || null);
+      }
     } catch (e) {
       console.error('Failed to fetch auth state:', e);
     } finally {

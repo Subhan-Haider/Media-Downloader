@@ -30,7 +30,31 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         {
-          source: '/api/:path*',
+          source: '/api/health',
+          destination: `${rustBackendUrl}/api/health`,
+        },
+        {
+          source: '/api/media/:path*',
+          destination: `${rustBackendUrl}/api/media/:path*`,
+        },
+        {
+          source: '/api/download',
+          destination: `${rustBackendUrl}/api/download`,
+        },
+        {
+          source: '/api/progress/:path*',
+          destination: `${rustBackendUrl}/api/progress/:path*`,
+        },
+        {
+          source: '/api/progress',
+          destination: `${rustBackendUrl}/api/progress`,
+        },
+        {
+          source: '/api/thumbnail',
+          destination: `${rustBackendUrl}/api/thumbnail`,
+        },
+        {
+          source: '/api/rust/:path*',
           destination: `${rustBackendUrl}/api/:path*`,
         },
       ],

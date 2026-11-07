@@ -15,12 +15,25 @@ pub mod webhook;
 pub use queue::AppState;
 
 use axum::{
+    http::StatusCode,
+    response::IntoResponse,
     routing::{get, post},
-    Router,
+    Json, Router,
 };
+use serde_json::json;
 use std::sync::Arc;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
+
+async fn fallback_not_found() -> impl IntoResponse {
+    (
+        StatusCode::NOT_FOUND,
+        Json(json!({
+            "error": "Not Found",
+            "status": 404
+        })),
+    )
+}
 
 pub fn create_router(state: Arc<AppState>) -> Router {
     let cors = CorsLayer::new()
@@ -29,6 +42,7 @@ pub fn create_router(state: Arc<AppState>) -> Router {
         .allow_headers(Any);
 
     Router::new()
+        .fallback(fallback_not_found)
         .route("/api/health", get(health::health_check))
         .route(
             "/api/queue",

@@ -46,7 +46,7 @@ export default function PersonalSpacePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: accessKey })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       
       if (res.ok && data.valid) {
         if (data.claimed) {

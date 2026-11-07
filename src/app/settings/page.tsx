@@ -99,8 +99,18 @@ export default function SettingsPage() {
   const [savingEnhance, setSavingEnhance] = useState(false);
 
   useEffect(() => {
-    fetch('/api/notifications').then(r => r.json()).then(d => setPrefs(d.preferences || {}));
-    fetch('/api/settings').then(r => r.json()).then(d => setSystemSettings(d.settings || { enableWatermark: true }));
+    fetch('/api/notifications')
+      .then(async r => {
+        if (!r.ok) return {};
+        return r.json().catch(() => ({}));
+      })
+      .then((d: any) => setPrefs(d?.preferences || {}));
+    fetch('/api/settings')
+      .then(async r => {
+        if (!r.ok) return {};
+        return r.json().catch(() => ({}));
+      })
+      .then((d: any) => setSystemSettings(d?.settings || { enableWatermark: true }));
   }, []);
 
   const isEnabled = (event: string) => prefs[event] !== false; // default true

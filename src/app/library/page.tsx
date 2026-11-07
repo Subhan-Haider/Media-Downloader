@@ -26,18 +26,22 @@ export default function LibraryPage() {
     const fetchLibrary = async () => {
       try {
         const res = await fetch('/api/library');
-        const data = await res.json();
-        setLibrary(data.library || []);
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setLibrary(data.library || []);
+        }
       } catch (e) { }
     };
     const fetchSettings = async () => {
       try {
         const res = await fetch('/api/settings');
-        const data = await res.json();
-        if (data.settings) {
-          setAutoDeleteDays(data.settings.autoDeleteDays);
-          if (data.settings.enableWatermark !== undefined) {
-            setEnableWatermark(data.settings.enableWatermark);
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data.settings) {
+            setAutoDeleteDays(data.settings.autoDeleteDays);
+            if (data.settings.enableWatermark !== undefined) {
+              setEnableWatermark(data.settings.enableWatermark);
+            }
           }
         }
       } catch(e) { }
@@ -45,9 +49,11 @@ export default function LibraryPage() {
     const fetchAuth = async () => {
       try {
         const res = await fetch('/api/auth/me');
-        const data = await res.json();
-        setIsAdmin(data.isAdmin);
-        setIsSuperAdmin(data.isSuperAdmin);
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setIsAdmin(data.isAdmin);
+          setIsSuperAdmin(data.isSuperAdmin);
+        }
       } catch(e) { }
     };
     fetchLibrary();
