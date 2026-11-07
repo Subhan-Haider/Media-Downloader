@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Download, Music, Loader2, Zap, HardDrive, Globe, ShieldCheck, UserX, CloudOff, Image as ImageIcon, Link2, X, Sparkles } from 'lucide-react';
+import { Download, Music, Loader2, ShieldCheck, CloudOff, Image as ImageIcon, Link2, X, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { blogs } from '../data/blogs';
 import styles from './page.module.css';
@@ -218,7 +218,7 @@ export default function Home() {
         </div>
       ) : (
         <div className={`glass-panel ${styles.downloader}`}>
-          <div className={styles.formHeading}><div><span className={styles.stepLabel}>01 / ADD A LINK</span><h2>Start with a URL</h2></div><span className={styles.privacy}><ShieldCheck size={15} /> Private by design</span></div>
+          <div className={styles.formHeading}><div><span className={styles.stepLabel}></span><h2>Start with a URL</h2></div><span className={styles.privacy}><ShieldCheck size={15} /> Private by design</span></div>
 
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -252,16 +252,7 @@ export default function Home() {
             ))}
           </div>
 
-          <button className={styles.addUrl}
-            onClick={() => setUrls([...urls, ''])}
-            style={{
-              background: 'rgba(255, 255, 255, 0.5)', border: '1.5px dashed rgba(99, 102, 241, 0.2)', color: 'var(--text-muted)', cursor: 'pointer',
-              fontSize: '1.05rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-              padding: '1.2rem', width: '100%', borderRadius: '20px', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-            }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.9)'; e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = 'var(--shadow-md)'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)'; e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'rgba(99, 102, 241, 0.2)'; e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
-          >
+          <button className={styles.addUrl} onClick={() => setUrls([...urls, ''])}>
             <span style={{ fontSize: '1.4rem', lineHeight: 1 }}>+</span> Add another URL
           </button>
 
@@ -425,56 +416,6 @@ export default function Home() {
 
         </div>
       )}
-
-      <div className={styles.featureGrid}>
-        <div className={`glass-panel ${styles.featureCard}`} style={{ padding: '2.5rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', boxShadow: 'var(--shadow-lg)' }}>
-          <div className={styles.featureIcon} style={{ width: '56px', height: '56px', borderRadius: '16px', background: 'rgba(99, 102, 241, 0.1)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem' }}>
-            <Globe size={24} />
-          </div>
-          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.8rem', fontWeight: 700 }}>1000+ Sites</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.6, margin: 0 }}>Supports YouTube, TikTok, Twitter, Instagram, Reddit, Tubi TV, and hundreds more.</p>
-        </div>
-
-        <div className={`glass-panel ${styles.featureCard}`} style={{ padding: '2.5rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', boxShadow: 'var(--shadow-lg)' }}>
-          <div className={styles.featureIcon} style={{ width: '56px', height: '56px', borderRadius: '16px', background: 'rgba(244, 63, 94, 0.1)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem' }}>
-            <Zap size={24} />
-          </div>
-          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.8rem', fontWeight: 700 }}>Blazing Fast</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.6, margin: 0 }}>Utilizes maximum bandwidth to fetch raw media streams instantly.</p>
-        </div>
-
-        <div className={`glass-panel ${styles.featureCard}`} style={{ padding: '3rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-          <div className={styles.featureIcon} style={{ width: '64px', height: '64px', borderRadius: '16px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem', boxShadow: 'inset 0 2px 10px rgba(16, 185, 129, 0.05)' }}>
-            <HardDrive size={28} />
-          </div>
-          <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', fontWeight: 800 }}>Local Storage</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>Files are permanently saved to your physical hard drive. Complete ownership.</p>
-        </div>
-
-        <div className={`glass-panel ${styles.featureCard}`} style={{ padding: '3rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-          <div className={styles.featureIcon} style={{ width: '64px', height: '64px', borderRadius: '16px', background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem', boxShadow: 'inset 0 2px 10px rgba(245, 158, 11, 0.05)' }}>
-            <ShieldCheck size={28} />
-          </div>
-          <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', fontWeight: 800 }}>Private & Secure</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>No tracking. No external servers logging your downloads. 100% private.</p>
-        </div>
-
-        <div className={`glass-panel ${styles.featureCard}`} style={{ padding: '3rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-          <div className={styles.featureIcon} style={{ width: '64px', height: '64px', borderRadius: '16px', background: 'rgba(139, 92, 246, 0.1)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem', boxShadow: 'inset 0 2px 10px rgba(139, 92, 246, 0.05)' }}>
-            <UserX size={28} />
-          </div>
-          <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', fontWeight: 800 }}>No Signup Required</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>Start downloading immediately. No accounts, no logins, no premium tiers.</p>
-        </div>
-
-        <div className={`glass-panel ${styles.featureCard}`} style={{ padding: '3rem 2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-          <div className={styles.featureIcon} style={{ width: '64px', height: '64px', borderRadius: '16px', background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem', boxShadow: 'inset 0 2px 10px rgba(99, 102, 241, 0.05)' }}>
-            <CloudOff size={28} />
-          </div>
-          <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', fontWeight: 800 }}>Zero Cloud Storage</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>We don't hold your files hostage. Everything goes straight to your device.</p>
-        </div>
-      </div>
 
       <section style={{ marginTop: '8rem', maxWidth: '800px', width: '100%', padding: '0 1rem' }}>
         <h2 style={{ fontSize: '2.5rem', fontWeight: 800, textAlign: 'center', marginBottom: '1rem' }}>Simple by Design</h2>

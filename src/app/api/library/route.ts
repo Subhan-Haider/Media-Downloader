@@ -42,20 +42,8 @@ export async function GET(request: Request) {
       }
       filteredLibrary = db.library.filter(q => q.ownerKey === accessKey);
     } else {
-      // Global library requested by non-admin
-      filteredLibrary = db.library.filter(item => {
-        if (!item.isPrivate) return true;
-        // If it is private, check if the user has access to its ownerKey space
-        if (item.ownerKey) {
-          const keyObj = db.accessKeys?.find(k => k.key === item.ownerKey);
-          if (!keyObj) return false;
-          if (!keyObj.ownerEmail) return true; // Unclaimed space
-          if (keyObj.ownerEmail.toLowerCase() === userEmail?.toLowerCase()) return true;
-          const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
-          if (isAllowed) return true;
-        }
-        return false;
-      });
+      // Global library requested by non-admin: strictly public items only
+      filteredLibrary = db.library.filter(item => !item.isPrivate && !item.ownerKey);
     }
   }
 

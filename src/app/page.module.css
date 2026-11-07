@@ -210,7 +210,7 @@ a.secondary {
 
 .downloader {
   width: 100%;
-  max-width: 780px;
+  max-width: 700px;
   padding: clamp(1.25rem, 4vw, 2.3rem) !important;
   display: flex;
   flex-direction: column;
@@ -224,49 +224,6 @@ a.secondary {
 }
 
 .downloader:hover { transform: none !important; }
-
-.featureGrid {
-  width: 100%;
-  max-width: 1000px;
-  margin-top: 5rem;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1rem;
-  padding: 0 .25rem;
-}
-
-.featureCard {
-  padding: 2.25rem 1.75rem !important;
-  border-radius: 18px !important;
-  border: 1px solid rgba(20, 20, 20, .075) !important;
-  background: #fff !important;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, .035) !important;
-  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease !important;
-}
-
-.featureCard:hover {
-  transform: translateY(-4px) !important;
-  border-color: rgba(20, 20, 20, .14) !important;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, .07) !important;
-}
-
-.featureIcon {
-  width: 48px !important;
-  height: 48px !important;
-  margin-bottom: 1.3rem !important;
-  border-radius: 14px !important;
-  box-shadow: none !important;
-}
-
-.featureCard:nth-child(1) .featureIcon { background: #edf3ff !important; color: #4168ad !important; }
-.featureCard:nth-child(2) .featureIcon { background: #f4effb !important; color: #8057a6 !important; }
-.featureCard:nth-child(3) .featureIcon { background: #eaf5ef !important; color: #3c795c !important; }
-.featureCard:nth-child(4) .featureIcon { background: #fbf3e8 !important; color: #9a7037 !important; }
-.featureCard:nth-child(5) .featureIcon { background: #f1effb !important; color: #6559a4 !important; }
-.featureCard:nth-child(6) .featureIcon { background: #edf4f5 !important; color: #4b737b !important; }
-
-.featureCard h3 { color: #252525; letter-spacing: -.025em; }
-.featureCard p { color: #777 !important; }
 
 .formHeading {
   display: flex;
@@ -357,6 +314,8 @@ a.secondary {
   box-shadow: none !important;
 }
 
+.addUrl:active { transform: scale(.995); }
+
 .downloader :global(.download-buttons) { margin-top: .2rem; gap: .65rem; }
 .downloader :global(.select-premium) { min-width: 145px; height: 54px; }
 .downloader :global(.btn) { height: 54px; border-radius: 13px; font-size: .92rem; }
@@ -377,5 +336,4 @@ a.secondary {
   .privacy { margin-top: .3rem; font-size: .7rem; }
   .urlInput { height: 60px; font-size: .9rem !important; }
   .downloader :global(.download-buttons) { gap: .55rem; }
-  .featureGrid { grid-template-columns: 1fr; gap: .75rem; margin-top: 3rem; }
 }

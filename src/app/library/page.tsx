@@ -9,6 +9,7 @@ export default function LibraryPage() {
   const [library, setLibrary] = useState<MediaItem[]>([]);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'All' | 'Video' | 'Audio' | 'Image'>('All');
+  const [privacyFilter, setPrivacyFilter] = useState<'all' | 'public' | 'private'>('all');
   const [showSettings, setShowSettings] = useState(false);
   const [autoDeleteDays, setAutoDeleteDays] = useState<number>(2);
   const [enableWatermark, setEnableWatermark] = useState<boolean>(true);
@@ -118,6 +119,23 @@ export default function LibraryPage() {
     } catch (e) {}
   };
 
+  const makeAllPrivate = async () => {
+    if (!confirm('Make all library items private (hidden from public visitors)?')) return;
+    setLibrary(prev => prev.map(i => ({ ...i, isPrivate: true })));
+    try {
+      await Promise.all(
+        library.filter(i => !i.isPrivate).map(item =>
+          fetch(`/api/media/${item.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isPrivate: true })
+          })
+        )
+      );
+      alert('All items are now Private (Admin only)!');
+    } catch (e) {}
+  };
+
   const uploadToExternal = async (id: string, isPrivate: boolean = false) => {
     try {
       setUploadingExternalId(id);
@@ -166,6 +184,10 @@ export default function LibraryPage() {
   };
 
   const filteredLibrary = library.filter(item => {
+    if (isAdmin) {
+      if (privacyFilter === 'public' && item.isPrivate) return false;
+      if (privacyFilter === 'private' && !item.isPrivate) return false;
+    }
     if (filter === 'All') return true;
     if (!item.filename) return false;
     const ext = item.filename.toLowerCase();
@@ -183,8 +205,8 @@ export default function LibraryPage() {
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 0.5rem', boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2.5rem', padding: '1rem 0' }}>
         <h1 style={{ fontSize: '2.5rem', fontWeight: 800, margin: 0, background: 'linear-gradient(135deg, var(--foreground) 0%, var(--text-muted) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.02em' }}>Media Library</h1>
-        <div style={{ display: 'flex', gap: '0.75rem', position: 'relative', alignItems: 'center' }}>
-          {library.some(i => i.isPrivate) && (
+        <div style={{ display: 'flex', gap: '0.75rem', position: 'relative', alignItems: 'center', flexWrap: 'wrap' }}>
+          {isAdmin && library.some(i => i.isPrivate) && (
             <button
               onClick={makeAllPublic}
               style={{
@@ -197,6 +219,22 @@ export default function LibraryPage() {
             >
               <Unlock size={16} color="#22c55e" />
               <span>Make All Public</span>
+            </button>
+          )}
+
+          {isAdmin && library.some(i => !i.isPrivate) && (
+            <button
+              onClick={makeAllPrivate}
+              style={{
+                padding: '0.5rem 0.9rem', borderRadius: '8px', border: '1px solid var(--border)',
+                background: 'var(--card-bg)', color: 'var(--foreground)', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600,
+                transition: 'background 0.2s'
+              }}
+              title="Make all items private (admin only)"
+            >
+              <Lock size={16} color="#ef4444" />
+              <span>Make All Private</span>
             </button>
           )}
 
@@ -330,31 +368,63 @@ export default function LibraryPage() {
 
       {/* Filters */}
       {library.length > 0 && (
-        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '2.5rem', overflowX: 'auto', paddingBottom: '0.5rem', WebkitOverflowScrolling: 'touch' }}>
-          {(['All', 'Video', 'Audio', 'Image'] as const).map(f => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              style={{
-                padding: '0.6rem 1.5rem',
-                borderRadius: '9999px',
-                border: filter === f ? '1px solid rgba(var(--primary-rgb), 0.5)' : '1px solid var(--border)',
-                background: filter === f ? 'var(--primary)' : 'rgba(255, 255, 255, 0.4)',
-                color: filter === f ? 'white' : 'var(--foreground)',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                backdropFilter: 'blur(12px)',
-                boxShadow: filter === f ? '0 8px 20px rgba(var(--primary-rgb, 0, 112, 243), 0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
-                transform: filter === f ? 'translateY(-1px)' : 'none',
-                flexShrink: 0
-              }}
-              onMouseEnter={e => { if (filter !== f) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.08)'; } }}
-              onMouseLeave={e => { if (filter !== f) { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.04)'; } }}
-            >
-              {f === 'All' ? 'All' : f + 's'}
-            </button>
-          ))}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2.5rem' }}>
+          <div style={{ display: 'flex', gap: '0.75rem', overflowX: 'auto', paddingBottom: '0.5rem', WebkitOverflowScrolling: 'touch' }}>
+            {(['All', 'Video', 'Audio', 'Image'] as const).map(f => (
+              <button
+                key={f}
+                onClick={() => setFilter(f)}
+                style={{
+                  padding: '0.6rem 1.5rem',
+                  borderRadius: '9999px',
+                  border: filter === f ? '1px solid rgba(var(--primary-rgb), 0.5)' : '1px solid var(--border)',
+                  background: filter === f ? 'var(--primary)' : 'rgba(255, 255, 255, 0.4)',
+                  color: filter === f ? 'white' : 'var(--foreground)',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                  backdropFilter: 'blur(12px)',
+                  boxShadow: filter === f ? '0 8px 20px rgba(var(--primary-rgb, 0, 112, 243), 0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
+                  transform: filter === f ? 'translateY(-1px)' : 'none',
+                  flexShrink: 0
+                }}
+                onMouseEnter={e => { if (filter !== f) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.08)'; } }}
+                onMouseLeave={e => { if (filter !== f) { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.04)'; } }}
+              >
+                {f === 'All' ? 'All' : f + 's'}
+              </button>
+            ))}
+          </div>
+
+          {isAdmin && (
+            <div style={{ display: 'flex', gap: '0.35rem', background: 'rgba(0,0,0,0.04)', padding: '4px', borderRadius: '9999px' }}>
+              {(['all', 'public', 'private'] as const).map(pf => (
+                <button
+                  key={pf}
+                  onClick={() => setPrivacyFilter(pf)}
+                  style={{
+                    padding: '0.45rem 1rem',
+                    borderRadius: '9999px',
+                    border: 'none',
+                    background: privacyFilter === pf ? 'var(--card-bg)' : 'transparent',
+                    color: privacyFilter === pf ? 'var(--foreground)' : 'var(--text-muted)',
+                    fontWeight: 600,
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                    boxShadow: privacyFilter === pf ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  {pf === 'private' && <Lock size={12} color="#ef4444" />}
+                  {pf === 'public' && <Unlock size={12} color="#22c55e" />}
+                  {pf === 'all' ? 'All' : pf.charAt(0).toUpperCase() + pf.slice(1)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -628,34 +698,36 @@ export default function LibraryPage() {
                   );
                 })()}
                 <div style={{ position: 'absolute', bottom: '0.5rem', right: '0.5rem', display: 'flex', gap: '0.5rem' }}>
-                  {item.isPrivate ? (
-                    <div 
-                      onClick={(e) => togglePrivacy(e, item.id, true)}
-                      style={{ 
-                        background: 'rgba(239, 68, 68, 0.9)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px',
-                        cursor: 'pointer', transition: 'background 0.2s'
-                      }} 
-                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(220, 38, 38, 1)' }}
-                      onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.9)' }}
-                      title="Click to make Public"
-                    >
-                      <Lock size={12} />
-                      <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Private</span>
-                    </div>
-                  ) : (
-                    <div 
-                      onClick={(e) => togglePrivacy(e, item.id, false)}
-                      style={{ 
-                        background: 'rgba(0, 0, 0, 0.5)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px',
-                        cursor: 'pointer', transition: 'background 0.2s'
-                      }} 
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(34, 197, 94, 0.8)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'rgba(0, 0, 0, 0.5)'}
-                      title="Click to make Private"
-                    >
-                      <Unlock size={12} />
-                      <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Public</span>
-                    </div>
+                  {isAdmin && (
+                    item.isPrivate ? (
+                      <div 
+                        onClick={(e) => togglePrivacy(e, item.id, true)}
+                        style={{ 
+                          background: 'rgba(239, 68, 68, 0.9)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px',
+                          cursor: 'pointer', transition: 'background 0.2s'
+                        }} 
+                        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(220, 38, 38, 1)' }}
+                        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.9)' }}
+                        title="Click to make Public"
+                      >
+                        <Lock size={12} />
+                        <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Private</span>
+                      </div>
+                    ) : (
+                      <div 
+                        onClick={(e) => togglePrivacy(e, item.id, false)}
+                        style={{ 
+                          background: 'rgba(0, 0, 0, 0.5)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px',
+                          cursor: 'pointer', transition: 'background 0.2s'
+                        }} 
+                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(34, 197, 94, 0.8)'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'rgba(0, 0, 0, 0.5)'}
+                        title="Click to make Private"
+                      >
+                        <Unlock size={12} />
+                        <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Public</span>
+                      </div>
+                    )
                   )}
                   {(() => {
                     const ext = item.filename?.split('.').pop()?.toUpperCase() ?? '';

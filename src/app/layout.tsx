@@ -4,6 +4,7 @@ import "./globals.css";
 import Link from 'next/link';
 import { Download, ListMusic, Tv, Rss } from 'lucide-react';
 import { cookies } from 'next/headers';
+import Script from 'next/script';
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -48,8 +49,10 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <script
+      <body className={inter.className} suppressHydrationWarning>
+        <Script
+          id="browser-extension-attribute-cleanup"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
@@ -96,8 +99,6 @@ export default async function RootLayout({
             `,
           }}
         />
-      </head>
-      <body className={inter.className} suppressHydrationWarning>
         <style dangerouslySetInnerHTML={{__html: `
           :root {
             --primary: ${themeColor};
