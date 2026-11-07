@@ -47,8 +47,57 @@ export default async function RootLayout({
   const announcement = db.settings?.announcementText;
 
   return (
-    <html lang="en">
-      <body className={inter.className}>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var origSetAttr = Element.prototype.setAttribute;
+                  Element.prototype.setAttribute = function(name, val) {
+                    if (
+                      name === 'bis_skin_checked' ||
+                      name === 'bis_register' ||
+                      (typeof name === 'string' && (name.indexOf('__processed_') === 0 || name.indexOf('bis_') === 0))
+                    ) {
+                      return;
+                    }
+                    return origSetAttr.apply(this, arguments);
+                  };
+
+                  function cleanAttrs() {
+                    try {
+                      if (document.body) {
+                        var bAttrs = document.body.getAttributeNames ? document.body.getAttributeNames() : [];
+                        for (var i = 0; i < bAttrs.length; i++) {
+                          if (bAttrs[i].indexOf('bis_') === 0 || bAttrs[i].indexOf('__processed_') === 0) {
+                            document.body.removeAttribute(bAttrs[i]);
+                          }
+                        }
+                      }
+                      var nodes = document.querySelectorAll('[bis_skin_checked], [bis_register]');
+                      for (var j = 0; j < nodes.length; j++) {
+                        nodes[j].removeAttribute('bis_skin_checked');
+                        nodes[j].removeAttribute('bis_register');
+                      }
+                    } catch (err) {}
+                  }
+
+                  if (typeof document !== 'undefined') {
+                    if (document.readyState === 'loading') {
+                      document.addEventListener('DOMContentLoaded', cleanAttrs, { once: true });
+                    } else {
+                      cleanAttrs();
+                    }
+                  }
+                } catch(e) {}
+              })();
+            `,
+          }}
+        />
+      </head>
+      <body className={inter.className} suppressHydrationWarning>
         <style dangerouslySetInnerHTML={{__html: `
           :root {
             --primary: ${themeColor};
