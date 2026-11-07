@@ -391,7 +391,7 @@ export default function LibraryPage() {
 
             return (
               <div style={{ width: '100%', background: '#050505', display: 'flex', justifyContent: 'center', position: 'relative' }}>
-                <video src={`/api/media/${playingId}`} poster={library.find(i => i.id === playingId)?.thumbnail} controls autoPlay style={{ width: '100%', maxHeight: '70vh' }} />
+                <video src={`/api/media/${playingId}`} poster={library.find(i => i.id === playingId)?.thumbnail} controls autoPlay preload="auto" playsInline style={{ width: '100%', maxHeight: '70vh' }} />
               </div>
             );
           })()}
@@ -551,9 +551,19 @@ export default function LibraryPage() {
                   }
 
                   if (isVideoFile) {
+                    if (item.thumbnail) {
+                      return (
+                        <>
+                          <img src={item.thumbnail} alt={item.title} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                          <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                            {isPlaying ? <Volume2 size={40} color="var(--primary)" opacity={0.9} /> : <Play size={40} color="white" opacity={0.9} />}
+                          </div>
+                        </>
+                      );
+                    }
                     return (
                       <>
-                        <video src={`/api/media/${item.id}#t=0.1`} preload="metadata" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} muted playsInline />
+                        <video src={`/api/media/${item.id}#t=0.1`} preload="none" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} muted playsInline />
                         <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' }}>
                           {isPlaying ? <Volume2 size={40} color="var(--primary)" opacity={0.9} /> : <Play size={40} color="white" opacity={0.9} />}
                         </div>

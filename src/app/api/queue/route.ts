@@ -813,7 +813,9 @@ async function startDownload(
       updateQueueItem(id, { progress: 'Fetching Instagram images...' });
       let allImageUrls: string[] = [];
 
-      // 1. Try Instaloader first — handles all carousel images + private posts with cookies
+      // 1. Try Instaloader helper first — handles all carousel images + private posts with cookies
+      let helperError: string | null = null;
+      let helperTitle: string | null = null;
       try {
         const { promisify } = require('util');
         const execAsync = promisify(require('child_process').exec);
@@ -824,15 +826,31 @@ async function startDownload(
 
         if (shortcode) {
           const helperPath = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
-          const cmd = hasCookies ? `python3 "${helperPath}" ${shortcode} "${igCookiesPath}" || python "${helperPath}" ${shortcode} "${igCookiesPath}"` : `python3 "${helperPath}" ${shortcode} || python "${helperPath}" ${shortcode}`;
-          const { stdout } = await execAsync(cmd);
-          const result = JSON.parse(stdout);
-          if (result.success && result.images && result.images.length > 0) {
-            allImageUrls = result.images;
+          const pyBin = process.platform === 'win32' ? 'python' : 'python3';
+          const cmd = hasCookies ? `"${pyBin}" "${helperPath}" "${shortcode}" "${igCookiesPath}"` : `"${pyBin}" "${helperPath}" "${shortcode}"`;
+          try {
+            const { stdout } = await execAsync(cmd);
+            if (stdout && stdout.trim()) {
+              const result = JSON.parse(stdout.trim());
+              if (result.success && result.images && result.images.length > 0) {
+                allImageUrls = result.images;
+                if (result.title) helperTitle = result.title;
+              } else if (result.error) {
+                helperError = result.error;
+              }
+            }
+          } catch (execErr: any) {
+            if (execErr.stdout && execErr.stdout.trim()) {
+              try {
+                const res = JSON.parse(execErr.stdout.trim());
+                if (res.error) helperError = res.error;
+              } catch (_) {}
+            }
+            console.error("Instaloader helper failed:", execErr.message || execErr);
           }
         }
       } catch (e) {
-        console.error("Instaloader helper failed:", e);
+        console.error("Instaloader helper execution setup failed:", e);
       }
 
       // 2. yt-dlp thumbnail fallback (single image posts, uses bundled binary + cookies)
@@ -861,7 +879,7 @@ async function startDownload(
           const urlObj = new URL(url);
           const embedUrl = `https://www.instagram.com${urlObj.pathname.replace(/\/$/, '')}/embed/`;
           const response = await fetch(embedUrl, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.19045; en-US) PowerShell/5.1.19045.4412' }
+            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.19045; en-US) AppleWebKit/537.36' }
           });
           const pageHtml = await response.text();
           const imgMatch = pageHtml.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i) || pageHtml.match(/EmbeddedMediaImage[^>]+src="([^"]+)"/i);
@@ -872,12 +890,15 @@ async function startDownload(
       }
 
       if (allImageUrls.length === 0) {
-        failItem('Could not fetch Instagram image. The post might be a private carousel or require login.');
+        const failureReason = helperError || (hasCookies
+          ? 'Could not fetch Instagram post media. The cookies provided may be expired or lack permissions to view this content.'
+          : 'Could not fetch Instagram image. The post might be a private carousel or require login. Please upload your instagram_cookies.txt in the Admin / Settings panel under Cookie Manager.');
+        failItem(failureReason);
         return;
       }
 
       // Download all images — first image uses the original queue ID, extras get new IDs
-      const postTitle = `Instagram Post`;
+      const postTitle = helperTitle || `Instagram Post`;
       updateQueueItem(id, { title: allImageUrls.length > 1 ? `${postTitle} (1/${allImageUrls.length})` : postTitle });
 
       for (let i = 0; i < allImageUrls.length; i++) {

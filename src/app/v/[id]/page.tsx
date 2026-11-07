@@ -124,6 +124,8 @@ export default async function SharedMediaPage({ params }: { params: Promise<{ id
                 poster={item.thumbnail} 
                 controls 
                 autoPlay 
+                preload="auto"
+                playsInline
                 style={{ display: 'block', width: '100%', maxHeight: '70vh' }} 
               />
             )}

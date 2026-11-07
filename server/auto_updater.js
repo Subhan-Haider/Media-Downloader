@@ -1,4 +1,7 @@
 const { execSync, exec } = require('child_process');
+const path = require('path');
+
+const rootDir = path.resolve(__dirname, '..');
 
 // How often to check for updates (in milliseconds). Set to 24 hours (every day)
 const POLL_INTERVAL = 24 * 60 * 60 * 1000; 
@@ -7,25 +10,25 @@ function checkForUpdates() {
     console.log(`[${new Date().toISOString()}] Checking GitHub for new code...`);
 
     try {
-        // 1. Fetch the latest info from GitHub without downloading the code yet
-        execSync('git fetch origin main');
+        // 1. Fetch latest info from GitHub without downloading yet
+        execSync('git fetch origin main', { cwd: rootDir });
 
         // 2. Check if our local code is behind the GitHub code
-        const status = execSync('git status -uno').toString();
+        const status = execSync('git status -uno', { cwd: rootDir }).toString();
 
         if (status.includes('Your branch is behind')) {
-            console.log('🌟 New code found on GitHub! Starting update...');
+            console.log('🌟 New code found on GitHub! Starting full update (Rust + Next.js)...');
 
-            // 3. We are behind! Pull the code and rebuild
-            // IMPORTANT: Replace 'my-next-app' with your actual pm2 name if using PM2
+            // 3. Pull code, build Rust release binary, build Next.js, and restart PM2 services
             const updateCommand = `
                 git pull origin main && 
                 npm install && 
+                npm run rust:build && 
                 npm run build && 
-                pm2 restart my-next-app
+                (pm2 restart ecosystem.config.js || pm2 restart all || pm2 restart my-next-app)
             `;
 
-            exec(updateCommand, (error, stdout, stderr) => {
+            exec(updateCommand, { cwd: rootDir }, (error, stdout, stderr) => {
                 if (error) {
                     console.error(`❌ Update Failed: ${error.message}`);
                     return;

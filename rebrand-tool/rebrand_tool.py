@@ -12,7 +12,7 @@ ctk.set_appearance_mode("System")  # Modes: "System" (standard), "Dark", "Light"
 ctk.set_default_color_theme("blue")  # Themes: "blue" (standard), "green", "dark-blue"
 
 def replace_in_files(project_dir, replacements):
-    ignore_dirs = {'.git', '.next', 'node_modules', 'data', 'public', '.yarn'}
+    ignore_dirs = {'.git', '.next', 'node_modules', 'data', 'public', '.yarn', 'rebrand-tool', 'RebrandTool', 'tests', 'dumps', 'server'}
     allowed_exts = {'.ts', '.tsx', '.json', '.md', '.html', '.css', '.js', '.py'}
     
     files_modified = 0
@@ -103,7 +103,10 @@ class RebrandApp(ctk.CTk):
         
         self.path_entry = ctk.CTkEntry(self.path_frame)
         self.path_entry.grid(row=0, column=1, padx=(0, 10), pady=10, sticky="ew")
-        self.path_entry.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        parent_dir = os.path.abspath(os.path.join(current_dir, ".."))
+        default_dir = parent_dir if os.path.exists(os.path.join(parent_dir, "package.json")) else current_dir
+        self.path_entry.insert(0, default_dir)
         
         self.browse_btn = ctk.CTkButton(self.path_frame, text="Browse...", command=self.browse_path, width=100)
         self.browse_btn.grid(row=0, column=2, padx=(0, 10), pady=10)

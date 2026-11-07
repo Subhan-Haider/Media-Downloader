@@ -1,4 +1,4 @@
-import { getFacebookMedia } from './src/lib/facebook';
+import { getFacebookMedia } from '../src/lib/facebook';
 
 async function test() {
   const url = 'https://www.facebook.com/share/p/1KEj95fmVH';

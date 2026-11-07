@@ -43,6 +43,15 @@ next-env.d.ts
 # User data & private files
 /data
 
+# rust
+/rust-server/target
+/target
+Cargo.lock
+
+# python
+__pycache__/
+*.pyc
+
 # Media & large files
 *.mp4
 *.mp4.part

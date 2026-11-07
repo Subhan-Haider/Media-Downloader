@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
+import path from "path";
 
 const nextConfig: NextConfig = {
+  outputFileTracingRoot: path.resolve(__dirname),
   serverExternalPackages: ['youtube-dl-exec', '@distube/ytdl-core', 'puppeteer'],
   images: {
     remotePatterns: [
@@ -11,19 +13,28 @@ const nextConfig: NextConfig = {
     ],
   },
   // Exclude Python virtual environments from file tracing.
-  // venv can exist at project root or inside data/ — both contain
-  // symlinks that point outside the project root and crash Turbopack.
   outputFileTracingExcludes: {
-    '*': ['**/venv/**', 'venv/**', 'data/venv/**'],
+    '*': ['**/venv/**', 'venv/**', 'data/venv/**', 'rust-server/**'],
   },
   webpack: (config, { dev, isServer }) => {
     if (dev && !isServer) {
       config.watchOptions = {
         ...config.watchOptions,
-        ignored: ['**/data/**'],
+        ignored: ['**/data/**', '**/rust-server/**'],
       };
     }
     return config;
+  },
+  async rewrites() {
+    const rustBackendUrl = process.env.RUST_BACKEND_URL || 'http://127.0.0.1:4000';
+    return {
+      beforeFiles: [
+        {
+          source: '/api/:path*',
+          destination: `${rustBackendUrl}/api/:path*`,
+        },
+      ],
+    };
   },
 };
 

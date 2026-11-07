@@ -4,9 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
+    "rust:build": "cargo build --release --manifest-path rust-server/Cargo.toml",
+    "rust:dev": "cargo run --manifest-path rust-server/Cargo.toml",
+    "rust:start": "cargo run --release --manifest-path rust-server/Cargo.toml",
+    "server:build": "npm run rust:build && npm run build",
+    "server:start": "node server/start.js",
+    "server:pm2": "pm2 start ecosystem.config.js",
+    "server:updater": "node server/auto_updater.js",
+    "server:webhook": "node server/webhook.js",
     "postinstall": "python -m pip install -r requirements.txt --break-system-packages || python3 -m pip install -r requirements.txt --break-system-packages || echo 'Python setup failed, skipping'"
   },
   "dependencies": {

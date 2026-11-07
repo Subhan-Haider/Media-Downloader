@@ -36,11 +36,25 @@ pip install instaloader curl-cffi
 ```
 
 ### 3. Running the App
-Start the development server:
+Start the high-performance Rust backend:
+```bash
+npm run rust:start # or npm run rust:dev
+```
+
+In another terminal, start the Next.js frontend:
 ```bash
 npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) in your browser to start downloading!
+
+---
+
+## 🦀 Rust High-Performance Engine
+The backend has been ported to Rust using **Axum**, **Tokio**, and **Reqwest** for lightning-fast speeds:
+- **Multi-Threaded Segmented Range Downloads:** Splits large files into parallel byte-range streams, saturating your network bandwidth.
+- **Zero-Copy Media Streaming:** Supports full `206 Partial Content` (range requests) for instant video seeking with minimal CPU/RAM usage.
+- **Asynchronous Background Queue Worker:** Non-blocking Tokio worker queue with concurrent processing and real-time progress updates.
+- **Automated Next.js Integration:** Next.js automatically proxies `/api/*` requests to the Rust server via `beforeFiles` rewrites.
 
 ---
 
@@ -157,32 +171,41 @@ pip install instaloader curl-cffi
 # 6. Install PM2 globally (if you haven't already)
 sudo npm install -g pm2
 
-# 7. Start the app in the background using PM2
-pm2 restart media-downloader || pm2 start npm --name "media-downloader" -- run start
+# 7. Build both Rust backend & Next.js frontend
+npm run server:build
 
-# 8. Save the PM2 process so it restarts if the server reboots
+# 8. Start both services with PM2
+pm2 start ecosystem.config.js
+
+# 9. Save PM2 processes so they restart automatically on server boot
 pm2 save
+pm2 startup
 ```
 
-### Running Continuously with PM2
-To keep the app running in the background even after you close your SSH terminal, use `pm2`.
+### Running in Production on Your Server
+The production configuration uses `ecosystem.config.js` to run the **Rust download engine** (port 4000) and the **Next.js frontend** (port 3000) side-by-side with automatic crash recovery:
 
-1. Install PM2 globally:
+1. **Build for Production:**
    ```bash
-   npm install -g pm2
+   npm run server:build # Compiles Rust release binary & Next.js production build
    ```
-2. Build the app for production:
+
+2. **Start with PM2:**
    ```bash
-   npm run build
-   ```
-3. Start the app with PM2:
-   ```bash
-   pm2 start npm --name "media-downloader" -- run start
-   ```
-4. Configure PM2 to start on server boot:
-   ```bash
-   pm2 startup
+   pm2 start ecosystem.config.js
    pm2 save
+   ```
+
+3. **Or Run Directly Without PM2:**
+   ```bash
+   npm run server:start
+   ```
+
+4. **Updating the Server:**
+   ```bash
+   git pull origin main
+   npm run server:build
+   pm2 restart ecosystem.config.js
    ```
 
 ### Changing the Port
@@ -209,7 +232,7 @@ Want to change the app name, description, or GitHub links to your own? We've inc
   <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft"/>
 </a>
 
-1. Download or locate `RebrandTool.exe` in the root of the repository.
+1. Locate `RebrandTool.exe` inside the `rebrand-tool/` folder.
 2. Double-click the `.exe` file to open the modern UI.
 3. Enter your old values (pre-filled with defaults) and your new values.
 4. Select optional Image Assets to replace the logo and favicon (automatically converts images to `.png`!)

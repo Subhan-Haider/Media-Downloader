@@ -146,7 +146,7 @@ export async function POST(request: Request) {
       let imageUrl: string | null = null;
       let title = 'Instagram Post';
 
-      // 1. Try Instaloader first (handles private and carousels well if cookies are present)
+      // 1. Try Instaloader helper first (handles carousels, reels, and private posts with cookies)
       try {
         const { promisify } = require('util');
         const execAsync = promisify(require('child_process').exec);
@@ -159,18 +159,37 @@ export async function POST(request: Request) {
           const helperPath = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
           const igCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
           const hasCookies = fs.existsSync(igCookiesPathAbs);
-          const cmd = hasCookies ? `python3 "${helperPath}" ${shortcode} "${igCookiesPathAbs}" || python "${helperPath}" ${shortcode} "${igCookiesPathAbs}"` : `python3 "${helperPath}" ${shortcode} || python "${helperPath}" ${shortcode}`;
-          const { stdout } = await execAsync(cmd);
-          const result = JSON.parse(stdout);
-          if (result.success && result.images && result.images.length > 0) {
-            imageUrl = result.images[0];
-            if (result.images.length > 1) {
-              title = `Instagram Post (${result.images.length} images)`;
+          const pyBin = process.platform === 'win32' ? 'python' : 'python3';
+          const cmd = hasCookies ? `"${pyBin}" "${helperPath}" "${shortcode}" "${igCookiesPathAbs}"` : `"${pyBin}" "${helperPath}" "${shortcode}"`;
+          try {
+            const { stdout } = await execAsync(cmd);
+            if (stdout && stdout.trim()) {
+              const result = JSON.parse(stdout.trim());
+              if (result.success && result.images && result.images.length > 0) {
+                imageUrl = result.images[0];
+                if (result.images.length > 1) {
+                  title = result.title || `Instagram Post (${result.images.length} images)`;
+                } else if (result.title) {
+                  title = result.title;
+                }
+              }
             }
+          } catch (execErr: any) {
+            if (execErr.stdout && execErr.stdout.trim()) {
+              try {
+                const res = JSON.parse(execErr.stdout.trim());
+                if (res.images && res.images.length > 0) {
+                  imageUrl = res.images[0];
+                  if (res.images.length > 1) title = res.title || `Instagram Post (${res.images.length} images)`;
+                  else if (res.title) title = res.title;
+                }
+              } catch (_) {}
+            }
+            console.error("Instaloader helper metadata failed:", execErr.message || execErr);
           }
         }
       } catch (e) {
-        console.error("Instaloader helper metadata failed:", e);
+        console.error("Instaloader helper execution setup failed:", e);
       }
 
       // 2. yt-dlp thumbnail fallback (single image posts, uses bundled binary + cookies)

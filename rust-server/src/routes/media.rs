@@ -1,0 +1,192 @@
+use super::queue::AppState;
+use crate::downloader::{ffmpeg, find_ffmpeg};
+use axum::{
+    body::Body,
+    extract::{Path, Query, State},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
+    response::{IntoResponse, Response},
+    Json,
+};
+use serde::Deserialize;
+use serde_json::json;
+use std::sync::Arc;
+use tokio::io::{AsyncReadExt, AsyncSeekExt};
+use tokio_util::io::ReaderStream;
+
+const CHUNK_BUFFER_SIZE: usize = 65536; // 64KB async stream buffer
+const MAX_RANGE_CHUNK: u64 = 4 * 1024 * 1024; // 4MB per unconstrained range request for instant seeking
+
+#[derive(Debug, Deserialize)]
+pub struct MediaQuery {
+    pub download: Option<bool>,
+}
+
+pub async fn get_media(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    Query(query): Query<MediaQuery>,
+    headers: HeaderMap,
+) -> Response {
+    let schema = state.db.get_schema().await;
+    let item = match schema.library.iter().find(|i| i.id == id) {
+        Some(i) => i.clone(),
+        None => {
+            match schema.queue.iter().find(|i| i.id == id) {
+                Some(i) => i.clone(),
+                None => return (StatusCode::NOT_FOUND, "File not found").into_response(),
+            }
+        }
+    };
+
+    let file_path = state.db.library_dir().join(&item.filename);
+    let meta = match tokio::fs::metadata(&file_path).await {
+        Ok(m) => m,
+        Err(_) => return (StatusCode::NOT_FOUND, "File not found on disk").into_response(),
+    };
+
+    let file_size = meta.len();
+    let mtime = meta.modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+
+    let mime_type = mime_guess::from_path(&file_path)
+        .first_or_octet_stream()
+        .to_string();
+
+    let safe_title: String = item
+        .title
+        .chars()
+        .map(|c| if r#"/\?%*:|"<> "#.contains(c) { '-' } else { c })
+        .collect();
+
+    let ext = item.filename.split('.').last().unwrap_or("mp4");
+
+    let mut response_headers = HeaderMap::new();
+    response_headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    response_headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, max-age=604800, immutable"),
+    );
+
+    let etag = format!(r#""{}-{}""#, file_size, mtime);
+    if let Ok(val) = HeaderValue::from_str(&etag) {
+        response_headers.insert(header::ETAG, val);
+    }
+
+    if query.download.unwrap_or(false) {
+        let disposition = format!(r#"attachment; filename="{}.{}""#, safe_title, ext);
+        if let Ok(val) = HeaderValue::from_str(&disposition) {
+            response_headers.insert(header::CONTENT_DISPOSITION, val);
+        }
+    } else {
+        let disposition = format!(r#"inline; filename="{}.{}""#, safe_title, ext);
+        if let Ok(val) = HeaderValue::from_str(&disposition) {
+            response_headers.insert(header::CONTENT_DISPOSITION, val);
+        }
+    }
+
+    // High-performance HTTP 206 Partial Content (range requests for instant seeking)
+    if let Some(range_header) = headers.get(header::RANGE).and_then(|h| h.to_str().ok()) {
+        if let Some(range_str) = range_header.strip_prefix("bytes=") {
+            let parts: Vec<&str> = range_str.split('-').collect();
+            let start: u64 = parts[0].parse().unwrap_or(0);
+            
+            // If browser didn't specify an end byte (e.g. "bytes=1048576-"),
+            // cap to 4MB chunk so video starts playing immediately without waiting for entire file!
+            let end: u64 = if parts.len() > 1 && !parts[1].is_empty() {
+                parts[1].parse().unwrap_or(file_size - 1).min(file_size - 1)
+            } else {
+                (start + MAX_RANGE_CHUNK - 1).min(file_size - 1)
+            };
+
+            if start <= end && start < file_size {
+                let chunk_size = end - start + 1;
+                let mut file = match tokio::fs::File::open(&file_path).await {
+                    Ok(f) => f,
+                    Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+                };
+
+                if let Err(_) = file.seek(std::io::SeekFrom::Start(start)).await {
+                    return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+                }
+
+                let stream = ReaderStream::with_capacity(file.take(chunk_size), CHUNK_BUFFER_SIZE);
+                let body = Body::from_stream(stream);
+
+                response_headers.insert(header::CONTENT_TYPE, HeaderValue::from_str(&mime_type).unwrap());
+                response_headers.insert(
+                    header::CONTENT_RANGE,
+                    HeaderValue::from_str(&format!("bytes {}-{}/{}", start, end, file_size)).unwrap(),
+                );
+                response_headers.insert(header::CONTENT_LENGTH, HeaderValue::from(chunk_size));
+
+                return (StatusCode::PARTIAL_CONTENT, response_headers, body).into_response();
+            }
+        }
+    }
+
+    // Full file streaming (with 64KB buffer capacity)
+    let file = match tokio::fs::File::open(&file_path).await {
+        Ok(f) => f,
+        Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    };
+
+    let stream = ReaderStream::with_capacity(file, CHUNK_BUFFER_SIZE);
+    let body = Body::from_stream(stream);
+
+    response_headers.insert(header::CONTENT_TYPE, HeaderValue::from_str(&mime_type).unwrap());
+    response_headers.insert(header::CONTENT_LENGTH, HeaderValue::from(file_size));
+
+    (StatusCode::OK, response_headers, body).into_response()
+}
+
+pub async fn delete_media(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
+    let success = state.db.delete_library_item(&id).await;
+    if success {
+        state.logs.add_log(format!("Deleted library item: {}", id), "info");
+        Json(json!({ "success": true })).into_response()
+    } else {
+        (StatusCode::NOT_FOUND, Json(json!({ "error": "Item not found" }))).into_response()
+    }
+}
+
+pub async fn convert_media(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
+    let schema = state.db.get_schema().await;
+    let item = match schema.library.iter().find(|i| i.id == id) {
+        Some(i) => i.clone(),
+        None => return (StatusCode::NOT_FOUND, Json(json!({ "error": "Item not found" }))).into_response(),
+    };
+
+    if !item.filename.ends_with(".part") {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Not a .part file" }))).into_response();
+    }
+
+    let ffmpeg_bin = match find_ffmpeg(&state.root_dir) {
+        Some(b) => b,
+        None => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "FFmpeg not found" }))).into_response(),
+    };
+
+    let old_filename = item.filename;
+    let new_filename = old_filename.replace(".part", ".mp4");
+    let old_path = state.db.library_dir().join(&old_filename);
+    let new_path = state.db.library_dir().join(&new_filename);
+
+    match ffmpeg::convert_part_to_mp4(&ffmpeg_bin, &old_path, &new_path).await {
+        Ok(_) => {
+            state.db.rename_item(&id, &item.title, Some(&new_filename)).await;
+            state.logs.add_log(format!("Remuxed {} to .mp4 with +faststart", id), "info");
+            Json(json!({ "success": true, "filename": new_filename })).into_response()
+        }
+        Err(e) => {
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))).into_response()
+        }
+    }
+}
