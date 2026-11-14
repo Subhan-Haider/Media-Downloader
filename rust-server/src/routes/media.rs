@@ -80,6 +80,13 @@ pub async fn get_media(
         }
     };
 
+    if item.is_private {
+        let cookie_str = headers.get(header::COOKIE).and_then(|c| c.to_str().ok()).unwrap_or("");
+        if !cookie_str.contains("session=") {
+            return (StatusCode::FORBIDDEN, "Access denied: this media is private").into_response();
+        }
+    }
+
     let is_img = item.filename.ends_with(".jpg")
         || item.filename.ends_with(".jpeg")
         || item.filename.ends_with(".png")

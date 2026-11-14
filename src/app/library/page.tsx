@@ -30,6 +30,9 @@ export default function LibraryPage() {
         if (res.ok) {
           const data = await res.json().catch(() => ({}));
           setLibrary(data.library || []);
+          if (typeof data.isAdmin === 'boolean') {
+            setIsAdmin(data.isAdmin);
+          }
         }
       } catch (e) { }
     };
@@ -184,7 +187,9 @@ export default function LibraryPage() {
   };
 
   const filteredLibrary = library.filter(item => {
-    if (isAdmin) {
+    if (!isAdmin) {
+      if (item.isPrivate || item.ownerKey) return false;
+    } else {
       if (privacyFilter === 'public' && item.isPrivate) return false;
       if (privacyFilter === 'private' && !item.isPrivate) return false;
     }

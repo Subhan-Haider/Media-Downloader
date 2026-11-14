@@ -19,12 +19,19 @@ export async function GET(request: Request) {
     const cookieStore = await cookies();
     const session = cookieStore.get('session')?.value;
     if (session) {
-      const decodedToken = await adminAuth.verifySessionCookie(session);
+      const decodedToken = await adminAuth.verifySessionCookie(session, false);
       userEmail = decodedToken.email || null;
       
-      const admins = getAdmins();
-      if (userEmail && admins.some(a => a.email.toLowerCase() === (userEmail as string).toLowerCase())) {
-        isAdmin = true;
+      if (userEmail) {
+        const normEmail = userEmail.trim().toLowerCase();
+        const defaultEmails = ['setupg98@gmail.com', 'subhansyed500@gmail.com', 'setupg963@gmail.com'];
+        const admins = getAdmins();
+        if (defaultEmails.includes(normEmail) || admins.some(a => {
+          const e = typeof a === 'string' ? a : a?.email;
+          return e && e.trim().toLowerCase() === normEmail;
+        })) {
+          isAdmin = true;
+        }
       }
     }
   } catch (e) {}
@@ -40,14 +47,14 @@ export async function GET(request: Request) {
           return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
         }
       }
-      filteredLibrary = db.library.filter(q => q.ownerKey === accessKey);
+      filteredLibrary = db.library.filter(q => q.ownerKey === accessKey && !q.isPrivate);
     } else {
       // Global library requested by non-admin: strictly public items only
       filteredLibrary = db.library.filter(item => !item.isPrivate && !item.ownerKey);
     }
   }
 
-  return NextResponse.json({ library: filteredLibrary });
+  return NextResponse.json({ library: filteredLibrary, isAdmin });
 }
 
 export async function DELETE() {

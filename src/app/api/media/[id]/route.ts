@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { join } from 'path';
 import { stat, createReadStream } from 'fs';
-import { readDB, writeDB } from '@/lib/db';
+import { readDB, writeDB, getAdmins } from '@/lib/db';
 import { promisify } from 'util';
 import { notifyDiscord, getIp, getCountry, getUserAgent } from '@/lib/discord';
 import { cookies } from 'next/headers';
@@ -30,6 +30,33 @@ export async function GET(
       visitorDevice: getUserAgent(request),
     }).catch(() => {});
     return new NextResponse('Not found', { status: 404 });
+  }
+
+  // Strict Privacy Enforcement: If media is private, require verified admin authentication
+  if (item.isPrivate) {
+    let isAuthorizedAdmin = false;
+    try {
+      const cookieStore = await cookies();
+      const session = cookieStore.get('session')?.value;
+      if (session) {
+        const decodedToken = await adminAuth.verifySessionCookie(session, false);
+        const email = decodedToken.email?.trim().toLowerCase();
+        if (email) {
+          const defaultEmails = ['setupg98@gmail.com', 'subhansyed500@gmail.com', 'setupg963@gmail.com'];
+          const admins = getAdmins();
+          if (defaultEmails.includes(email) || admins.some(a => {
+            const e = typeof a === 'string' ? a : a?.email;
+            return e && e.trim().toLowerCase() === email;
+          })) {
+            isAuthorizedAdmin = true;
+          }
+        }
+      }
+    } catch (_) {}
+
+    if (!isAuthorizedAdmin) {
+      return new NextResponse('Access denied: this media is private.', { status: 403 });
+    }
   }
 
   const url = new URL(request.url);
@@ -62,10 +89,27 @@ export async function GET(
 
   try {
     const fileStat = await statAsync(targetFilePath);
-    const stream = createReadStream(targetFilePath);
+    const rangeHeader = request.headers.get('range');
     
-    // For video seeking to work, we need 206 Partial Content support in a real app,
-    // but for simplicity we'll just stream it with length.
+    let start = 0;
+    let end = fileStat.size - 1;
+    let isPartial = false;
+
+    if (rangeHeader && rangeHeader.startsWith('bytes=')) {
+      const parts = rangeHeader.replace(/bytes=/, '').split('-');
+      const parsedStart = parseInt(parts[0], 10);
+      const parsedEnd = parts[1] ? parseInt(parts[1], 10) : end;
+      
+      if (!isNaN(parsedStart) && parsedStart <= end) {
+        start = parsedStart;
+        end = Math.min(parsedEnd, end);
+        isPartial = true;
+      }
+    }
+
+    const chunkSize = end - start + 1;
+    const stream = createReadStream(targetFilePath, isPartial ? { start, end } : undefined);
+    
     const readableStream = new ReadableStream({
       start(controller) {
         stream.on('data', chunk => controller.enqueue(chunk));
@@ -100,7 +144,6 @@ export async function GET(
         referer,
       }).catch(() => {});
     } else {
-      // Someone is streaming / playing in browser - not a save
       notifyDiscord({
         event: 'media_streamed',
         title: item.title,
@@ -122,13 +165,25 @@ export async function GET(
     else if (ext === '.webp') contentType = 'image/webp';
     else if (ext === '.avif') contentType = 'image/avif';
 
+    const responseHeaders: Record<string, string> = {
+      'Content-Type': contentType,
+      'Content-Length': chunkSize.toString(),
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': item.isPrivate ? 'private, no-cache' : 'public, max-age=604800, immutable',
+      ...(isDownload && { 'Content-Disposition': `attachment; filename="${safeTitle}${ext}"` })
+    };
+
+    if (isPartial) {
+      responseHeaders['Content-Range'] = `bytes ${start}-${end}/${fileStat.size}`;
+      return new NextResponse(readableStream as any, {
+        status: 206,
+        headers: responseHeaders,
+      });
+    }
+
     return new NextResponse(readableStream as any, {
-      headers: {
-        'Content-Type': contentType,
-        'Content-Length': fileStat.size.toString(),
-        'Accept-Ranges': 'bytes',
-        ...(isDownload && { 'Content-Disposition': `attachment; filename="${safeTitle}${ext}"` })
-      }
+      status: 200,
+      headers: responseHeaders,
     });
   } catch(e) {
     return new NextResponse('File not found on disk', { status: 404 });
