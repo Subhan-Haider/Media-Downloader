@@ -34,10 +34,6 @@ const nextConfig: NextConfig = {
           destination: `${rustBackendUrl}/api/health`,
         },
         {
-          source: '/api/media/:path*',
-          destination: `${rustBackendUrl}/api/media/:path*`,
-        },
-        {
           source: '/api/download',
           destination: `${rustBackendUrl}/api/download`,
         },

@@ -167,7 +167,7 @@ export function moveToLibrary(id: string) {
     if (db.failedDownloads) {
       db.failedDownloads = db.failedDownloads.filter(f => f.id !== id && f.url !== item.url);
     }
-    
+
     // Save successful link
     try {
       if (item.url) {
@@ -196,7 +196,7 @@ export function clearAllQueue() {
 export function cleanupOldMedia() {
   const db = readDB();
   const days = db.settings?.autoDeleteDays ?? 2;
-  
+
   if (days <= 0) return; // Disabled
 
   const now = Date.now();
@@ -210,7 +210,7 @@ export function cleanupOldMedia() {
       if (item.filename) {
         const filePath = path.join(process.cwd(), 'data', 'library', item.filename);
         if (fs.existsSync(filePath)) {
-          try { fs.unlinkSync(filePath); } catch(e) {}
+          try { fs.unlinkSync(filePath); } catch (e) { }
         }
       }
       changed = true;
@@ -220,7 +220,7 @@ export function cleanupOldMedia() {
   };
 
   db.library = db.library.filter(filterOld);
-  
+
   db.queue = db.queue.filter(item => {
     if (!item.addedAt || item.addedAt <= 0) return true;
     const itemAddedAt = item.addedAt < 10000000000 ? item.addedAt * 1000 : item.addedAt;
@@ -249,7 +249,6 @@ export function getAdmins(): AdminUser[] {
 
   const defaultEmails = [
     'setupg98@gmail.com',
-    'subhansyed500@gmail.com',
     'setupg963@gmail.com',
   ];
   if (process.env.ADMIN_EMAIL) {
@@ -319,7 +318,7 @@ export function getFailedDownloads(): FailedDownloadItem[] {
 export function addFailedDownload(item: Omit<FailedDownloadItem, 'failedAt' | 'retryCount'> & { failedAt?: number, retryCount?: number }) {
   const db = readDB();
   if (!db.failedDownloads) db.failedDownloads = [];
-  
+
   // If URL already exists in failed downloads, update the error and timestamp
   const existingIdx = db.failedDownloads.findIndex(f => f.url === item.url || f.id === item.id);
   if (existingIdx !== -1) {
@@ -347,7 +346,7 @@ export function addFailedDownload(item: Omit<FailedDownloadItem, 'failedAt' | 'r
       ownerKey: item.ownerKey,
     });
   }
-  
+
   // Cap at 200 failed items
   if (db.failedDownloads.length > 200) {
     db.failedDownloads = db.failedDownloads.slice(0, 200);
