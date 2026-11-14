@@ -191,8 +191,9 @@ export default function LibraryPage() {
   const filteredLibrary = library.filter(item => {
     const isOwner = userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase();
     if (!isAdmin && !isOwner) {
-      if (item.isPrivate || item.ownerKey) return false;
-    } else if (isAdmin) {
+      return false;
+    }
+    if (isAdmin) {
       if (privacyFilter === 'public' && item.isPrivate) return false;
       if (privacyFilter === 'private' && !item.isPrivate) return false;
     }

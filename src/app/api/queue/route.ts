@@ -228,21 +228,10 @@ export async function GET(request: Request) {
       }
       filteredQueue = db.queue.filter(q => q.ownerKey === accessKey);
     } else {
-      // Queue items visible to user: public items + user's own downloads
+      // Queue items visible to non-admin: strictly only items queued by this user
       filteredQueue = db.queue.filter(item => {
-        // If the user queued this item, they can always see it!
         if (userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase()) {
           return true;
-        }
-        if (!item.isPrivate && !item.ownerKey) return true;
-        // If it is private, check if the user has access to its ownerKey space
-        if (item.ownerKey) {
-          const keyObj = db.accessKeys?.find(k => k.key === item.ownerKey);
-          if (!keyObj) return false;
-          if (!keyObj.ownerEmail) return true; // Unclaimed space
-          if (keyObj.ownerEmail.toLowerCase() === userEmail?.toLowerCase()) return true;
-          const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
-          if (isAllowed) return true;
         }
         return false;
       });
@@ -450,7 +439,7 @@ export async function POST(request: Request) {
       filename: `${id}.${containerExt}`,
       status: 'queued' as const,
       addedAt: Date.now(),
-      isPrivate: !!isPrivate,
+      isPrivate: true,
       ownerKey: matchedKey,
       userEmail: userEmail || undefined
     };

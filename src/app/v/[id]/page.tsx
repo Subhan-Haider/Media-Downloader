@@ -37,8 +37,9 @@ export default async function SharedMediaPage({ params }: { params: Promise<{ id
     notFound();
   }
 
-  // Check authorization if item is private
-  if (item.isPrivate) {
+  // Only allow the user who downloaded it or an administrator to view or play it
+  const hasOwner = !!item.userEmail || !!item.ownerKey || !!item.isPrivate;
+  if (hasOwner) {
     let isAuthorized = false;
     try {
       const cookieStore = await cookies();
@@ -62,10 +63,10 @@ export default async function SharedMediaPage({ params }: { params: Promise<{ id
               <Lock size={32} />
             </div>
             <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem 0', letterSpacing: '-0.025em' }}>
-              Private Media File
+              Private User Media
             </h1>
             <p style={{ color: '#64748b', fontSize: '0.92rem', lineHeight: 1.6, margin: '0 0 2rem 0' }}>
-              This download was saved as private by the owner. Only the account owner or an authorized administrator can view or play it.
+              This video is strictly private to the user who downloaded it. Only the owner account or an administrator can view or play it.
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <Link href="/login" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.85rem 1.25rem', borderRadius: '12px', background: '#10b981', color: 'white', fontWeight: 650, fontSize: '0.92rem', textDecoration: 'none', transition: 'background 0.2s' }}>

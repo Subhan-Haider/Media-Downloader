@@ -38,13 +38,12 @@ export async function GET(request: Request) {
       }
       filteredLibrary = db.library.filter(q => q.ownerKey === accessKey && !q.isPrivate);
     } else {
-      // Library for non-admin: public items + user's own downloads
+      // Library for non-admin: strictly only items downloaded by this user
       filteredLibrary = db.library.filter(item => {
-        // If the user downloaded this item, they can always see it in their library!
         if (userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase()) {
           return true;
         }
-        return !item.isPrivate && !item.ownerKey;
+        return false;
       });
     }
   }

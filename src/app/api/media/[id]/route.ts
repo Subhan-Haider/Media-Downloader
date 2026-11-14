@@ -32,8 +32,9 @@ export async function GET(
     return new NextResponse('Not found', { status: 404 });
   }
 
-  // If item is private, only allow owner or admin
-  if (item.isPrivate) {
+  // Only allow the user who downloaded it or an administrator to access or stream it
+  const hasOwner = !!item.userEmail || !!item.ownerKey || !!item.isPrivate;
+  if (hasOwner) {
     let isAuthorized = false;
     try {
       const cookieStore = await cookies();
@@ -50,7 +51,7 @@ export async function GET(
     } catch (_) {}
 
     if (!isAuthorized) {
-      return new NextResponse('Unauthorized: This media file is private. Only the owner or an admin can access it.', { status: 403 });
+      return new NextResponse('Unauthorized: Only the user who downloaded this video can access or view it.', { status: 403 });
     }
   }
 
