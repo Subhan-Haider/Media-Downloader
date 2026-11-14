@@ -2,9 +2,108 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Download, Music, Loader2, ShieldCheck, CloudOff, Image as ImageIcon, Link2, X, Sparkles } from 'lucide-react';
+import { Download, Music, Loader2, ShieldCheck, CloudOff, Image as ImageIcon, Link2, X, Sparkles, Clipboard } from 'lucide-react';
 import Link from 'next/link';
 import styles from './page.module.css';
+
+function PlatformIcon({ url }: { url: string }) {
+  const u = url.toLowerCase().trim();
+  if (u.includes('instagram.com') || u.includes('instagr.am')) {
+    return (
+      <span title="Instagram link detected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ borderRadius: '6px' }}>
+          <defs>
+            <radialGradient id="igIconGrad" r="150%" cx="30%" cy="107%">
+              <stop offset="0%" stopColor="#fdf497" />
+              <stop offset="5%" stopColor="#fdf497" />
+              <stop offset="45%" stopColor="#fd5949" />
+              <stop offset="60%" stopColor="#d6249f" />
+              <stop offset="90%" stopColor="#285AEB" />
+            </radialGradient>
+          </defs>
+          <rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igIconGrad)" />
+          <rect x="5.5" y="5.5" width="13" height="13" rx="3.5" fill="none" stroke="white" strokeWidth="1.6" />
+          <circle cx="12" cy="12" r="3.2" fill="none" stroke="white" strokeWidth="1.6" />
+          <circle cx="15.8" cy="8.2" r="0.9" fill="white" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (u.includes('youtube.com') || u.includes('youtu.be')) {
+    return (
+      <span title="YouTube link detected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="24" height="24" viewBox="0 0 24 24">
+          <rect x="2" y="4" width="20" height="16" rx="4.5" fill="#FF0000" />
+          <polygon points="10,8 16,12 10,16" fill="white" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (u.includes('tiktok.com')) {
+    return (
+      <span title="TikTok link detected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="24" height="24" viewBox="0 0 24 24">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="#000000" />
+          <path d="M15.5 8c-.6-.4-1-.9-1.2-1.7h-1.8v7.5c0 1-.8 1.8-1.8 1.8s-1.8-.8-1.8-1.8.8-1.8 1.8-1.8c.2 0 .4 0 .6.1V9.9c-.2 0-.4-.1-.6-.1-2 0-3.6 1.6-3.6 3.6s1.6 3.6 3.6 3.6 3.6-1.6 3.6-3.6V9.4c.8.6 1.8.9 2.8.9V8.4c-.6 0-1.1-.1-1.5-.4z" fill="#00f2fe" />
+          <path d="M15.3 7.8c-.6-.4-1-.9-1.2-1.7h-1.8v7.5c0 1-.8 1.8-1.8 1.8s-1.8-.8-1.8-1.8.8-1.8 1.8-1.8c.2 0 .4 0 .6.1V9.9c-.2 0-.4-.1-.6-.1-2 0-3.6 1.6-3.6 3.6s1.6 3.6 3.6 3.6 3.6-1.6 3.6-3.6V9.4c.8.6 1.8.9 2.8.9V8.4c-.6 0-1.1-.1-1.5-.4z" fill="#fe2c55" style={{ mixBlendMode: 'screen' }} />
+          <path d="M15.4 7.9c-.6-.4-1-.9-1.2-1.7h-1.8v7.5c0 1-.8 1.8-1.8 1.8s-1.8-.8-1.8-1.8.8-1.8 1.8-1.8c.2 0 .4 0 .6.1V9.9c-.2 0-.4-.1-.6-.1-2 0-3.6 1.6-3.6 3.6s1.6 3.6 3.6 3.6 3.6-1.6 3.6-3.6V9.4c.8.6 1.8.9 2.8.9V8.4c-.6 0-1.1-.1-1.5-.4z" fill="#ffffff" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (u.includes('twitter.com') || u.includes('x.com')) {
+    return (
+      <span title="X / Twitter link detected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="24" height="24" viewBox="0 0 24 24">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="#0f1419" />
+          <path d="M14.5 6.5h2l-4.4 5.1 5.2 6.9h-4l-3.2-4.1-3.6 4.1H4.5l4.7-5.4L4.2 6.5h4.1l2.9 3.8 3.3-3.8zm-.7 10.7h1.1L8.1 7.6H6.9l6.9 9.6z" fill="white" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (u.includes('facebook.com') || u.includes('fb.watch')) {
+    return (
+      <span title="Facebook link detected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="24" height="24" viewBox="0 0 24 24">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="#1877F2" />
+          <path d="M13.5 20v-7h2.3l.4-2.7h-2.7V8.6c0-.8.2-1.3 1.4-1.3h1.4V4.9c-.2 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v1.9H8.4v2.7h2.3v7h2.8z" fill="white" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (u.includes('pinterest.com') || u.includes('pin.it')) {
+    return (
+      <span title="Pinterest link detected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="24" height="24" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" fill="#E60023" />
+          <path d="M12 4.5c-4.1 0-7.5 3.4-7.5 7.5 0 3.2 2 5.9 4.8 6.9-.1-.6-.1-1.5 0-2.1.1-.6.9-3.7.9-3.7s-.2-.5-.2-1.2c0-1.1.7-2 1.5-2 .7 0 1 .5 1 1.2 0 .7-.5 1.8-.7 2.8-.2.9.5 1.6 1.4 1.6 1.7 0 3-1.8 3-4.4 0-2.3-1.6-3.9-4-3.9-2.7 0-4.3 2-4.3 4.1 0 .8.3 1.7.7 2.2.1.1.1.2 0 .4l-.3 1.1c0 .2-.2.2-.4.1-1.3-.6-2.1-2.5-2.1-4 0-3.3 2.4-6.3 6.9-6.3 3.6 0 6.5 2.6 6.5 6.1 0 3.6-2.3 6.5-5.4 6.5-1.1 0-2.1-.6-2.4-1.2l-.7 2.5c-.2.9-.9 2-1.3 2.7.9.3 1.9.4 3 .4 4.1 0 7.5-3.4 7.5-7.5s-3.4-7.5-7.5-7.5z" fill="white" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (u.includes('reddit.com')) {
+    return (
+      <span title="Reddit link detected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="24" height="24" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" fill="#FF4500" />
+          <path d="M17.5 12c0-.7-.6-1.3-1.3-1.3-.4 0-.7.2-.9.4-1-.7-2.3-1.1-3.8-1.2l.6-3 2.1.4c0 .6.5 1.1 1.1 1.1.6 0 1.1-.5 1.1-1.1s-.5-1.1-1.1-1.1c-.5 0-.9.3-1 .8l-2.4-.5c-.1 0-.3.1-.3.2l-.8 3.5c-1.5.1-2.9.5-3.9 1.2-.2-.2-.5-.4-.9-.4-.7 0-1.3.6-1.3 1.3 0 .5.3 1 .8 1.2 0 .2 0 .4 0 .7 0 2.3 2.5 4.1 5.6 4.1s5.6-1.8 5.6-4.1c0-.2 0-.4 0-.7.4-.2.8-.7.8-1.2zm-7.7.8c0-.4.3-.8.8-.8s.8.3.8.8-.3.8-.8.8-.8-.4-.8-.8zm4.4 2.8c-.8.8-2.3.8-2.4.8s-1.6 0-2.4-.8c-.1-.1-.1-.3 0-.4.1-.1.3-.1.4 0 .6.6 1.8.6 2 .6s1.4 0 2-.6c.1-.1.3-.1.4 0 .1.1.1.3 0 .4zm-.2-2c-.4 0-.8-.3-.8-.8s.3-.8.8-.8.8.3.8.8-.4.8-.8.8z" fill="white" />
+        </svg>
+      </span>
+    );
+  }
+
+  return (
+    <span title={url ? "Link ready" : "Paste link here"} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#458652' }}>
+      <Link2 size={19} />
+    </span>
+  );
+}
 
 export default function Home() {
   const [urls, setUrls] = useState<string[]>(['']);
