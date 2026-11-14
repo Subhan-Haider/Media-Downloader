@@ -228,7 +228,9 @@ export default function AdminDashboard() {
   // User Actions
   const handleUserAction = async (action: string, email: string, extraData?: any) => {
     if (action === 'delete_user' && !confirm(`Permanently delete user ${email}?`)) return;
-    if (action === 'reset_2fa' && !confirm(`Disable 2FA for ${email}? This will turn off two-factor authentication on their account.`)) return;
+    if (action === 'disable_2fa' && !confirm(`Disable 2FA for ${email}? They will be able to sign in without an authenticator code.`)) return;
+    if (action === 'enable_2fa' && !confirm(`Enable and require 2FA for ${email}?`)) return;
+    if (action === 'reset_2fa' && !confirm(`Reset 2FA for ${email}? This will invalidate their current keys/backup codes and require a new setup on next login.`)) return;
 
     let role = undefined;
     let storageQuotaGb = undefined;
@@ -1279,6 +1281,10 @@ export default function AdminDashboard() {
                                 <span style={{ color: '#059669', fontWeight: 600, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                   <CheckCircle2 size={14} /> Active
                                 </span>
+                              ) : u.totpRequired ? (
+                                <span style={{ color: '#d97706', fontWeight: 600, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <AlertTriangle size={14} /> Required
+                                </span>
                               ) : (
                                 <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Off</span>
                               )}
@@ -1292,16 +1298,47 @@ export default function AdminDashboard() {
                               </span>
                             </td>
                             <td style={{ textAlign: 'right' }}>
-                              <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
-                                {u.totpEnabled && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUserAction('reset_2fa', u.email)}
-                                    className="btn-outline-sm"
-                                    title="Disable 2FA"
-                                  >
-                                    Disable 2FA
-                                  </button>
+                              <div style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
+                                {u.totpEnabled ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUserAction('disable_2fa', u.email)}
+                                      className="btn-outline-sm"
+                                      title="Disable 2FA for this user"
+                                      style={{ color: '#dc2626', borderColor: '#fecaca' }}
+                                    >
+                                      Disable 2FA
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUserAction('reset_2fa', u.email)}
+                                      className="btn-outline-sm"
+                                      title="Reset keys and require new 2FA setup"
+                                    >
+                                      Reset 2FA
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUserAction('enable_2fa', u.email)}
+                                      className="btn-outline-sm"
+                                      title="Enable and activate 2FA for this user"
+                                      style={{ color: '#059669', borderColor: '#a7f3d0' }}
+                                    >
+                                      Enable 2FA
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUserAction('reset_2fa', u.email)}
+                                      className="btn-outline-sm"
+                                      title="Reset keys and require setup on next login"
+                                    >
+                                      Reset 2FA
+                                    </button>
+                                  </>
                                 )}
                                 <button
                                   type="button"
@@ -1360,7 +1397,7 @@ export default function AdminDashboard() {
 
                         <div className="mobile-card-row">
                           <span style={{ color: '#64748b' }}>2FA Security</span>
-                          <span>{u.totpEnabled ? '✅ Active' : '❌ Disabled'}</span>
+                          <span>{u.totpEnabled ? '✅ Active' : u.totpRequired ? '⚠️ Required' : '❌ Disabled'}</span>
                         </div>
 
                         <div className="mobile-card-row">
@@ -1369,15 +1406,44 @@ export default function AdminDashboard() {
                         </div>
 
                         <div className="mobile-card-actions">
-                          {u.totpEnabled && (
-                            <button
-                              type="button"
-                              onClick={() => handleUserAction('reset_2fa', u.email)}
-                              className="btn-outline-sm"
-                              style={{ flex: 1, justifyContent: 'center' }}
-                            >
-                              Disable 2FA
-                            </button>
+                          {u.totpEnabled ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleUserAction('disable_2fa', u.email)}
+                                className="btn-outline-sm"
+                                style={{ flex: 1, justifyContent: 'center', color: '#dc2626', borderColor: '#fecaca' }}
+                              >
+                                Disable 2FA
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleUserAction('reset_2fa', u.email)}
+                                className="btn-outline-sm"
+                                style={{ flex: 1, justifyContent: 'center' }}
+                              >
+                                Reset 2FA
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleUserAction('enable_2fa', u.email)}
+                                className="btn-outline-sm"
+                                style={{ flex: 1, justifyContent: 'center', color: '#059669', borderColor: '#a7f3d0' }}
+                              >
+                                Enable 2FA
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleUserAction('reset_2fa', u.email)}
+                                className="btn-outline-sm"
+                                style={{ flex: 1, justifyContent: 'center' }}
+                              >
+                                Reset 2FA
+                              </button>
+                            </>
                           )}
                           <button
                             type="button"

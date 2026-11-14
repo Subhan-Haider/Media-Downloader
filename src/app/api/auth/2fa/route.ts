@@ -44,6 +44,9 @@ export async function GET() {
     preferred2FA: user.preferred2FA || 'totp',
     hasBackupCodes: (user.backupCodes || []).length > 0,
     remainingBackupCodesCount: (user.backupCodes || []).length,
+    qrCodeUrl: setupData?.qrCode,
+    qrCode: setupData?.qrCode,
+    secret: setupData?.secret,
     setupData,
   });
 }

@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { 
+  verifySession, 
+  generateTotpSecret, 
+  generateBackupCodes, 
+  SESSION_COOKIE_NAME 
+} from '@/lib/auth';
 import { 
   getUsers, 
   getUserByEmail, 
@@ -145,8 +150,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, message: `Role updated to ${role}` });
     }
 
-    // 3. Reset / Disable 2FA (for locked out or disabling users)
-    if (action === 'reset_2fa') {
+    // 3. Disable 2FA
+    if (action === 'disable_2fa') {
       saveUser({
         email,
         totpEnabled: false,
@@ -156,10 +161,49 @@ export async function POST(request: Request) {
         emailOtpCode: undefined,
         emailOtpExpires: undefined,
       });
-      return NextResponse.json({ success: true, message: `2FA disabled/reset for ${email}.` });
+      return NextResponse.json({ success: true, message: `2FA disabled for ${email}.` });
     }
 
-    // 4. Toggle 2FA requirement
+    // 4. Enable 2FA
+    if (action === 'enable_2fa') {
+      let secret = targetUser.totpSecret;
+      if (!secret) {
+        secret = generateTotpSecret(email).secret;
+      }
+      const backupCodes = (targetUser.backupCodes && targetUser.backupCodes.length > 0) 
+        ? targetUser.backupCodes 
+        : generateBackupCodes(8);
+
+      saveUser({
+        email,
+        totpEnabled: true,
+        totpRequired: true,
+        totpSecret: secret,
+        backupCodes,
+      });
+      return NextResponse.json({ success: true, message: `2FA enabled and activated for ${email}.` });
+    }
+
+    // 5. Reset 2FA (invalidates current keys & requires new enrollment on next sign-in)
+    if (action === 'reset_2fa') {
+      const { secret } = generateTotpSecret(email);
+      const backupCodes = generateBackupCodes(8);
+      saveUser({
+        email,
+        totpEnabled: false,
+        totpRequired: true,
+        totpSecret: secret,
+        backupCodes,
+        emailOtpCode: undefined,
+        emailOtpExpires: undefined,
+      });
+      return NextResponse.json({ 
+        success: true, 
+        message: `2FA reset for ${email}. User will be prompted to scan a new QR code on next login.` 
+      });
+    }
+
+    // 6. Toggle 2FA requirement
     if (action === 'toggle_2fa_required') {
       const nextRequired = !targetUser.totpRequired;
       saveUser({ email, totpRequired: nextRequired });

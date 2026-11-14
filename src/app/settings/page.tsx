@@ -219,6 +219,8 @@ export default function SettingsPage() {
   };
 
   const isTotpEnabled = !!(twoFactorData?.totpEnabled !== undefined ? twoFactorData.totpEnabled : (twoFactorData?.enabled || currentUser?.totpEnabled));
+  const qrCodeUrl = twoFactorData?.qrCodeUrl || twoFactorData?.qrCode || twoFactorData?.setupData?.qrCode;
+  const secretKey = twoFactorData?.secret || twoFactorData?.setupData?.secret;
 
   return (
     <>
@@ -872,22 +874,22 @@ export default function SettingsPage() {
                       <h4>Scan QR code in Authenticator</h4>
                       <p>Open Google Authenticator, Authy, or 1Password on your phone and scan the code below:</p>
                       
-                      {twoFactorData?.qrCodeUrl ? (
+                      {qrCodeUrl ? (
                         <div className="qr-wrapper">
-                          <img src={twoFactorData.qrCodeUrl} alt="2FA QR Code" />
+                          <img src={qrCodeUrl} alt="2FA QR Code" style={{ width: 180, height: 180, display: 'block', borderRadius: 8 }} />
                         </div>
                       ) : (
-                        <p style={{ color: '#94a3b8', fontStyle: 'italic' }}>Generating secure authenticator key...</p>
+                        <p style={{ color: '#94a3b8', fontStyle: 'italic', padding: '0.5rem 0' }}>Generating secure authenticator key...</p>
                       )}
 
-                      {twoFactorData?.secret && (
-                        <div>
+                      {secretKey && (
+                        <div style={{ marginTop: '0.75rem' }}>
                           <div style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '0.35rem' }}>Or enter secret key manually:</div>
                           <div className="secret-key-pill">
-                            <span>{twoFactorData.secret}</span>
+                            <span style={{ fontFamily: 'monospace', letterSpacing: '0.05em' }}>{secretKey}</span>
                             <button
                               type="button"
-                              onClick={() => copyToClipboard(twoFactorData.secret, 'key')}
+                              onClick={() => copyToClipboard(secretKey, 'key')}
                               className="btn-copy-secret"
                             >
                               {copiedKey ? <Check size={12} color="#059669" /> : <Copy size={12} />}
@@ -904,10 +906,14 @@ export default function SettingsPage() {
                     <div className="step-content">
                       <h4>Confirm 6-Digit Code</h4>
                       <p>Enter the 6-digit verification code from your authenticator app to finish activation:</p>
-                      <form onSubmit={handleEnable2FA} className="pin-verify-form">
+                      <form onSubmit={handleEnable2FA} className="pin-verify-form" autoComplete="off">
                         <input
                           type="text"
                           inputMode="numeric"
+                          pattern="[0-9]*"
+                          autoComplete="one-time-code"
+                          name="two-factor-code"
+                          id="two-factor-code"
                           maxLength={6}
                           placeholder="000000"
                           value={setupCode}
@@ -920,7 +926,7 @@ export default function SettingsPage() {
                           className="btn-enable-2fa"
                         >
                           <Check size={16} />
-                          <span>{twoFactorLoading ? 'Verifying...' : 'Verify & Enable 2FA'}</span>
+                          <span>{twoFactorLoading ? 'Verifying...' : 'Enable 2FA'}</span>
                         </button>
                       </form>
                     </div>
