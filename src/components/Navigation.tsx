@@ -336,7 +336,6 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
             </div>
             <div className="logo-text">
               Media<span>Load</span>
-              <span className="logo-tag">Pro</span>
             </div>
           </Link>
 

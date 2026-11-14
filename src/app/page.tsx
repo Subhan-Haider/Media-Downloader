@@ -316,11 +316,6 @@ export default function Home() {
 
       {/* Hero section */}
       <div className={styles.hero}>
-        <div className={styles.eyebrow}>
-          <span className={styles.eyebrowBadge}>Universal 2.0</span>
-          <span>Ultra HD 4K, Lossless Audio & Stills</span>
-        </div>
-
         <h1 className={styles.title}>
           Your media, <span className={styles.gradientText}>beautifully saved.</span>
         </h1>
