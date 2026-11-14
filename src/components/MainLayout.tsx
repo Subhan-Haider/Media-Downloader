@@ -31,7 +31,8 @@ export default function MainLayout({ children, isAdmin }: { children: React.Reac
       }}>
         <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
           <Link href="/" className="footer-link">Home</Link>
-          <Link href="/about" className="footer-link">About</Link>
+          <a href="https://about.subhanh.com/" target="_blank" rel="noopener noreferrer" className="footer-link">About</a>
+          <a href="https://support.subhanh.com/" target="_blank" rel="noopener noreferrer" className="footer-link">Support & Contact</a>
           <Link href="/library" className="footer-link">Library</Link>
           <Link href="/blog" className="footer-link">Blog</Link>
           <Link href="/privacy" className="footer-link">Privacy Policy</Link>
@@ -47,7 +48,7 @@ export default function MainLayout({ children, isAdmin }: { children: React.Reac
           <a href="https://www.tiktok.com/@s.subhan.haider" target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="footer-link">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
           </a>
-          <a href="mailto:contact@subhan-haider.dev" aria-label="Email" className="footer-link">
+          <a href="https://support.subhanh.com/" target="_blank" rel="noopener noreferrer" aria-label="Support & Contact" className="footer-link">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
           </a>
         </div>

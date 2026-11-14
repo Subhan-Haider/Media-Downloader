@@ -140,8 +140,8 @@ export default function TermsPage() {
               {s.isContact ? (
                 <p className="section-body">
                   If you have questions about these Terms of Service, please contact us at{' '}
-                  <a href="mailto:support@subhan.tech" style={{ color: '#8b5cf6', textDecoration: 'none', fontWeight: 600 }}>
-                    support@subhan.tech
+                  <a href="https://support.subhanh.com/" target="_blank" rel="noopener noreferrer" style={{ color: '#8b5cf6', textDecoration: 'none', fontWeight: 600 }}>
+                    support.subhanh.com
                   </a>. We typically respond within 48 hours.
                 </p>
               ) : s.isList ? (

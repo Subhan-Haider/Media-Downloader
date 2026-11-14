@@ -25,6 +25,25 @@ const nextConfig: NextConfig = {
     }
     return config;
   },
+  async redirects() {
+    return [
+      {
+        source: '/about',
+        destination: 'https://about.subhanh.com/',
+        permanent: false,
+      },
+      {
+        source: '/support',
+        destination: 'https://support.subhanh.com/',
+        permanent: false,
+      },
+      {
+        source: '/contact',
+        destination: 'https://support.subhanh.com/',
+        permanent: false,
+      },
+    ];
+  },
   async rewrites() {
     const rustBackendUrl = process.env.RUST_BACKEND_URL || 'http://127.0.0.1:4000';
     return {
