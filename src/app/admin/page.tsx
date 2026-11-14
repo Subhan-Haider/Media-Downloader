@@ -548,7 +548,7 @@ export default function AdminDashboard() {
         .admin-wrap {
           min-height: calc(100vh - 68px);
           background: #ffffff;
-          padding: clamp(1rem, 3vw, 2.5rem) clamp(0.75rem, 2.5vw, 2rem) 4rem;
+          padding: clamp(2.25rem, 3.5vw, 3.25rem) clamp(1rem, 3vw, 2rem) 4rem;
           color: #0f172a;
         }
         .admin-container {

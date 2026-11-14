@@ -228,7 +228,7 @@ export default function SettingsPage() {
         .settings-wrap {
           min-height: calc(100vh - 68px);
           background: #ffffff;
-          padding: clamp(1.25rem, 3.5vw, 3rem) clamp(1rem, 3vw, 2rem) 4rem;
+          padding: clamp(2.25rem, 3.5vw, 3.25rem) clamp(1rem, 3vw, 2rem) 4rem;
           color: #0f172a;
         }
         .settings-container {
