@@ -228,13 +228,17 @@ export async function sendEmailOtp(toEmail: string, code: string, purpose: 'logi
     return false;
   }
 
+  const cleanUser = (process.env.SMTP_USER || '').replace(/^["']|["']$/g, '').trim();
+  const cleanPass = (process.env.SMTP_PASS || '').replace(/^["']|["']$/g, '').trim();
+  const cleanFrom = (process.env.SMTP_FROM || cleanUser).replace(/^["']|["']$/g, '').trim();
+
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
     port: parseInt(process.env.SMTP_PORT || '587'),
     secure: process.env.SMTP_SECURE === 'true',
     auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
+      user: cleanUser,
+      pass: cleanPass,
     },
   });
 
@@ -289,7 +293,7 @@ export async function sendEmailOtp(toEmail: string, code: string, purpose: 'logi
   `;
 
   await transporter.sendMail({
-    from: `"MediaLoad Security" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`,
+    from: `"MediaLoad Security" <${cleanFrom}>`,
     to: toEmail,
     subject,
     text: `Your MediaLoad verification code is: ${code}\nThis code expires in 10 minutes.`,
