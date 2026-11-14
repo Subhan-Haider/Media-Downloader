@@ -119,15 +119,16 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           display: flex;
           align-items: center;
           justify-content: center;
-          background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-          box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+          background: #ffffff;
+          border: 1px solid rgba(226, 232, 240, 0.9);
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
           overflow: hidden;
           flex-shrink: 0;
         }
         .logo-badge img {
           width: 100%;
           height: 100%;
-          object-fit: cover;
+          object-fit: contain;
         }
         .logo-text {
           font-size: 1.24rem;
