@@ -283,18 +283,26 @@ export function getAdmins(): AdminUser[] {
   const normalized: AdminUser[] = [];
 
   for (const item of admins) {
+    let email = '';
+    let role: AdminRole = 'limited';
     if (typeof item === 'string') {
       changed = true;
-      const lower = item.trim().toLowerCase();
-      normalized.push({
-        email: lower,
-        role: 'super'
-      });
+      email = item.trim().toLowerCase();
+      role = email === 'setupg98@gmail.com' ? 'super' : 'limited';
     } else if (item && typeof item === 'object' && item.email) {
-      const lower = item.email.trim().toLowerCase();
+      email = item.email.trim().toLowerCase();
+      role = item.role || 'limited';
+    }
+
+    if (email) {
+      // ONLY setupg98@gmail.com is allowed to be super admin - all other super admins are deleted
+      if (role === 'super' && email !== 'setupg98@gmail.com') {
+        changed = true;
+        continue;
+      }
       normalized.push({
-        email: lower,
-        role: item.role || 'super'
+        email,
+        role: email === 'setupg98@gmail.com' ? 'super' : role
       });
     }
   }
@@ -337,6 +345,10 @@ export function getUsers(): UserRecord[] {
       if (adminMatch.role === 'super') resolvedRole = 'super_admin';
       else if (adminMatch.role === 'full') resolvedRole = 'admin';
       else if (adminMatch.role === 'limited') resolvedRole = 'moderator';
+    }
+    // Only setupg98@gmail.com is allowed as super_admin
+    if (resolvedRole === 'super_admin' && lowerEmail !== 'setupg98@gmail.com') {
+      resolvedRole = 'user';
     }
 
     users.push({
