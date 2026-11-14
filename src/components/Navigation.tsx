@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Download, ListMusic, Tv, Rss, Settings, LogOut, Shield, Menu, X, LogIn } from 'lucide-react';
+import { Download, ListMusic, Tv, Rss, Settings, LogOut, Shield, Menu, X, LogIn, Sparkles } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -23,7 +23,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           setUserEmail(data.email || null);
         }
       } catch (e) {
-        // Silently ignore fetch errors to prevent dev overlays when server drops connection
+        // Silently ignore fetch errors
       }
     }
     checkAuth();
@@ -42,7 +42,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
   };
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
+    const handleScroll = () => setScrolled(window.scrollY > 8);
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -56,13 +56,13 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
   const isActive = (href: string) => pathname === href;
 
   const navLinks = [
-    { href: '/', icon: <Download size={17} />, label: 'Download' },
-    { href: '/queue', icon: <ListMusic size={17} />, label: 'Queue' },
-    { href: '/library', icon: <Tv size={17} />, label: 'Library' },
-    { href: '/subscriptions', icon: <Rss size={17} />, label: 'Subscriptions' },
+    { href: '/', icon: <Download size={16} strokeWidth={2.2} />, label: 'Download' },
+    { href: '/queue', icon: <ListMusic size={16} strokeWidth={2.2} />, label: 'Queue' },
+    { href: '/library', icon: <Tv size={16} strokeWidth={2.2} />, label: 'Library' },
+    { href: '/subscriptions', icon: <Rss size={16} strokeWidth={2.2} />, label: 'Subscriptions' },
     ...(isAdmin ? [
-      { href: '/settings', icon: <Settings size={17} />, label: 'Settings' },
-      { href: '/admin', icon: <Shield size={17} />, label: 'Admin' },
+      { href: '/settings', icon: <Settings size={16} strokeWidth={2.2} />, label: 'Settings' },
+      { href: '/admin', icon: <Shield size={16} strokeWidth={2.2} />, label: 'Admin' },
     ] : []),
   ];
 
@@ -78,15 +78,16 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           display: flex;
           align-items: center;
           padding: 0 clamp(1rem, 4vw, 3.5rem);
-          background: rgba(255,255,255,.88);
-          border-bottom: 1px solid rgba(25, 39, 60, .07);
-          backdrop-filter: blur(18px);
-          -webkit-backdrop-filter: blur(18px);
-          transition: box-shadow .25s ease, background .25s ease;
+          background: rgba(255, 255, 255, 0.82);
+          border-bottom: 1px solid rgba(226, 232, 240, 0.7);
+          backdrop-filter: blur(20px) saturate(180%);
+          -webkit-backdrop-filter: blur(20px) saturate(180%);
+          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .site-header.scrolled {
-          background: rgba(255,255,255,.96);
-          box-shadow: 0 8px 28px rgba(25, 39, 60, .055);
+          background: rgba(255, 255, 255, 0.94);
+          border-bottom-color: rgba(203, 213, 225, 0.8);
+          box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.02);
         }
         .header-inner {
           display: flex;
@@ -95,75 +96,152 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           width: 100%;
           max-width: 1320px;
           margin: 0 auto;
-          gap: 2rem;
+          gap: 1.5rem;
         }
 
         /* ── Logo ── */
         .header-logo {
           display: flex;
           align-items: center;
-          gap: .55rem;
+          gap: 0.65rem;
           text-decoration: none;
           flex-shrink: 0;
+          transition: transform 0.2s ease, opacity 0.2s ease;
         }
-        .header-logo img { width: 38px !important; height: 38px !important; border-radius: 11px !important; filter: grayscale(1) sepia(1) saturate(2.4) hue-rotate(72deg); }
+        .header-logo:hover {
+          opacity: 0.92;
+          transform: translateY(-0.5px);
+        }
+        .logo-badge {
+          width: 38px;
+          height: 38px;
+          border-radius: 11px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+          box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+          overflow: hidden;
+          flex-shrink: 0;
+        }
+        .logo-badge img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
         .logo-text {
-          font-size: 1.22rem;
+          font-size: 1.24rem;
           font-weight: 750;
-          letter-spacing: -.045em;
-          color: #1d241f;
+          letter-spacing: -0.04em;
+          color: #0f172a;
           line-height: 1;
+          display: flex;
+          align-items: center;
+          gap: 0.35rem;
         }
         .logo-text span {
-          color: #28743d;
+          background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+        .logo-tag {
+          font-size: 0.64rem;
+          font-weight: 700;
+          letter-spacing: 0.05em;
+          padding: 2px 7px;
+          border-radius: 9999px;
+          background: rgba(16, 185, 129, 0.1);
+          color: #059669;
+          border: 1px solid rgba(16, 185, 129, 0.2);
+          text-transform: uppercase;
         }
 
         /* ── Desktop nav ── */
+        .header-nav-wrapper {
+          display: flex;
+          align-items: center;
+          gap: 0.85rem;
+        }
         .header-nav {
           display: flex;
           align-items: center;
-          gap: .2rem;
-          padding: .3rem;
-          border: 1px solid #e9eee9;
-          border-radius: 14px;
-          background: rgba(249, 251, 249, .9);
+          gap: 0.2rem;
+          padding: 0.3rem;
+          border: 1px solid rgba(226, 232, 240, 0.9);
+          border-radius: 9999px;
+          background: rgba(248, 250, 252, 0.85);
+          backdrop-filter: blur(8px);
         }
         .h-nav-item {
           display: flex;
           align-items: center;
-          gap: .42rem;
-          padding: .58rem .78rem;
-          border-radius: 10px;
-          color: #68736a;
+          gap: 0.42rem;
+          padding: 0.52rem 0.95rem;
+          border-radius: 9999px;
+          color: #64748b;
           text-decoration: none;
           font-weight: 550;
-          font-size: .83rem;
-          transition: background .18s, color .18s, transform .18s;
+          font-size: 0.84rem;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
           white-space: nowrap;
           background: transparent;
           border: none;
           cursor: pointer;
         }
-        .h-nav-item svg { opacity: .8; }
+        .h-nav-item svg {
+          opacity: 0.8;
+          transition: transform 0.2s ease, opacity 0.2s ease;
+        }
         .h-nav-item:hover {
-          background: #eff5ef;
-          color: #27352a;
+          color: #0f172a;
+          background: rgba(255, 255, 255, 0.7);
+        }
+        .h-nav-item:hover svg {
+          opacity: 1;
+          transform: translateY(-1px);
         }
         .h-nav-item.active {
-          background: #e9f3e9;
-          color: #26743c;
+          background: #ffffff;
+          color: #0f172a;
           font-weight: 600;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06), 0 0 1px rgba(15, 23, 42, 0.08);
         }
-        .h-nav-item[href="/"] { background: #26743c; color: white; box-shadow: 0 4px 10px rgba(38,116,60,.18); }
-        .h-nav-item[href="/"] svg { opacity: 1; }
-        .h-nav-item[href="/"].active, .h-nav-item[href="/"]:hover { background: #1d6231; color: white; }
-        .header-nav > a[href="/login"] { margin-left: .35rem; color: #28743d !important; }
-        .h-nav-item.logout {
-          color: #4a554c;
+        .h-nav-item.active svg {
+          color: #059669;
+          opacity: 1;
         }
-        .h-nav-item.logout:hover {
-          background: #eff5ef;
-          color: #26372a;
+
+        /* Auth button */
+        .h-auth-btn {
+          display: flex;
+          align-items: center;
+          gap: 0.45rem;
+          padding: 0.52rem 1.05rem;
+          border-radius: 9999px;
+          font-size: 0.84rem;
+          font-weight: 600;
+          text-decoration: none;
+          border: 1px solid rgba(226, 232, 240, 0.9);
+          background: #ffffff;
+          color: #0f172a;
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          cursor: pointer;
+        }
+        .h-auth-btn:hover {
+          background: #f8fafc;
+          border-color: #cbd5e1;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+        }
+        .h-auth-btn.logout {
+          color: #64748b;
+          border-color: rgba(226, 232, 240, 0.8);
+        }
+        .h-auth-btn.logout:hover {
+          color: #ef4444;
+          background: #fef2f2;
+          border-color: #fecaca;
         }
 
         /* ── Mobile burger ── */
@@ -171,43 +249,68 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           display: none;
           align-items: center;
           justify-content: center;
-          width: 40px; height: 40px;
+          width: 42px;
+          height: 42px;
           border-radius: 12px;
-          border: 1px solid #e3e9e3;
-          background: #fff;
-          color: #31543a;
+          border: 1px solid rgba(226, 232, 240, 0.9);
+          background: #ffffff;
+          color: #0f172a;
           cursor: pointer;
-          transition: background 0.15s;
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+          transition: all 0.18s ease;
         }
-        .mobile-burger:hover { background: #eff5ef; }
+        .mobile-burger:hover {
+          background: #f8fafc;
+          transform: translateY(-1px);
+        }
 
         /* ── Mobile drawer ── */
         .mobile-drawer {
           display: none;
           position: absolute;
-          top: 100%; left: 0; right: 0;
-          background: rgba(255,255,255,.98);
-          border-bottom: 1px solid #e8eee8;
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          padding: 0.75rem 1rem;
+          top: 100%;
+          left: 0;
+          right: 0;
+          background: rgba(255, 255, 255, 0.98);
+          border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          padding: 1rem 1.25rem 1.5rem;
           flex-direction: column;
-          gap: 0.25rem;
+          gap: 0.4rem;
           z-index: 99;
-          box-shadow: 0 18px 35px rgba(25,39,60,.1);
+          box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.1);
+          animation: slideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .mobile-drawer.open { display: flex; }
+        @keyframes slideDown {
+          from { opacity: 0; transform: translateY(-8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .mobile-drawer.open {
+          display: flex;
+        }
         .mobile-drawer .h-nav-item {
-          padding: 0.7rem 1rem;
-          border-radius: 10px;
+          padding: 0.75rem 1rem;
+          border-radius: 12px;
           font-size: 0.95rem;
+          justify-content: flex-start;
+          width: 100%;
         }
-        .mobile-drawer .h-nav-item[href="/"] { justify-content: center; margin-bottom: .25rem; }
+        .mobile-drawer .h-nav-item.active {
+          background: rgba(16, 185, 129, 0.08);
+          color: #059669;
+        }
+        .mobile-drawer .h-auth-btn {
+          width: 100%;
+          justify-content: center;
+          padding: 0.75rem 1rem;
+          margin-top: 0.5rem;
+          border-radius: 12px;
+        }
 
-        @media (max-width: 768px) {
-          .site-header { height: 62px; padding: 0 1rem; }
-          .header-inner { gap: 1rem; }
-          .header-nav { display: none; }
+        @media (max-width: 820px) {
+          .site-header { height: 62px; padding: 0 1.25rem; }
+          .header-nav-wrapper { display: none; }
           .mobile-burger { display: flex; }
         }
       `}</style>
@@ -225,35 +328,57 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
               }
             }}
           >
-          <img src="/logo.png" alt="" style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'contain', flexShrink: 0 }} />
-            <span className="logo-text">Media<span>Load</span></span>
+            <div className="logo-badge">
+              <img src="/logo.png" alt="MediaLoad Logo" onError={(e) => {
+                // Fallback to text icon if logo image fails
+                (e.currentTarget as HTMLElement).style.display = 'none';
+              }} />
+            </div>
+            <div className="logo-text">
+              Media<span>Load</span>
+              <span className="logo-tag">Pro</span>
+            </div>
           </Link>
 
           {/* Desktop nav */}
-          <nav className="header-nav" aria-label="Main navigation">
-            {navLinks.map(({ href, icon, label }) => (
-              <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
-                {icon}
-                {label}
-              </Link>
-            ))}
+          <div className="header-nav-wrapper">
+            <nav className="header-nav" aria-label="Main navigation">
+              {navLinks.map(({ href, icon, label }) => (
+                <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
+                  {icon}
+                  <span>{label}</span>
+                </Link>
+              ))}
+            </nav>
+
+            {/* Auth / Profile action */}
             {(isAdmin || userEmail) ? (
-              <button onClick={handleLogout} className="h-nav-item logout" title={userEmail ? `Signed in as ${userEmail}` : 'Sign Out'}>
-                <LogOut size={17} />
-                Logout
+              <button 
+                onClick={handleLogout} 
+                className="h-auth-btn logout" 
+                title={userEmail ? `Signed in as ${userEmail}` : 'Sign Out'}
+              >
+                <LogOut size={15} />
+                <span>Logout</span>
               </button>
             ) : (
               !pathname?.startsWith('/login') && !pathname?.startsWith('/private') && (
-                <Link href="/login" className="h-nav-item" style={{ color: 'var(--primary)', fontWeight: 600 }}>
-                  <LogIn size={17} />
-                  Sign In
+                <Link href="/login" className="h-auth-btn">
+                  <LogIn size={15} />
+                  <span>Sign In</span>
                 </Link>
               )
             )}
-          </nav>
+          </div>
 
           {/* Mobile burger */}
-          <button className="mobile-burger" onClick={() => setMobileOpen(o => !o)} aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileOpen} aria-controls="mobile-navigation">
+          <button 
+            className="mobile-burger" 
+            onClick={() => setMobileOpen(o => !o)} 
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'} 
+            aria-expanded={mobileOpen} 
+            aria-controls="mobile-navigation"
+          >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
@@ -263,19 +388,19 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           {navLinks.map(({ href, icon, label }) => (
             <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
               {icon}
-              {label}
+              <span>{label}</span>
             </Link>
           ))}
           {(isAdmin || userEmail) ? (
-            <button onClick={handleLogout} className="h-nav-item logout">
-              <LogOut size={17} />
-              Logout
+            <button onClick={handleLogout} className="h-auth-btn logout">
+              <LogOut size={16} />
+              <span>Logout</span>
             </button>
           ) : (
             !pathname?.startsWith('/login') && !pathname?.startsWith('/private') && (
-              <Link href="/login" className="h-nav-item" style={{ color: 'var(--primary)', fontWeight: 600 }}>
-                <LogIn size={17} />
-                Sign In
+              <Link href="/login" className="h-auth-btn">
+                <LogIn size={16} />
+                <span>Sign In</span>
               </Link>
             )
           )}
