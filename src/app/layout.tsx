@@ -94,6 +94,23 @@ export default async function RootLayout({
                       cleanAttrs();
                     }
                   }
+
+                  // Auto-recover from stale chunks on new deployments
+                  if (typeof window !== 'undefined') {
+                    function handleChunkError(err) {
+                      var msg = (err && (err.message || err.toString())) ? (err.message || err.toString()).toLowerCase() : '';
+                      if (msg.indexOf('chunk') !== -1 && (msg.indexOf('failed') !== -1 || msg.indexOf('error') !== -1)) {
+                        var lastReload = sessionStorage.getItem('chunk_reload');
+                        var now = Date.now();
+                        if (!lastReload || now - parseInt(lastReload, 10) > 10000) {
+                          sessionStorage.setItem('chunk_reload', now.toString());
+                          window.location.reload();
+                        }
+                      }
+                    }
+                    window.addEventListener('error', function(e) { handleChunkError(e.error || e); });
+                    window.addEventListener('unhandledrejection', function(e) { handleChunkError(e.reason); });
+                  }
                 } catch(e) {}
               })();
             `,
