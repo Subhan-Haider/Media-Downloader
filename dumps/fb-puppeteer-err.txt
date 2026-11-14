@@ -1,6 +1,0 @@
-Error: Cannot find module 'puppeteer'
-    at webpackMissingModule (webpack-internal:///(rsc)/./src/lib/facebook.ts:145:96)
-    at getPuppeteerFacebookMedia (webpack-internal:///(rsc)/./src/lib/facebook.ts:145:180)
-    at getFacebookMedia (webpack-internal:///(rsc)/./src/lib/facebook.ts:17:39)
-    at startDownload (webpack-internal:///(rsc)/./src/app/api/queue/route.ts:1291:42)
-    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

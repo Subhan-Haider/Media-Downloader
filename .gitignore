@@ -1,7 +1,6 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
+# Dependencies
+node_modules/
+**/node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -10,55 +9,86 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
-
-# next.js
+# Next.js and build outputs
 /.next/
 /out/
+/build/
+/dist/
+FocusFlow/dist/
 
-# production
-/build
+# Testing and test files
+tests/
+__tests__/
+test/
+*.test.*
+*.spec.*
+test*.js
+test*.ts
+test*.mkv
+test*.html
+test*.json
+test*.mjs
+*-player-script.js
+/coverage
 
-# Bundles and deployment scripts
-*.bundle
-patch.bundle
-deploy_*.py
-verify_*.py
+# Server scripts and temporary server files
+server/
+*.server.js
+pm2.log
+*.pid
+*.seed
+*.lock
 
-# Misc
-.DS_Store
-*.pem
-
-# debug
+# Dumps, debug logs, and scratch
+dumps/
+scratch/
+debug/
+*.dump
+*.log*
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# Executables, binaries, installers, and node runtime
+node.exe
+*.exe
+*.msix
+*.msi
+*.dll
+*.dmg
+*.pkg
+*.so
+*.dylib
+rebrand-tool/*.exe
+rebrand-tool/*.msix
+rebrand-tool/~*
 
-# vercel
-.vercel
+# Bundles and deployment/verification scripts
+*.bundle
+patch.bundle
+deploy_*.py
+verify_*.py
+check_*.py
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-# User data & private files
-/data
-
-# rust
+# Rust build artifacts
 /rust-server/target
 /target
 Cargo.lock
 
-# python
+# Python
 __pycache__/
 *.pyc
+venv/
+.venv/
 
-# Media & large files
+# User data & databases
+/data/
+*.sqlite
+*.db
+*.json.bak
+
+# Media & large files (keep public branding assets)
 *.mp4
 *.mp4.part
 *.mkv
@@ -68,19 +98,20 @@ __pycache__/
 *.jpg
 *.png
 *.gif
+!public/*.png
+!public/*.jpg
+!public/*.svg
+!public/*.ico
 
-# Test files
-test*.js
-test*.mkv
-*-player-script.js
-
-# Electron build output
-FocusFlow/dist/
-
-# Python Virtual Environments
-venv/
-.venv/
+# Misc & OS files
+.DS_Store
+Thumbs.db
+*.pem
+*.tsbuildinfo
+next-env.d.ts
 
 # Environment secrets
+.env*
 .env.local
 .env*.local
+.vercel
