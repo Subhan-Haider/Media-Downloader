@@ -1,10 +1,8 @@
 import { NextResponse } from 'next/server';
 import { readDB, cleanupOldMedia } from '@/lib/db';
 import { notifyDiscord } from '@/lib/discord';
-
 import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
-import { getAdmins } from '@/lib/db';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 
 export async function GET(request: Request) {
   cleanupOldMedia();
@@ -17,21 +15,12 @@ export async function GET(request: Request) {
   let userEmail: string | null = null;
   try {
     const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
+    const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (session) {
-      const decodedToken = await adminAuth.verifySessionCookie(session, false);
-      userEmail = decodedToken.email || null;
-      
-      if (userEmail) {
-        const normEmail = userEmail.trim().toLowerCase();
-        const defaultEmails = ['setupg98@gmail.com', 'subhansyed500@gmail.com', 'setupg963@gmail.com'];
-        const admins = getAdmins();
-        if (defaultEmails.includes(normEmail) || admins.some(a => {
-          const e = typeof a === 'string' ? a : a?.email;
-          return e && e.trim().toLowerCase() === normEmail;
-        })) {
-          isAdmin = true;
-        }
+      const auth = await verifySession(session);
+      if (auth.authenticated) {
+        isAdmin = auth.isAdmin;
+        userEmail = auth.email;
       }
     }
   } catch (e) {}

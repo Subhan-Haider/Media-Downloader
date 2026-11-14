@@ -10,6 +10,7 @@ import { spawn } from 'child_process';
 import { notifyDiscord, getIp } from '@/lib/discord';
 import { cookies } from 'next/headers';
 import { adminAuth } from '@/lib/firebaseAdmin';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 
 const ffmpegPathGlobal = join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg' + (os.platform() === 'win32' ? '.exe' : ''));
 
@@ -204,14 +205,12 @@ export async function GET(request: Request) {
   let userEmail: string | null = null;
   try {
     const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
+    const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (session) {
-      const decodedToken = await adminAuth.verifySessionCookie(session);
-      userEmail = decodedToken.email || null;
-      
-      const admins = getAdmins();
-      if (userEmail && admins.some(a => a.email.toLowerCase() === (userEmail as string).toLowerCase())) {
-        isAdmin = true;
+      const auth = await verifySession(session);
+      if (auth.authenticated) {
+        isAdmin = auth.isAdmin;
+        userEmail = auth.email;
       }
     }
   } catch (e) {}
@@ -296,12 +295,10 @@ export async function PATCH(request: Request) {
     let isAdmin = false;
     try {
       const cookieStore = await cookies();
-      const session = cookieStore.get('session')?.value;
+      const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
       if (session) {
-        const decodedToken = await adminAuth.verifySessionCookie(session);
-        const userEmail = decodedToken.email || null;
-        const admins = getAdmins();
-        if (userEmail && admins.some(a => a.email.toLowerCase() === (userEmail as string).toLowerCase())) {
+        const auth = await verifySession(session);
+        if (auth.authenticated && auth.isAdmin) {
           isAdmin = true;
         }
       }
@@ -398,13 +395,12 @@ export async function POST(request: Request) {
     let userEmail: string | null = null;
     try {
       const cookieStore = await cookies();
-      const session = cookieStore.get('session')?.value;
+      const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
       if (session) {
-        const decodedToken = await adminAuth.verifySessionCookie(session);
-        userEmail = decodedToken.email || null;
-        const admins = getAdmins();
-        if (userEmail && admins.some(a => a.email.toLowerCase() === (userEmail as string).toLowerCase())) {
-          isAdmin = true;
+        const auth = await verifySession(session);
+        if (auth.authenticated) {
+          isAdmin = auth.isAdmin;
+          userEmail = auth.email;
         }
       }
     } catch (e) {}

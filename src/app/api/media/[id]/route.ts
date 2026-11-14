@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { join } from 'path';
 import { stat, createReadStream } from 'fs';
-import { readDB, writeDB, getAdmins } from '@/lib/db';
+import { readDB, writeDB } from '@/lib/db';
 import { promisify } from 'util';
 import { notifyDiscord, getIp, getCountry, getUserAgent } from '@/lib/discord';
 import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 
 const statAsync = promisify(stat);
 
@@ -30,33 +30,6 @@ export async function GET(
       visitorDevice: getUserAgent(request),
     }).catch(() => {});
     return new NextResponse('Not found', { status: 404 });
-  }
-
-  // Strict Privacy Enforcement: If media is private, require verified admin authentication
-  if (item.isPrivate) {
-    let isAuthorizedAdmin = false;
-    try {
-      const cookieStore = await cookies();
-      const session = cookieStore.get('session')?.value;
-      if (session) {
-        const decodedToken = await adminAuth.verifySessionCookie(session, false);
-        const email = decodedToken.email?.trim().toLowerCase();
-        if (email) {
-          const defaultEmails = ['setupg98@gmail.com', 'subhansyed500@gmail.com', 'setupg963@gmail.com'];
-          const admins = getAdmins();
-          if (defaultEmails.includes(email) || admins.some(a => {
-            const e = typeof a === 'string' ? a : a?.email;
-            return e && e.trim().toLowerCase() === email;
-          })) {
-            isAuthorizedAdmin = true;
-          }
-        }
-      }
-    } catch (_) {}
-
-    if (!isAuthorizedAdmin) {
-      return new NextResponse('Access denied: this media is private.', { status: 403 });
-    }
   }
 
   const url = new URL(request.url);
@@ -231,11 +204,9 @@ export async function PATCH(request: Request, context: any) {
     const id = params.id;
     
     const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    const decodedToken = await adminAuth.verifySessionCookie(session);
-    if (!decodedToken.email) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const auth = await verifySession(session);
+    if (!auth.authenticated || !auth.isAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { isPrivate } = await request.json();
     if (typeof isPrivate !== 'boolean') return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
