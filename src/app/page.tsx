@@ -153,6 +153,7 @@ export default function Home() {
   const [fetchingQualities, setFetchingQualities] = useState(false);
   const [loading, setLoading] = useState<'video' | 'audio' | 'image' | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isPrivate, setIsPrivate] = useState(false);
   const [accessKeysRequired, setAccessKeysRequired] = useState(false);
   const [accessKey, setAccessKey] = useState('');
@@ -172,13 +173,15 @@ export default function Home() {
         const settingsData = settingsRes.ok ? await settingsRes.json().catch(() => ({})) : {};
 
         setIsAdmin(!!authData?.isAdmin);
+        const loggedIn = !!authData?.authenticated || !!authData?.email;
+        setIsLoggedIn(loggedIn);
         setAccessKeysRequired(!!settingsData?.accessKeysRequired);
         if (settingsData?.settings?.sponsorHtml && !authData?.isAdmin) {
           setSponsorHtml(settingsData.settings.sponsorHtml);
         }
 
         const savedKey = localStorage.getItem('accessKey');
-        if (savedKey && settingsData?.accessKeysRequired && !authData?.isAdmin) {
+        if (savedKey && settingsData?.accessKeysRequired && !authData?.isAdmin && !loggedIn) {
           router.push('/' + savedKey);
         }
       } catch (e) {
@@ -349,7 +352,7 @@ export default function Home() {
       )}
 
       {/* Access Keys Gate (if locked) */}
-      {accessKeysRequired && !isAdmin && !isUnlocked ? (
+      {accessKeysRequired && !isAdmin && !isLoggedIn && !isUnlocked ? (
         <div className="glass-panel" style={{ width: '100%', maxWidth: '500px', padding: '3rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', textAlign: 'center', background: '#fff', borderRadius: '24px', border: '1px solid #e2e8f0', boxShadow: '0 20px 40px rgba(15,23,42,0.06)' }}>
           <ShieldAlert size={48} color="#10b981" style={{ margin: '0 auto' }} />
           <h2 style={{ margin: 0, fontSize: '1.5rem', color: '#0f172a' }}>Private Space</h2>

@@ -16,6 +16,8 @@ export interface MediaItem {
   addedAt: number;
   isPrivate?: boolean;
   ownerKey?: string;
+  userEmail?: string;
+  userId?: string;
 }
 
 export interface Subscription {
@@ -78,6 +80,8 @@ export interface FailedDownloadItem {
   lastRetriedAt?: number;
   isPrivate?: boolean;
   ownerKey?: string;
+  userEmail?: string;
+  userId?: string;
 }
 
 export interface DatabaseSchema {
@@ -339,7 +343,7 @@ export function getUsers(): UserRecord[] {
     if (!u || !u.email) continue;
     const lowerEmail = u.email.trim().toLowerCase();
     const adminMatch = admins.find(a => a.email.toLowerCase() === lowerEmail);
-    
+
     let resolvedRole: UserRole = u.role || 'user';
     if (adminMatch) {
       if (adminMatch.role === 'super') resolvedRole = 'super_admin';
@@ -405,7 +409,7 @@ export function saveUser(userData: Partial<UserRecord> & { email: string }): Use
   const db = readDB();
   db.users = (db.users || []) as any[];
   const lowerEmail = userData.email.trim().toLowerCase();
-  
+
   const existingIdx = db.users.findIndex(u => u.email?.toLowerCase() === lowerEmail);
   const now = Date.now();
 

@@ -228,9 +228,13 @@ export async function GET(request: Request) {
       }
       filteredQueue = db.queue.filter(q => q.ownerKey === accessKey);
     } else {
-      // Global queue requested by non-admin
+      // Queue items visible to user: public items + user's own downloads
       filteredQueue = db.queue.filter(item => {
-        if (!item.isPrivate) return true;
+        // If the user queued this item, they can always see it!
+        if (userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase()) {
+          return true;
+        }
+        if (!item.isPrivate && !item.ownerKey) return true;
         // If it is private, check if the user has access to its ownerKey space
         if (item.ownerKey) {
           const keyObj = db.accessKeys?.find(k => k.key === item.ownerKey);
@@ -427,10 +431,10 @@ export async function POST(request: Request) {
           }
         }
         matchedKey = accessKey;
-      } else if (!isAdmin) {
+      } else if (!isAdmin && !userEmail) {
         return NextResponse.json({ error: 'Invalid access key' }, { status: 403 });
       }
-    } else if (db.accessKeys && db.accessKeys.length > 0 && !isAdmin) {
+    } else if (db.accessKeys && db.accessKeys.length > 0 && !isAdmin && !userEmail) {
       return NextResponse.json({ error: 'Access key is required' }, { status: 403 });
     }
 
@@ -447,7 +451,8 @@ export async function POST(request: Request) {
       status: 'queued' as const,
       addedAt: Date.now(),
       isPrivate: !!isPrivate,
-      ownerKey: matchedKey
+      ownerKey: matchedKey,
+      userEmail: userEmail || undefined
     };
     
     addToQueue(item);

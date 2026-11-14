@@ -38,12 +38,18 @@ export async function GET(request: Request) {
       }
       filteredLibrary = db.library.filter(q => q.ownerKey === accessKey && !q.isPrivate);
     } else {
-      // Global library requested by non-admin: strictly public items only
-      filteredLibrary = db.library.filter(item => !item.isPrivate && !item.ownerKey);
+      // Library for non-admin: public items + user's own downloads
+      filteredLibrary = db.library.filter(item => {
+        // If the user downloaded this item, they can always see it in their library!
+        if (userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase()) {
+          return true;
+        }
+        return !item.isPrivate && !item.ownerKey;
+      });
     }
   }
 
-  return NextResponse.json({ library: filteredLibrary, isAdmin });
+  return NextResponse.json({ library: filteredLibrary, isAdmin, userEmail });
 }
 
 export async function DELETE() {

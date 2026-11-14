@@ -16,6 +16,7 @@ export default function LibraryPage() {
   const [repeatMode, setRepeatMode] = useState<'off' | 'one' | 'loop'>('off');
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [uploadingExternalId, setUploadingExternalId] = useState<string | null>(null);
   const [convertingId, setConvertingId] = useState<string | null>(null);
 
@@ -57,6 +58,7 @@ export default function LibraryPage() {
           const data = await res.json().catch(() => ({}));
           setIsAdmin(data.isAdmin);
           setIsSuperAdmin(data.isSuperAdmin);
+          setUserEmail(data.email || null);
         }
       } catch(e) { }
     };
@@ -187,9 +189,10 @@ export default function LibraryPage() {
   };
 
   const filteredLibrary = library.filter(item => {
-    if (!isAdmin) {
+    const isOwner = userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase();
+    if (!isAdmin && !isOwner) {
       if (item.isPrivate || item.ownerKey) return false;
-    } else {
+    } else if (isAdmin) {
       if (privacyFilter === 'public' && item.isPrivate) return false;
       if (privacyFilter === 'private' && !item.isPrivate) return false;
     }
