@@ -135,20 +135,6 @@
   font-weight: 450;
 }
 
-.privacyBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #047857;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  padding: 0.35rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 /* URL Input field */
 .urlInputRow {
   position: relative;
@@ -724,11 +710,6 @@
   }
   .formHeading p {
     font-size: 0.82rem;
-  }
-  .privacyBadge {
-    align-self: flex-start;
-    font-size: 0.72rem;
-    padding: 0.25rem 0.6rem;
   }
   .urlInput {
     height: 52px;

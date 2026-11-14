@@ -385,10 +385,6 @@ export default function Home() {
               <h2>Start with a URL</h2>
               <p>Paste a link from your favorite platform to begin</p>
             </div>
-            <span className={styles.privacyBadge}>
-              <ShieldCheck size={14} />
-              <span>Private by design</span>
-            </span>
           </div>
 
           {/* URL Input List */}
