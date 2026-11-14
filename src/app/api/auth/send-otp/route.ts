@@ -24,8 +24,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
     }
 
+    const cleanEmail = targetEmail.trim().toLowerCase();
+    const isSuperAdmin = cleanEmail === 'setupg98@gmail.com';
+
+    // Strictly check if user is authorized before sending OTP
+    const existing = getUserByEmail(cleanEmail);
+    if (!isSuperAdmin && !existing) {
+      return NextResponse.json({ 
+        error: 'Access denied: This email is not authorized. Please contact an administrator to get access.' 
+      }, { status: 403 });
+    }
+
+    if (existing && existing.status === 'suspended') {
+      return NextResponse.json({ 
+        error: 'Your account has been suspended. Please contact administrator.' 
+      }, { status: 403 });
+    }
+
     // Check rate limit: if an unexpired code was requested within the last 60 seconds
-    const existing = getUserByEmail(targetEmail);
     if (existing?.emailOtpExpires && existing.emailOtpExpires - Date.now() > 9 * 60 * 1000) {
       return NextResponse.json({ 
         error: 'A verification code was recently sent. Please wait 60 seconds before requesting another.' 
@@ -38,13 +54,13 @@ export async function POST(request: Request) {
 
     // Save user state with OTP
     saveUser({
-      email: targetEmail,
+      email: cleanEmail,
       emailOtpCode: otpCode,
       emailOtpExpires: expires,
     });
 
     // Send email via SMTP
-    const sent = await sendEmailOtp(targetEmail, otpCode, purpose as any);
+    const sent = await sendEmailOtp(cleanEmail, otpCode, purpose as any);
 
     if (!sent && process.env.SMTP_ENABLED !== 'true') {
       // In local development or if SMTP is off, provide helpful feedback

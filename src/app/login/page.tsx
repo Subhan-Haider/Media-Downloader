@@ -603,6 +603,21 @@ export default function LoginPage() {
         ) : step === 'login' ? (
           /* STEP 1: LOGIN (GOOGLE OR EMAIL) */
           <div>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '4px 12px',
+              borderRadius: '9999px',
+              background: '#eef2ff',
+              color: '#4f46e5',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              marginBottom: '0.75rem'
+            }}>
+              <Lock size={12} />
+              <span>Authorized Users Only</span>
+            </div>
             <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.4rem 0', letterSpacing: '-0.02em' }}>
               Sign in to your account
             </h1>

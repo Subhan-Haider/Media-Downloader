@@ -132,7 +132,7 @@ nano youtube_cookies.txt
 
 ### Using the Admin Dashboard (Easiest Way)
 
-You can also upload cookies directly from the web UI — no SSH needed:
+You can also upload cookies directly from the web UI - no SSH needed:
 1. Go to your **Admin Dashboard → Settings**
 2. Find the **YouTube Cookies** section
 3. Paste the contents of your `youtube_cookies.txt` file and save

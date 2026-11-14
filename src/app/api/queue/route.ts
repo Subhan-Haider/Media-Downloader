@@ -23,7 +23,7 @@ function applyWatermarkPromise(filePath: string, id: string): Promise<void> {
 
     const isVideo = filePath.endsWith('.mp4') || filePath.endsWith('.mkv') || filePath.endsWith('.webm');
     const isImage = filePath.endsWith('.jpg') || filePath.endsWith('.jpeg') || filePath.endsWith('.png') || filePath.endsWith('.webp');
-    
+
     if (!isVideo && !isImage) return resolve();
 
     const logoPath = join(process.cwd(), 'public', 'watermark.png');
@@ -53,7 +53,7 @@ function applyWatermarkPromise(filePath: string, id: string): Promise<void> {
     ];
 
     const wmProcess = spawn(ffmpegPathGlobal, watermarkArgs, { detached: true, stdio: 'ignore' });
-    
+
     wmProcess.on('error', (err) => {
       console.error('FFmpeg Spawn Error:', err);
       updateQueueItem(id, { progress: `Watermark Failed: ${err.message}` });
@@ -61,11 +61,11 @@ function applyWatermarkPromise(filePath: string, id: string): Promise<void> {
 
     wmProcess.on('close', (wmCode: number) => {
       if (wmCode === 0 && fs.existsSync(watermarkTemp)) {
-        try { 
-          fs.unlinkSync(filePath); 
-          fs.renameSync(watermarkTemp, filePath); 
+        try {
+          fs.unlinkSync(filePath);
+          fs.renameSync(watermarkTemp, filePath);
           addLog(`Watermark applied successfully for ${id}`, 'info');
-        } catch(e: any) {
+        } catch (e: any) {
           addLog(`File rename error after watermark: ${e.message}`, 'error');
         }
       } else {
@@ -171,7 +171,7 @@ function downloadHlsWithFfmpeg(
       }
     });
 
-    proc.stdout.on('data', () => {}); // drain stdout
+    proc.stdout.on('data', () => { }); // drain stdout
 
     proc.on('error', (err: Error) => {
       delete activeProcesses[id];
@@ -197,10 +197,10 @@ const activeProcesses: Record<string, ReturnType<typeof spawn>> = {};
 export async function GET(request: Request) {
   cleanupOldMedia(); // Auto-delete files based on settings
   const db = readDB();
-  
+
   const urlObj = new URL(request.url);
   const accessKey = urlObj.searchParams.get('accessKey');
-  
+
   let isAdmin = false;
   let userEmail: string | null = null;
   try {
@@ -213,7 +213,7 @@ export async function GET(request: Request) {
         userEmail = auth.email;
       }
     }
-  } catch (e) {}
+  } catch (e) { }
 
   let filteredQueue = db.queue;
   if (!isAdmin) {
@@ -249,10 +249,10 @@ export async function DELETE(request: Request) {
   if (action === 'kill_all') {
     // Kill all active processes
     for (const pid in activeProcesses) {
-      try { 
-        activeProcesses[pid].kill(); 
+      try {
+        activeProcesses[pid].kill();
         delete activeProcesses[pid];
-      } catch (e) {}
+      } catch (e) { }
     }
     clearAllQueue();
     addLog('Admin cleared the entire queue and killed all processes.', 'warn');
@@ -263,21 +263,21 @@ export async function DELETE(request: Request) {
     const db = readDB();
     const item = db.queue.find(i => i.id === id);
     updateQueueItem(id, { status: 'error', error: 'Cancelled by user', progress: 'Cancelled' });
-    
+
     // Kill the process if it's running
     if (activeProcesses[id]) {
-      try { 
-        activeProcesses[id].kill(); 
+      try {
+        activeProcesses[id].kill();
         delete activeProcesses[id];
         addLog(`Killed active download process for ${id}`, 'warn');
-      } catch(e) {}
+      } catch (e) { }
     }
 
     // 🔔 Discord: Cancelled notification
-    notifyDiscord({ event: 'cancelled', title: item?.title || 'Unknown', url: item?.url || '', id, type: item?.filename?.endsWith('.mp3') ? 'audio' : 'video' }).catch(() => {});
+    notifyDiscord({ event: 'cancelled', title: item?.title || 'Unknown', url: item?.url || '', id, type: item?.filename?.endsWith('.mp3') ? 'audio' : 'video' }).catch(() => { });
     return NextResponse.json({ success: true });
   }
-  
+
   clearErrorsFromQueue();
   return NextResponse.json({ success: true });
 }
@@ -295,7 +295,7 @@ export async function PATCH(request: Request) {
           isAdmin = true;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     if (!isAdmin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
@@ -335,7 +335,7 @@ export async function PATCH(request: Request) {
           addLog(`Admin renamed file on disk: ${anyItem.filename} → ${newFilename}`, 'info');
         } catch (fsErr: any) {
           addLog(`Failed to rename file on disk for ${id}: ${fsErr.message}`, 'error');
-          // Don't abort — still update the title in DB
+          // Don't abort - still update the title in DB
           newFilename = anyItem.filename; // keep old filename if rename failed
         }
       }
@@ -369,14 +369,14 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { url, type, quality = '1080', embedSubs, browserAuth, isPrivate, accessKey,
-            hlsHeaders, hlsReferer, hlsUserAgent } = body; // type is 'video' or 'audio'
+      hlsHeaders, hlsReferer, hlsUserAgent } = body; // type is 'video' or 'audio'
 
     if (!url) {
       return NextResponse.json({ error: 'URL is required' }, { status: 400 });
     }
 
     const db = readDB();
-    
+
     // IP Banning Check
     const ip = getIp(request);
     if (db.settings?.bannedIps && db.settings.bannedIps.includes(ip)) {
@@ -396,7 +396,7 @@ export async function POST(request: Request) {
           userEmail = auth.email;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     let matchedKey: string | undefined = undefined;
     if (accessKey) {
@@ -406,7 +406,7 @@ export async function POST(request: Request) {
           if (keyObj.isActive === false) {
             return NextResponse.json({ error: 'Access key is disabled' }, { status: 403 });
           }
-          
+
           // Verify claim
           if (keyObj.ownerEmail && keyObj.ownerEmail.toLowerCase() !== userEmail?.toLowerCase()) {
             const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
@@ -431,7 +431,7 @@ export async function POST(request: Request) {
     const isAudio = type === 'audio';
     const isImage = type === 'image';
     const containerExt = isAudio ? 'mp3' : isImage ? 'jpg' : 'mp4';
-    
+
     const item = {
       id,
       url,
@@ -443,32 +443,32 @@ export async function POST(request: Request) {
       ownerKey: matchedKey,
       userEmail: userEmail || undefined
     };
-    
+
     addToQueue(item);
 
     // 🔔 Discord: Queued notification
-    notifyDiscord({ event: 'queued', title: 'Fetching metadata...', url, id, type, quality }).catch(() => {});
+    notifyDiscord({ event: 'queued', title: 'Fetching metadata...', url, id, type, quality }).catch(() => { });
 
     // 🔔 Discord: Platform-specific notifications
     const lUrl = url.toLowerCase();
     if (lUrl.includes('youtube.com') || lUrl.includes('youtu.be')) {
-      notifyDiscord({ event: 'youtube_queued', title: url, url, id, type, quality }).catch(() => {});
+      notifyDiscord({ event: 'youtube_queued', title: url, url, id, type, quality }).catch(() => { });
     } else if (lUrl.includes('instagram.com')) {
-      notifyDiscord({ event: 'instagram_queued', title: url, url, id, type }).catch(() => {});
+      notifyDiscord({ event: 'instagram_queued', title: url, url, id, type }).catch(() => { });
     } else if (lUrl.includes('tiktok.com')) {
-      notifyDiscord({ event: 'tiktok_queued', title: url, url, id, type }).catch(() => {});
+      notifyDiscord({ event: 'tiktok_queued', title: url, url, id, type }).catch(() => { });
     } else if (lUrl.includes('twitter.com') || lUrl.includes('x.com')) {
-      notifyDiscord({ event: 'twitter_queued', title: url, url, id, type }).catch(() => {});
+      notifyDiscord({ event: 'twitter_queued', title: url, url, id, type }).catch(() => { });
     } else if (lUrl.includes('reddit.com') || lUrl.includes('redd.it')) {
-      notifyDiscord({ event: 'reddit_queued', title: url, url, id, type }).catch(() => {});
+      notifyDiscord({ event: 'reddit_queued', title: url, url, id, type }).catch(() => { });
     } else if (lUrl.includes('soundcloud.com')) {
-      notifyDiscord({ event: 'soundcloud_queued', title: url, url, id, type }).catch(() => {});
+      notifyDiscord({ event: 'soundcloud_queued', title: url, url, id, type }).catch(() => { });
     } else if (lUrl.includes('facebook.com') || lUrl.includes('fb.watch')) {
-      notifyDiscord({ event: 'facebook_queued', title: url, url, id, type }).catch(() => {});
+      notifyDiscord({ event: 'facebook_queued', title: url, url, id, type }).catch(() => { });
     } else if (lUrl.includes('tubitv.com')) {
-      notifyDiscord({ event: 'tubitv_queued', title: url, url, id, type }).catch(() => {});
+      notifyDiscord({ event: 'tubitv_queued', title: url, url, id, type }).catch(() => { });
     } else if (url.match(/\.(jpg|jpeg|png|webp|gif|avif)(\?.*)?$/i)) {
-      notifyDiscord({ event: 'direct_image_queued', title: url, url, id, type }).catch(() => {});
+      notifyDiscord({ event: 'direct_image_queued', title: url, url, id, type }).catch(() => { });
     }
 
     // Kick off background download
@@ -498,18 +498,18 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30000); // 30 seconds timeout
-    
+
     const response = await fetch(imageUrl, {
       headers: { 'User-Agent': userAgent },
       signal: controller.signal
     });
-    
+
     clearTimeout(timeout);
-    
+
     if (!response.ok) {
       throw new Error(`Failed to fetch image: ${response.status} ${response.statusText}`);
     }
-    
+
     const arrayBuffer = await response.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
     const contentType = (response.headers.get('content-type') || '').toLowerCase();
@@ -519,9 +519,9 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
     }
     fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
     fs.writeFileSync(finalPath, buffer);
-    
+
     await applyWatermarkPromise(finalPath, id);
-    
+
     updateQueueItem(id, { filename: `${id}.${ext}` });
     moveToLibrary(id);
   } catch (err: any) {
@@ -555,11 +555,11 @@ async function startDownload(
 
   updateQueueItem(id, { status: 'downloading', progress: 'Fetching metadata...' });
   // 🔔 Discord: Started notification
-  notifyDiscord({ event: 'started', title: 'Fetching metadata...', url, id, type }).catch(() => {});
+  notifyDiscord({ event: 'started', title: 'Fetching metadata...', url, id, type }).catch(() => { });
 
   // 🔔 Discord: browser auth used
   if (browserAuth && browserAuth !== 'none') {
-    notifyDiscord({ event: 'browser_auth_used', title: `Auth via ${browserAuth} browser`, url, id, browserName: browserAuth }).catch(() => {});
+    notifyDiscord({ event: 'browser_auth_used', title: `Auth via ${browserAuth} browser`, url, id, browserName: browserAuth }).catch(() => { });
   }
 
   const failItem = (errMsg: string, title?: string) => {
@@ -590,7 +590,7 @@ async function startDownload(
       if (tokenParam) collectedHeaders['Authorization'] = tokenParam.startsWith('Bearer ') ? tokenParam : `Bearer ${tokenParam}`;
       const refererParam = urlObj.searchParams.get('referer') || urlObj.searchParams.get('Referer');
       if (refererParam) collectedHeaders['Referer'] = refererParam;
-    } catch (_) {}
+    } catch (_) { }
 
     // Merge caller-supplied headers (highest priority)
     if (hlsHeaders) Object.assign(collectedHeaders, hlsHeaders);
@@ -610,7 +610,7 @@ async function startDownload(
         progress: 'Completed'
       });
       moveToLibrary(id);
-      notifyDiscord({ event: 'completed', title: 'HLS Stream Download', url, id, type: 'video' }).catch(() => {});
+      notifyDiscord({ event: 'completed', title: 'HLS Stream Download', url, id, type: 'video' }).catch(() => { });
     } catch (hlsErr: any) {
       addLog(`[HLS] ffmpeg attempt failed for ${id}: ${hlsErr.message}`, 'error');
       updateQueueItem(id, { progress: 'ffmpeg failed, trying yt-dlp fallback...' });
@@ -623,7 +623,7 @@ async function startDownload(
         '-o', join(process.cwd(), 'data', 'library', `${id}.%(ext)s`),
         '--no-warnings', '--no-check-certificates',
         '--ffmpeg-location', ffmpegPath,
-        '--no-check-formats',          // skip format probing — lets yt-dlp download raw m3u8 directly
+        '--no-check-formats',          // skip format probing - lets yt-dlp download raw m3u8 directly
         '--merge-output-format', 'mp4',
         '--concurrent-fragments', '4',
         '--add-header', `User-Agent:${collectedHeaders['User-Agent'] || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}`,
@@ -803,7 +803,7 @@ async function startDownload(
       updateQueueItem(id, { progress: 'Fetching Instagram images...' });
       let allImageUrls: string[] = [];
 
-      // 1. Try Instaloader helper first — handles all carousel images + private posts with cookies
+      // 1. Try Instaloader helper first - handles all carousel images + private posts with cookies
       let helperError: string | null = null;
       let helperTitle: string | null = null;
       try {
@@ -834,7 +834,7 @@ async function startDownload(
               try {
                 const res = JSON.parse(execErr.stdout.trim());
                 if (res.error) helperError = res.error;
-              } catch (_) {}
+              } catch (_) { }
             }
             console.error("Instaloader helper failed:", execErr.message || execErr);
           }
@@ -876,7 +876,7 @@ async function startDownload(
           if (imgMatch) {
             allImageUrls = [imgMatch[1].replace(/&amp;/g, '&')];
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       if (allImageUrls.length === 0) {
@@ -887,7 +887,7 @@ async function startDownload(
         return;
       }
 
-      // Download all images — first image uses the original queue ID, extras get new IDs
+      // Download all images - first image uses the original queue ID, extras get new IDs
       const postTitle = helperTitle || `Instagram Post`;
       updateQueueItem(id, { title: allImageUrls.length > 1 ? `${postTitle} (1/${allImageUrls.length})` : postTitle });
 
@@ -977,7 +977,7 @@ async function startDownload(
       }
     } catch (e: any) {
       const errMsg: string = e?.message || e?.stderr || String(e);
-      
+
       if ((url.includes('twitter.com') || url.includes('x.com')) && (errMsg.toLowerCase().includes('no video') || type === 'image')) {
         updateQueueItem(id, { progress: 'Fetching Twitter image...' });
         try {
@@ -1101,19 +1101,19 @@ async function startDownload(
 
           if (bfData.success && bfData.videoUrl) {
             updateQueueItem(id, { progress: 'Downloading BoyFriendTV video...' });
-            
+
             // Try downloading with yt-dlp first using the extracted HLS stream URL
             const { default: ytdlExec } = await import('youtube-dl-exec');
             const fs = require('fs');
             const finalPath = join(process.cwd(), 'data', 'library', `${id}.mp4`);
-            
+
             await (ytdlExec as any)(bfData.videoUrl, {
               o: finalPath,
               noWarnings: true,
               noCheckCertificates: true,
               ffmpegLocation: ffmpegPath,
             });
-            
+
             if (fs.existsSync(finalPath)) {
               await applyWatermarkPromise(finalPath, id);
               updateQueueItem(id, { filename: `${id}.mp4`, title: bfData.title, thumbnail: bfData.thumbnail, status: 'completed', progress: 'Completed' });
@@ -1137,7 +1137,7 @@ async function startDownload(
               updateQueueItem(id, { progress: 'Downloading Facebook video...' });
               const fs = require('fs');
               const finalPath = join(process.cwd(), 'data', 'library', `${id}.mp4`);
-              
+
               try {
                 const vRes = await fetch(fbData.videoUrl, {
                   headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
@@ -1235,15 +1235,15 @@ async function startDownload(
         return;
       }
 
-      
+
       console.warn(`Failed to fetch metadata for ${id}, continuing anyway...`);
     }
   }
 
-  const formatString = isAudio 
+  const formatString = isAudio
     ? 'bestaudio/best'
     : isImage
-      ? null  // No format selector for images — yt-dlp handles them natively
+      ? null  // No format selector for images - yt-dlp handles them natively
       : 'bestvideo+bestaudio/best';
 
   const options: any = {
@@ -1280,7 +1280,7 @@ async function startDownload(
   // Build base headers to forward (Referer, User-Agent) when caller supplies them
   const forwardReferer = hlsReferer || '';
   const forwardUserAgent = hlsUserAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
-  
+
   const args = [
     url,
     '-o', outputPath,
@@ -1312,7 +1312,7 @@ async function startDownload(
     args.push('--ffmpeg-location', ffmpegPath);
   };
 
-  // Only pass format selector for video/audio — not for image posts
+  // Only pass format selector for video/audio - not for image posts
   if (formatString) {
     args.splice(1, 0, '-f', formatString);
   }
@@ -1366,14 +1366,14 @@ async function startDownload(
 
   let lastError = '';
 
-subprocess.stderr.on('data', (data: Buffer) => {
+  subprocess.stderr.on('data', (data: Buffer) => {
     const text = data.toString();
     if (text.toLowerCase().includes('error')) {
       lastError = text;
     }
     // 🔔 Discord: rate limit detected
     if (text.includes('429') || text.toLowerCase().includes('rate limit') || text.toLowerCase().includes('too many requests')) {
-      notifyDiscord({ event: 'rate_limit_error', title: 'Rate limit hit', url, id, errorMessage: text.substring(0, 300) }).catch(() => {});
+      notifyDiscord({ event: 'rate_limit_error', title: 'Rate limit hit', url, id, errorMessage: text.substring(0, 300) }).catch(() => { });
     }
     // HLS segment progress via yt-dlp stderr (e.g. "[hlsnative] Downloading m3u8 manifest")
     if (text.includes('[hlsnative]') || text.includes('fragment')) {
@@ -1412,37 +1412,37 @@ subprocess.stderr.on('data', (data: Buffer) => {
               duration: String(infoData.duration || '')
             });
           }
-        } catch (e) {}
+        } catch (e) { }
       }
     } else if (text.includes('Merging formats into')) {
       updateQueueItem(id, { progress: 'Merging Video & Audio...' });
       // 🔔 Discord: merging started
-      notifyDiscord({ event: 'merging_started', title: 'Merging video and audio...', url, id, type: 'video' }).catch(() => {});
+      notifyDiscord({ event: 'merging_started', title: 'Merging video and audio...', url, id, type: 'video' }).catch(() => { });
     } else if (text.includes('Extracting audio')) {
       updateQueueItem(id, { progress: 'Converting to MP3...' });
       // 🔔 Discord: audio conversion
-      notifyDiscord({ event: 'audio_conversion', title: 'Converting to MP3...', url, id, type: 'audio' }).catch(() => {});
+      notifyDiscord({ event: 'audio_conversion', title: 'Converting to MP3...', url, id, type: 'audio' }).catch(() => { });
     } else if (text.includes('Embedding subtitles')) {
       updateQueueItem(id, { progress: 'Embedding Subtitles...' });
       // 🔔 Discord: subtitles embedded
-      notifyDiscord({ event: 'subtitles_embedded', title: 'Subtitles embedded into video', url, id, type: 'video' }).catch(() => {});
+      notifyDiscord({ event: 'subtitles_embedded', title: 'Subtitles embedded into video', url, id, type: 'video' }).catch(() => { });
     } else if (text.includes('Deleting original file')) {
       // 🔔 Discord: cleanup
-      notifyDiscord({ event: 'cleanup_started', title: 'Cleaning up temporary files...', url, id }).catch(() => {});
+      notifyDiscord({ event: 'cleanup_started', title: 'Cleaning up temporary files...', url, id }).catch(() => { });
     }
   });
 
   subprocess.on('close', (code: number) => {
     delete activeProcesses[id];
     // 🔔 Discord: process finished
-    notifyDiscord({ event: 'process_finished', title: 'Download process finished', url, id }).catch(() => {});
-    
+    notifyDiscord({ event: 'process_finished', title: 'Download process finished', url, id }).catch(() => { });
+
     const fs = require('fs');
     const finalMp4 = outputPath.replace('.%(ext)s', '.mp4');
     const finalMp3 = outputPath.replace('.%(ext)s', '.mp3');
     const tempMp4 = outputPath.replace('.%(ext)s', '.temp.mp4');
     const tempMp3 = outputPath.replace('.%(ext)s', '.temp.mp3');
-    
+
     // For images, we don't know the exact extension yt-dlp will choose (.jpg, .webp, .png, etc.)
     // We'll search the directory for a matching file if it's an image
     const findImageFile = () => {
@@ -1464,20 +1464,20 @@ subprocess.stderr.on('data', (data: Buffer) => {
           const realTitle = infoData.title || infoData.description || infoData.fulltitle || 'Unknown Video';
           currentTitle = realTitle.length > 100 ? realTitle.substring(0, 100) + '...' : realTitle;
           const realThumbnail = infoData.thumbnail || (infoData.thumbnails && infoData.thumbnails.length > 0 ? infoData.thumbnails[0].url : undefined);
-          
+
           updateQueueItem(id, {
             title: currentTitle,
             thumbnail: realThumbnail,
             duration: String(infoData.duration || '')
           });
           fs.unlinkSync(infoPath);
-        } catch(e) {}
+        } catch (e) { }
       }
 
       // Clean up orphaned subtitle files if yt-dlp crashed during cleanup
       const vttPath = outputPath.replace('.%(ext)s', '.en.vtt');
       if (fs.existsSync(vttPath)) {
-        try { fs.unlinkSync(vttPath); } catch(e) {}
+        try { fs.unlinkSync(vttPath); } catch (e) { }
       }
 
       const finishUp = async (filePath: string) => {
@@ -1486,10 +1486,10 @@ subprocess.stderr.on('data', (data: Buffer) => {
           const stat = fs.statSync(filePath);
           const sizeMB = stat.size / (1024 * 1024);
           if (sizeMB > 100) {
-            notifyDiscord({ event: 'large_file', title: currentTitle, url, id, type: isAudio ? 'audio' : isImage ? 'image' : 'video', fileSizeMB: sizeMB }).catch(() => {});
+            notifyDiscord({ event: 'large_file', title: currentTitle, url, id, type: isAudio ? 'audio' : isImage ? 'image' : 'video', fileSizeMB: sizeMB }).catch(() => { });
           }
-        } catch (_) {}
-        notifyDiscord({ event: 'watermark', title: currentTitle, url, id, type: isAudio ? 'audio' : isImage ? 'image' : 'video' }).catch(() => {});
+        } catch (_) { }
+        notifyDiscord({ event: 'watermark', title: currentTitle, url, id, type: isAudio ? 'audio' : isImage ? 'image' : 'video' }).catch(() => { });
         await applyWatermarkPromise(filePath, id);
         moveToLibrary(id);
         // 🔔 Discord: Completed notification
@@ -1503,7 +1503,7 @@ subprocess.stderr.on('data', (data: Buffer) => {
           type: isAudio ? 'audio' : isImage ? 'image' : 'video',
           thumbnail: finalItem?.thumbnail,
           duration: finalItem?.duration,
-        }).catch(() => {});
+        }).catch(() => { });
 
         // 🔔 Update access key usedGb
         if (matchedKey) {
@@ -1518,7 +1518,7 @@ subprocess.stderr.on('data', (data: Buffer) => {
                 writeDB(currentDb);
               }
             }
-          } catch(e) {}
+          } catch (e) { }
         }
       };
 
@@ -1541,8 +1541,8 @@ subprocess.stderr.on('data', (data: Buffer) => {
           finalError = `File exceeds the maximum allowed size of ${maxFileSizeMB} MB for regular users.`;
         }
         if (!fs.existsSync(finalMp4) && !fs.existsSync(finalMp3)) {
-           failItem(finalError, currentTitle);
-           return;
+          failItem(finalError, currentTitle);
+          return;
         }
         finishUp(fs.existsSync(finalMp4) ? finalMp4 : finalMp3);
       }
@@ -1553,13 +1553,13 @@ subprocess.stderr.on('data', (data: Buffer) => {
       try {
         fs.renameSync(tempMp4, finalMp4);
         handleSuccess();
-      } catch(e) {
+      } catch (e) {
         // If still locked, wait 2 seconds and retry
         setTimeout(() => {
-          try { 
-            fs.renameSync(tempMp4, finalMp4); 
+          try {
+            fs.renameSync(tempMp4, finalMp4);
             handleSuccess();
-          } catch(e) {
+          } catch (e) {
             failItem('File locked by Windows Defender. Please retry.', currentTitle);
           }
         }, 2000);
@@ -1571,9 +1571,9 @@ subprocess.stderr.on('data', (data: Buffer) => {
       try {
         fs.renameSync(tempMp3, finalMp3);
         handleSuccess();
-      } catch(e) {
+      } catch (e) {
         setTimeout(() => {
-          try { fs.renameSync(tempMp3, finalMp3); handleSuccess(); } catch(e) {}
+          try { fs.renameSync(tempMp3, finalMp3); handleSuccess(); } catch (e) { }
         }, 2000);
       }
       return;
@@ -1586,7 +1586,7 @@ subprocess.stderr.on('data', (data: Buffer) => {
       addLog(`yt-dlp failed for ${id}: ${errMsg}`, 'error');
       failItem(errMsg, currentTitle);
       // 🔔 Discord: Error notification
-      notifyDiscord({ event: 'error', title: currentTitle, url, id, type: isAudio ? 'audio' : isImage ? 'image' : 'video', errorMessage: errMsg }).catch(() => {});
+      notifyDiscord({ event: 'error', title: currentTitle, url, id, type: isAudio ? 'audio' : isImage ? 'image' : 'video', errorMessage: errMsg }).catch(() => { });
     }
   });
 }

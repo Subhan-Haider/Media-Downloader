@@ -20,7 +20,7 @@ export default function QueuePage() {
           const data = await res.json().catch(() => ({}));
           setQueue(data.queue || []);
         }
-      } catch (e) {}
+      } catch (e) { }
     };
     const fetchAuth = async () => {
       try {
@@ -29,7 +29,7 @@ export default function QueuePage() {
           const data = await res.json().catch(() => ({}));
           setIsAdmin(data.isAdmin);
         }
-      } catch (e) {}
+      } catch (e) { }
     };
 
     fetchQueue();
@@ -66,7 +66,7 @@ export default function QueuePage() {
         body: JSON.stringify({ id, title: trimmed }),
       });
       setQueue(prev => prev.map(i => i.id === id ? { ...i, title: trimmed } : i));
-    } catch (e) {}
+    } catch (e) { }
     cancelEdit();
   };
 
@@ -147,7 +147,7 @@ export default function QueuePage() {
               </div>
 
               <div style={{ flex: 1, minWidth: 0 }}>
-                {/* Title row — editable for admins */}
+                {/* Title row - editable for admins */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
                   {editingId === item.id ? (
                     <>

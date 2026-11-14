@@ -367,7 +367,7 @@ export async function getFacebookMedia(url: string): Promise<FacebookResult> {
     }
   }
 
-  // Add lookaside URLs for discovered photo IDs — but only those that actually serve an image.
+  // Add lookaside URLs for discovered photo IDs - but only those that actually serve an image.
   // For login-gated posts Facebook returns an HTML "content isn't available" page here.
   for (const pid of discoveredPhotoIds) {
     const la = `https://lookaside.fbsbx.com/lookaside/crawler/media/?media_id=${pid}`;
@@ -437,7 +437,7 @@ export async function urlServesImage(imageUrl: string): Promise<boolean> {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' }
     });
     const ct = (res.headers.get('content-type') || '').toLowerCase();
-    try { await res.body?.cancel(); } catch {}
+    try { await res.body?.cancel(); } catch { }
     return res.ok && ct.startsWith('image/');
   } catch {
     return false;
@@ -498,7 +498,7 @@ async function getPuppeteerFacebookMedia(url: string, cookies: any[] = []): Prom
         }
       });
       await new Promise(r => setTimeout(r, 500));
-    } catch (e) {}
+    } catch (e) { }
 
     let title = await page.title();
 

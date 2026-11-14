@@ -14,11 +14,11 @@ import {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { 
-      idToken, 
-      email: inputEmail, 
-      emailOtpCode, 
-      totpCode, 
+    const {
+      idToken,
+      email: inputEmail,
+      emailOtpCode,
+      totpCode,
       authMethod = 'totp',
       skip2FA,
     } = body;
@@ -74,19 +74,37 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Could not determine email address' }, { status: 400 });
     }
 
-    // 2. Fetch or provision user record
-    let user = getUserByEmail(userEmail);
-    if (!user) {
-      user = saveUser({
-        email: userEmail,
-        status: 'active',
-        createdAt: Date.now(),
-        lastLoginAt: Date.now(),
-      });
-    }
+    const cleanUserEmail = userEmail.trim().toLowerCase();
+    const isSuperAdmin = cleanUserEmail === 'setupg98@gmail.com';
 
-    if (user.status === 'suspended') {
-      return NextResponse.json({ error: 'Your account has been suspended. Please contact administrator.' }, { status: 403 });
+    // 2. Fetch user record and enforce authorization
+    let user = getUserByEmail(cleanUserEmail);
+
+    if (!isSuperAdmin) {
+      if (!user) {
+        return NextResponse.json({ 
+          error: 'Access denied: You are not authorized to access this service. Please contact an administrator to get access.' 
+        }, { status: 403 });
+      }
+
+      if (user.status === 'suspended') {
+        return NextResponse.json({ 
+          error: 'Your account has been suspended. Please contact administrator.' 
+        }, { status: 403 });
+      }
+    } else {
+      // Super admin is always provisioned if missing
+      if (!user) {
+        user = saveUser({
+          email: cleanUserEmail,
+          role: 'super_admin',
+          status: 'active',
+          totpEnabled: false,
+          totpRequired: false,
+          createdAt: Date.now(),
+          lastLoginAt: Date.now(),
+        });
+      }
     }
 
     const isHttps = request.headers.get('x-forwarded-proto') === 'https' || request.url.startsWith('https:');

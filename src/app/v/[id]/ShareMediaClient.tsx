@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { 
-  Download, Music, ShieldCheck, ArrowLeft, Info, 
-  Share2, Check, Copy, ExternalLink, Sparkles, Film, 
-  Smartphone, Monitor, FileText 
+import {
+  Download, Music, ShieldCheck, ArrowLeft, Info,
+  Share2, Check, Copy, ExternalLink, Sparkles, Film,
+  Smartphone, Monitor, FileText
 } from 'lucide-react';
 import ZoomableImageViewer from '@/components/ZoomableImageViewer';
 
@@ -39,7 +39,7 @@ export default function ShareMediaClient({ item }: ShareMediaProps) {
         setCopied(true);
         setTimeout(() => setCopied(false), 2200);
       }
-    } catch (_) {}
+    } catch (_) { }
   };
 
   const handleNativeShare = async () => {
@@ -50,7 +50,7 @@ export default function ShareMediaClient({ item }: ShareMediaProps) {
           text: `Check out "${item.title}" on MediaLoad`,
           url: shareUrl,
         });
-      } catch (_) {}
+      } catch (_) { }
     } else {
       handleCopyLink();
     }
@@ -575,20 +575,20 @@ export default function ShareMediaClient({ item }: ShareMediaProps) {
           {/* Media Player Screen */}
           <div className="media-screen">
             {isImageFile && (
-              <ZoomableImageViewer 
-                src={`/api/media/${item.id}`} 
-                alt={item.title} 
-                mediaId={item.id} 
-                maxHeight="74vh" 
+              <ZoomableImageViewer
+                src={`/api/media/${item.id}`}
+                alt={item.title}
+                mediaId={item.id}
+                maxHeight="74vh"
               />
             )}
 
             {isVideoFile && (
-              <video 
-                src={`/api/media/${item.id}`} 
-                poster={item.thumbnail} 
-                controls 
-                autoPlay 
+              <video
+                src={`/api/media/${item.id}`}
+                poster={item.thumbnail}
+                controls
+                autoPlay
                 preload="metadata"
                 playsInline
               />
@@ -631,9 +631,9 @@ export default function ShareMediaClient({ item }: ShareMediaProps) {
 
             {/* Action buttons */}
             <div className="media-actions">
-              <button 
-                type="button" 
-                onClick={handleNativeShare} 
+              <button
+                type="button"
+                onClick={handleNativeShare}
                 className="btn-share-alt"
                 title="Share or copy link"
               >
@@ -641,9 +641,9 @@ export default function ShareMediaClient({ item }: ShareMediaProps) {
                 <span>{copied ? 'Copied Link!' : 'Share'}</span>
               </button>
 
-              <a 
-                href={`/api/media/${item.id}?download=true`} 
-                download 
+              <a
+                href={`/api/media/${item.id}?download=true`}
+                download
                 className="btn-save-main"
               >
                 <Download size={18} />
@@ -672,7 +672,7 @@ export default function ShareMediaClient({ item }: ShareMediaProps) {
               <span>Open instantly on your mobile device</span>
             </h4>
             <p>
-              Scan this QR code with your smartphone camera to open and stream this file directly on mobile — no typing or login required.
+              Scan this QR code with your smartphone camera to open and stream this file directly on mobile - no typing or login required.
             </p>
           </div>
         </div>

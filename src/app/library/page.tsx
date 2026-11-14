@@ -49,7 +49,7 @@ export default function LibraryPage() {
             }
           }
         }
-      } catch(e) { }
+      } catch (e) { }
     };
     const fetchAuth = async () => {
       try {
@@ -60,14 +60,14 @@ export default function LibraryPage() {
           setIsSuperAdmin(data.isSuperAdmin);
           setUserEmail(data.email || null);
         }
-      } catch(e) { }
+      } catch (e) { }
     };
     fetchLibrary();
     fetchSettings();
     fetchAuth();
 
-    const handleVisibility = () => { 
-      if (!document.hidden) fetchLibrary(); 
+    const handleVisibility = () => {
+      if (!document.hidden) fetchLibrary();
     };
     document.addEventListener('visibilitychange', handleVisibility);
 
@@ -80,7 +80,7 @@ export default function LibraryPage() {
     const w = watermark !== undefined ? watermark : enableWatermark;
     setAutoDeleteDays(days);
     setEnableWatermark(w);
-    
+
     await fetch('/api/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -91,10 +91,10 @@ export default function LibraryPage() {
   const togglePrivacy = async (e: React.MouseEvent, id: string, currentIsPrivate: boolean) => {
     e.stopPropagation();
     const newIsPrivate = !currentIsPrivate;
-    
+
     // Optimistic update
     setLibrary(prev => prev.map(i => i.id === id ? { ...i, isPrivate: newIsPrivate } : i));
-    
+
     try {
       await fetch(`/api/media/${id}`, {
         method: 'PATCH',
@@ -121,7 +121,7 @@ export default function LibraryPage() {
         )
       );
       alert('All items are now Public!');
-    } catch (e) {}
+    } catch (e) { }
   };
 
   const makeAllPrivate = async () => {
@@ -138,7 +138,7 @@ export default function LibraryPage() {
         )
       );
       alert('All items are now Private (Admin only)!');
-    } catch (e) {}
+    } catch (e) { }
   };
 
   const uploadToExternal = async (id: string, isPrivate: boolean = false) => {
@@ -153,7 +153,7 @@ export default function LibraryPage() {
       if (data.error) {
         alert('Upload failed: ' + data.error);
       } else {
-        const msg = data.fileUrl 
+        const msg = data.fileUrl
           ? `✅ Upload successful!\n\n${isPrivate ? '🔒 Private' : '🌐 Public'} URL:\n${data.fileUrl}`
           : '✅ Successfully uploaded to storage server!';
         alert(msg);
@@ -290,9 +290,9 @@ export default function LibraryPage() {
 
               <h3 style={{ margin: '0 0 1rem 0', fontSize: '1rem' }}>Processing Settings</h3>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <input 
-                  type="checkbox" 
-                  id="watermarkToggle" 
+                <input
+                  type="checkbox"
+                  id="watermarkToggle"
                   checked={enableWatermark}
                   onChange={(e) => saveSettings(autoDeleteDays, e.target.checked)}
                   style={{ cursor: 'pointer', width: '16px', height: '16px', accentColor: 'var(--primary)' }}
@@ -369,7 +369,7 @@ export default function LibraryPage() {
             Need to convert your image format?
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-            Visit our free Image Converter — No download limits, AVIF & more supported!
+            Visit our free Image Converter - No download limits, AVIF & more supported!
           </div>
         </div>
         <ArrowUpRight size={20} color="var(--text-muted)" />
@@ -551,7 +551,7 @@ export default function LibraryPage() {
               <Share2 size={16} />
             </button>
 
-            {/* Download — primary CTA */}
+            {/* Download - primary CTA */}
             <a
               title="Save to Device"
               href={`/api/media/${playingId}?download=true`}
@@ -639,205 +639,205 @@ export default function LibraryPage() {
           {filteredLibrary.map(item => {
             const isPlaying = item.id === playingId;
             return (
-            <div
-              key={item.id}
-              className="glass-panel"
-              style={{ 
-                borderRadius: '16px', 
-                overflow: 'hidden', 
-                cursor: 'pointer', 
-                border: isPlaying ? '2px solid var(--primary)' : '1px solid var(--border)', 
-                boxShadow: isPlaying ? '0 0 30px rgba(var(--primary-rgb, 0, 112, 243), 0.3)' : '0 8px 32px rgba(0,0,0,0.04)',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                transform: isPlaying ? 'translateY(-4px) scale(1.02)' : 'translateY(0) scale(1)',
-                display: 'flex',
-                flexDirection: 'column'
-              }}
-              onClick={() => {
-                setPlayingId(item.id);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              onMouseEnter={(e) => { if (!isPlaying) { e.currentTarget.style.transform = 'translateY(-6px)'; e.currentTarget.style.boxShadow = '0 12px 40px rgba(0,0,0,0.1)'; } }}
-              onMouseLeave={(e) => { if (!isPlaying) { e.currentTarget.style.transform = 'translateY(0) scale(1)'; e.currentTarget.style.boxShadow = '0 8px 32px rgba(0,0,0,0.04)'; } }}
-            >
-              <div style={{ position: 'relative', paddingTop: '56.25%', background: '#000' }}>
-                {isPlaying && (
-                  <div style={{ position: 'absolute', top: '10px', left: '10px', background: 'var(--primary)', color: 'white', padding: '4px 10px', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 'bold', zIndex: 20, boxShadow: '0 4px 10px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <div style={{ width: '6px', height: '6px', background: 'white', borderRadius: '50%' }} />
-                    NOW PLAYING
-                  </div>
-                )}
-                {(() => {
-                  const fname = item.filename?.toLowerCase() ?? '';
-                  const isPartFile = fname.endsWith('.part');
-                  const isImageFile = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'].some(ext => fname.endsWith(ext));
-                  const isVideoFile = isPartFile || ['.mp4', '.webm', '.mkv', '.mov'].some(ext => fname.endsWith(ext));
+              <div
+                key={item.id}
+                className="glass-panel"
+                style={{
+                  borderRadius: '16px',
+                  overflow: 'hidden',
+                  cursor: 'pointer',
+                  border: isPlaying ? '2px solid var(--primary)' : '1px solid var(--border)',
+                  boxShadow: isPlaying ? '0 0 30px rgba(var(--primary-rgb, 0, 112, 243), 0.3)' : '0 8px 32px rgba(0,0,0,0.04)',
+                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transform: isPlaying ? 'translateY(-4px) scale(1.02)' : 'translateY(0) scale(1)',
+                  display: 'flex',
+                  flexDirection: 'column'
+                }}
+                onClick={() => {
+                  setPlayingId(item.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onMouseEnter={(e) => { if (!isPlaying) { e.currentTarget.style.transform = 'translateY(-6px)'; e.currentTarget.style.boxShadow = '0 12px 40px rgba(0,0,0,0.1)'; } }}
+                onMouseLeave={(e) => { if (!isPlaying) { e.currentTarget.style.transform = 'translateY(0) scale(1)'; e.currentTarget.style.boxShadow = '0 8px 32px rgba(0,0,0,0.04)'; } }}
+              >
+                <div style={{ position: 'relative', paddingTop: '56.25%', background: '#000' }}>
+                  {isPlaying && (
+                    <div style={{ position: 'absolute', top: '10px', left: '10px', background: 'var(--primary)', color: 'white', padding: '4px 10px', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 'bold', zIndex: 20, boxShadow: '0 4px 10px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div style={{ width: '6px', height: '6px', background: 'white', borderRadius: '50%' }} />
+                      NOW PLAYING
+                    </div>
+                  )}
+                  {(() => {
+                    const fname = item.filename?.toLowerCase() ?? '';
+                    const isPartFile = fname.endsWith('.part');
+                    const isImageFile = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'].some(ext => fname.endsWith(ext));
+                    const isVideoFile = isPartFile || ['.mp4', '.webm', '.mkv', '.mov'].some(ext => fname.endsWith(ext));
 
-                  if (isImageFile) {
-                    return (
-                      <img
-                        src={`/api/media/${item.id}`}
-                        alt={item.title}
-                        loading="lazy"
-                        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    );
-                  }
+                    if (isImageFile) {
+                      return (
+                        <img
+                          src={`/api/media/${item.id}`}
+                          alt={item.title}
+                          loading="lazy"
+                          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      );
+                    }
 
-                  if (isVideoFile) {
-                    if (item.thumbnail) {
+                    if (isVideoFile) {
+                      if (item.thumbnail) {
+                        return (
+                          <>
+                            <img src={item.thumbnail} alt={item.title} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                            <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                              {isPlaying ? <Volume2 size={40} color="var(--primary)" opacity={0.9} /> : <Play size={40} color="white" opacity={0.9} />}
+                            </div>
+                          </>
+                        );
+                      }
                       return (
                         <>
-                          <img src={item.thumbnail} alt={item.title} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                          <video src={`/api/media/${item.id}#t=0.1`} preload="none" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} muted playsInline />
                           <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' }}>
                             {isPlaying ? <Volume2 size={40} color="var(--primary)" opacity={0.9} /> : <Play size={40} color="white" opacity={0.9} />}
                           </div>
                         </>
                       );
                     }
+
+                    // Fallback for audio or unknown
                     return (
                       <>
-                        <video src={`/api/media/${item.id}#t=0.1`} preload="none" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} muted playsInline />
-                        <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                        {item.thumbnail ? (
+                          <img src={item.thumbnail} alt={item.title} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <Music size={40} opacity={0.5} />
+                          </div>
+                        )}
+                        <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)' }}>
                           {isPlaying ? <Volume2 size={40} color="var(--primary)" opacity={0.9} /> : <Play size={40} color="white" opacity={0.9} />}
                         </div>
                       </>
                     );
-                  }
-
-                  // Fallback for audio or unknown
-                  return (
-                    <>
-                      {item.thumbnail ? (
-                        <img src={item.thumbnail} alt={item.title} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-                      ) : (
-                        <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Music size={40} opacity={0.5} />
-                        </div>
-                      )}
-                      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)' }}>
-                        {isPlaying ? <Volume2 size={40} color="var(--primary)" opacity={0.9} /> : <Play size={40} color="white" opacity={0.9} />}
-                      </div>
-                    </>
-                  );
-                })()}
-                <div style={{ position: 'absolute', bottom: '0.5rem', right: '0.5rem', display: 'flex', gap: '0.5rem' }}>
-                  {(isAdmin || (userEmail && item.userEmail && item.userEmail.toLowerCase() === userEmail.toLowerCase())) && (
-                    item.isPrivate ? (
-                      <div 
-                        onClick={(e) => togglePrivacy(e, item.id, true)}
-                        style={{ 
-                          background: 'rgba(239, 68, 68, 0.9)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px',
-                          cursor: 'pointer', transition: 'background 0.2s'
-                        }} 
-                        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(220, 38, 38, 1)' }}
-                        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.9)' }}
-                        title="Click to make Public"
-                      >
-                        <Lock size={12} />
-                        <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Private</span>
-                      </div>
-                    ) : (
-                      <div 
-                        onClick={(e) => togglePrivacy(e, item.id, false)}
-                        style={{ 
-                          background: 'rgba(0, 0, 0, 0.5)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px',
-                          cursor: 'pointer', transition: 'background 0.2s'
-                        }} 
-                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(34, 197, 94, 0.8)'}
-                        onMouseLeave={e => e.currentTarget.style.background = 'rgba(0, 0, 0, 0.5)'}
-                        title="Click to make Private"
-                      >
-                        <Unlock size={12} />
-                        <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Public</span>
-                      </div>
-                    )
-                  )}
-                  {(() => {
-                    const ext = item.filename?.split('.').pop()?.toUpperCase() ?? '';
-                    const isPart = ext === 'PART';
-                    return (
-                      <div style={{
-                        background: isPart ? 'rgba(245, 158, 11, 0.9)' : 'rgba(0,0,0,0.8)',
-                        color: 'white',
-                        padding: '0.2rem 0.5rem',
-                        borderRadius: '4px',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        letterSpacing: '0.05em',
-                        boxShadow: isPart ? '0 0 8px rgba(245,158,11,0.5)' : 'none',
-                      }}>
-                        {ext}
-                      </div>
-                    );
                   })()}
+                  <div style={{ position: 'absolute', bottom: '0.5rem', right: '0.5rem', display: 'flex', gap: '0.5rem' }}>
+                    {(isAdmin || (userEmail && item.userEmail && item.userEmail.toLowerCase() === userEmail.toLowerCase())) && (
+                      item.isPrivate ? (
+                        <div
+                          onClick={(e) => togglePrivacy(e, item.id, true)}
+                          style={{
+                            background: 'rgba(239, 68, 68, 0.9)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px',
+                            cursor: 'pointer', transition: 'background 0.2s'
+                          }}
+                          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(220, 38, 38, 1)' }}
+                          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.9)' }}
+                          title="Click to make Public"
+                        >
+                          <Lock size={12} />
+                          <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Private</span>
+                        </div>
+                      ) : (
+                        <div
+                          onClick={(e) => togglePrivacy(e, item.id, false)}
+                          style={{
+                            background: 'rgba(0, 0, 0, 0.5)', color: 'white', padding: '0.2rem 0.5rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px',
+                            cursor: 'pointer', transition: 'background 0.2s'
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = 'rgba(34, 197, 94, 0.8)'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'rgba(0, 0, 0, 0.5)'}
+                          title="Click to make Private"
+                        >
+                          <Unlock size={12} />
+                          <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Public</span>
+                        </div>
+                      )
+                    )}
+                    {(() => {
+                      const ext = item.filename?.split('.').pop()?.toUpperCase() ?? '';
+                      const isPart = ext === 'PART';
+                      return (
+                        <div style={{
+                          background: isPart ? 'rgba(245, 158, 11, 0.9)' : 'rgba(0,0,0,0.8)',
+                          color: 'white',
+                          padding: '0.2rem 0.5rem',
+                          borderRadius: '4px',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                          letterSpacing: '0.05em',
+                          boxShadow: isPart ? '0 0 8px rgba(245,158,11,0.5)' : 'none',
+                        }}>
+                          {ext}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
+                <div style={{ padding: '1rem', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
+                  <h3 style={{ margin: 0, fontSize: '1rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1 }}>
+                    {item.title}
+                  </h3>
+                  <div style={{ display: 'flex', gap: '0.25rem' }}>
+                    {isAdmin && item.filename?.toLowerCase().endsWith('.part') && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          convertToMp4(item.id);
+                        }}
+                        title="Convert to MP4"
+                        disabled={convertingId === item.id}
+                        style={{
+                          background: 'none', border: 'none', cursor: convertingId === item.id ? 'wait' : 'pointer', color: '#f59e0b',
+                          padding: '0.2rem', borderRadius: '4px', transition: 'background 0.2s', opacity: convertingId === item.id ? 0.5 : 1
+                        }}
+                        onMouseEnter={e => { if (convertingId !== item.id) e.currentTarget.style.background = 'rgba(245, 158, 11, 0.1)' }}
+                        onMouseLeave={e => { if (convertingId !== item.id) e.currentTarget.style.background = 'none' }}
+                      >
+                        <RefreshCw size={18} className={convertingId === item.id ? 'spin' : ''} />
+                      </button>
+                    )}
+                    {isAdmin && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          uploadToExternal(item.id, item.isPrivate ?? false);
+                        }}
+                        title="Upload to Cloud"
+                        disabled={uploadingExternalId === item.id}
+                        style={{
+                          background: 'none', border: 'none', cursor: uploadingExternalId === item.id ? 'wait' : 'pointer', color: '#10b981',
+                          padding: '0.2rem', borderRadius: '4px', transition: 'background 0.2s', opacity: uploadingExternalId === item.id ? 0.5 : 1
+                        }}
+                        onMouseEnter={e => { if (uploadingExternalId !== item.id) e.currentTarget.style.background = 'rgba(16, 185, 129, 0.1)' }}
+                        onMouseLeave={e => { if (uploadingExternalId !== item.id) e.currentTarget.style.background = 'none' }}
+                      >
+                        <Cloud size={18} />
+                      </button>
+                    )}
+                    {isAdmin && (
+                      <button
+                        onClick={async (e) => {
+                          e.stopPropagation(); // prevent opening the player
+                          if (confirm('Delete this video?')) {
+                            await fetch(`/api/media/${item.id}`, { method: 'DELETE' });
+                            setLibrary(prev => prev.filter(i => i.id !== item.id));
+                            if (playingId === item.id) setPlayingId(null);
+                          }
+                        }}
+                        title="Delete"
+                        style={{
+                          background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)',
+                          padding: '0.2rem', borderRadius: '4px', transition: 'color 0.2s, background 0.2s'
+                        }}
+                        onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)' }}
+                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'none' }}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-              <div style={{ padding: '1rem', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1 }}>
-                  {item.title}
-                </h3>
-                <div style={{ display: 'flex', gap: '0.25rem' }}>
-                  {isAdmin && item.filename?.toLowerCase().endsWith('.part') && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        convertToMp4(item.id);
-                      }}
-                      title="Convert to MP4"
-                      disabled={convertingId === item.id}
-                      style={{
-                        background: 'none', border: 'none', cursor: convertingId === item.id ? 'wait' : 'pointer', color: '#f59e0b',
-                        padding: '0.2rem', borderRadius: '4px', transition: 'background 0.2s', opacity: convertingId === item.id ? 0.5 : 1
-                      }}
-                      onMouseEnter={e => { if (convertingId !== item.id) e.currentTarget.style.background = 'rgba(245, 158, 11, 0.1)' }}
-                      onMouseLeave={e => { if (convertingId !== item.id) e.currentTarget.style.background = 'none' }}
-                    >
-                      <RefreshCw size={18} className={convertingId === item.id ? 'spin' : ''} />
-                    </button>
-                  )}
-                  {isAdmin && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        uploadToExternal(item.id, item.isPrivate ?? false);
-                      }}
-                      title="Upload to Cloud"
-                      disabled={uploadingExternalId === item.id}
-                      style={{
-                        background: 'none', border: 'none', cursor: uploadingExternalId === item.id ? 'wait' : 'pointer', color: '#10b981',
-                        padding: '0.2rem', borderRadius: '4px', transition: 'background 0.2s', opacity: uploadingExternalId === item.id ? 0.5 : 1
-                      }}
-                      onMouseEnter={e => { if (uploadingExternalId !== item.id) e.currentTarget.style.background = 'rgba(16, 185, 129, 0.1)' }}
-                      onMouseLeave={e => { if (uploadingExternalId !== item.id) e.currentTarget.style.background = 'none' }}
-                    >
-                      <Cloud size={18} />
-                    </button>
-                  )}
-                  {isAdmin && (
-                    <button
-                      onClick={async (e) => {
-                        e.stopPropagation(); // prevent opening the player
-                        if (confirm('Delete this video?')) {
-                          await fetch(`/api/media/${item.id}`, { method: 'DELETE' });
-                          setLibrary(prev => prev.filter(i => i.id !== item.id));
-                          if (playingId === item.id) setPlayingId(null);
-                        }
-                      }}
-                      title="Delete"
-                      style={{
-                        background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)',
-                        padding: '0.2rem', borderRadius: '4px', transition: 'color 0.2s, background 0.2s'
-                      }}
-                      onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)' }}
-                      onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'none' }}
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
             );
           })}
         </div>

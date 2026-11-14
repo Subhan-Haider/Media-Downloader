@@ -20,7 +20,13 @@
 # production
 /build
 
-# misc
+# Bundles and deployment scripts
+*.bundle
+patch.bundle
+deploy_*.py
+verify_*.py
+
+# Misc
 .DS_Store
 *.pem
 

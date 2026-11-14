@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   try {
     const cookieStore = await cookies();
     const session = cookieStore.get('session')?.value;
-    
+
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     }
 
     const filePath = path.join(process.cwd(), 'data', 'library', mediaItem.filename);
-    
+
     if (!fs.existsSync(filePath)) {
       return NextResponse.json({ error: 'File does not exist on disk' }, { status: 404 });
     }
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
         url: request.url,
         id: 'error',
         errorMessage: errorMsg
-      }).catch(() => {});
+      }).catch(() => { });
       return NextResponse.json({ error: `Upload failed: ${errorMsg}` }, { status: 500 });
     }
 
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
         url: request.url,
         id: 'error',
         errorMessage: JSON.stringify(resData)
-      }).catch(() => {});
+      }).catch(() => { });
       return NextResponse.json({ error: `Server error: ${JSON.stringify(resData)}` }, { status: 500 });
     }
 
@@ -91,25 +91,25 @@ export async function POST(request: Request) {
 
     notifyDiscord({
       event: 'external_upload_success',
-      title: `☁️ External Upload Complete — ${mediaItem.filename}`,
+      title: `☁️ External Upload Complete - ${mediaItem.filename}`,
       url: fileUrl || request.url,
       id: id,
       thumbnail: mediaItem.thumbnail
-    }).catch(() => {});
+    }).catch(() => { });
 
     return NextResponse.json({ success: true, fileUrl, data: resData });
 
   } catch (error: any) {
     console.error('External upload error:', error.message);
-    
+
     notifyDiscord({
       event: 'external_upload_failed',
       title: `❌ External Upload Failed`,
       url: request.url,
       id: 'error',
       errorMessage: error.message
-    }).catch(() => {});
-    
+    }).catch(() => { });
+
     return NextResponse.json({ error: `Upload failed: ${error.message}` }, { status: 500 });
   }
 }

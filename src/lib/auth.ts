@@ -122,21 +122,26 @@ export async function verifySession(sessionCookie?: string | null): Promise<Auth
 
   const isDefaultSuper = defaultSuperAdmins.some(a => a.toLowerCase() === resolvedEmail);
 
-  // Auto-provision or update user record
+  // Auto-provision only default super admins; unauthorized visitors cannot authenticate
   if (!userRecord) {
-    userRecord = {
-      id: 'usr_' + crypto.randomBytes(8).toString('hex'),
-      email: resolvedEmail,
-      role: isDefaultSuper ? 'super_admin' : 'user',
-      totpEnabled: false,
-      totpRequired: false,
-      createdAt: Date.now(),
-      lastLoginAt: Date.now(),
-      status: 'active',
-    };
-    db.users = db.users || [];
-    db.users.push(userRecord);
-    writeDB(db);
+    if (isDefaultSuper) {
+      userRecord = {
+        id: 'usr_' + crypto.randomBytes(8).toString('hex'),
+        email: resolvedEmail,
+        role: 'super_admin',
+        totpEnabled: false,
+        totpRequired: false,
+        createdAt: Date.now(),
+        lastLoginAt: Date.now(),
+        status: 'active',
+      };
+      db.users = db.users || [];
+      db.users.push(userRecord);
+      writeDB(db);
+    } else {
+      // User is not in the database and not super admin -> unauthorized
+      return unauth;
+    }
   } else {
     if (!userRecord.id) {
       userRecord.id = 'usr_' + crypto.randomBytes(8).toString('hex');

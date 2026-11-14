@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Studio-grade image conversion & batch processing entirely in your browser. Convert PNG, JPG, WEBP, AVIF, PDF and more — no data leaves your device." />
+  <meta name="description" content="Studio-grade image conversion & batch processing entirely in your browser. Convert PNG, JPG, WEBP, AVIF, PDF and more - no data leaves your device." />
   <meta name="keywords" content="image converter, PDF editor, batch image converter, PNG to WEBP, JPG to PDF, WEBP converter, AVIF converter, online image converter, privacy image converter, local image converter, free image converter, PDF annotator, PDF stamp, scan enhancer, deskew, OCR, document converter, image compression, photo resize, watermark tool" />
   <meta name="author" content="ImgConvert Pro" />
   <meta name="robots" content="index, follow" />
@@ -18,7 +18,7 @@
   <meta property="og:site_name" content="ImgConvert Pro" />
   <meta property="og:url" content="https://www.lootops.website/" />
   <meta property="og:title" content="Image Converter Pro | Privacy-First Image Processing" />
-  <meta property="og:description" content="Studio-grade image conversion & batch processing entirely in your browser. Convert PNG, JPG, WEBP, AVIF, PDF and more — no data leaves your device." />
+  <meta property="og:description" content="Studio-grade image conversion & batch processing entirely in your browser. Convert PNG, JPG, WEBP, AVIF, PDF and more - no data leaves your device." />
   <meta property="og:image" content="https://www.lootops.website/local-processing.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -30,7 +30,7 @@
   <meta name="twitter:creator" content="@subhan_haid" />
   <meta name="twitter:url" content="https://www.lootops.website/" />
   <meta name="twitter:title" content="Image Converter Pro | Privacy-First Image Processing" />
-  <meta name="twitter:description" content="Studio-grade image conversion & batch processing entirely in your browser. Convert PNG, JPG, WEBP, AVIF, PDF and more — no data leaves your device." />
+  <meta name="twitter:description" content="Studio-grade image conversion & batch processing entirely in your browser. Convert PNG, JPG, WEBP, AVIF, PDF and more - no data leaves your device." />
   <meta name="twitter:image" content="https://www.lootops.website/local-processing.png" />
 
   <!-- JSON-LD Structured Data: WebApplication & LocalBusiness -->
@@ -41,7 +41,7 @@
       "@type": "WebApplication",
       "name": "ImgConvert Pro",
       "url": "https://www.lootops.website/",
-      "description": "Studio-grade image conversion & batch processing entirely in your browser. Convert PNG, JPG, WEBP, AVIF, PDF and more — no data leaves your device.",
+      "description": "Studio-grade image conversion & batch processing entirely in your browser. Convert PNG, JPG, WEBP, AVIF, PDF and more - no data leaves your device.",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Any",
       "browserRequirements": "Requires JavaScript",
@@ -65,7 +65,7 @@
         "Image Resize, Crop & Watermark",
         "Batch ZIP Download",
         "GDPR & HIPAA Compliant",
-        "100% In-Browser Processing — No Server Uploads"
+        "100% In-Browser Processing - No Server Uploads"
       ],
       "screenshot": "https://www.lootops.website/local-processing.png",
       "aggregateRating": {
@@ -141,7 +141,7 @@
         "name": "How does the PDF annotation tool work?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "The PDF editor renders your document pages as interactive canvases. You can draw freehand, add text boxes, insert stamps, highlight regions, and export the annotated PDF — all without leaving your browser."
+          "text": "The PDF editor renders your document pages as interactive canvases. You can draw freehand, add text boxes, insert stamps, highlight regions, and export the annotated PDF - all without leaving your browser."
         }
       },
       {
@@ -207,7 +207,7 @@
     "@type": "WebSite",
     "url": "https://www.lootops.website/",
     "name": "ImgConvert Pro",
-    "description": "Privacy-first image converter and PDF editor — 100% in-browser processing."
+    "description": "Privacy-first image converter and PDF editor - 100% in-browser processing."
   }
   </script>
 
@@ -335,11 +335,11 @@
         <h3>Image Resize, Crop, and Watermark Tools</h3>
         <p>Resize images to any custom dimension, crop photos to precise aspect ratios, and embed text or logo watermarks into output files. All operations are non-destructive previews rendered using pixel-level Canvas manipulation. Export single files or download an entire batch as a compressed ZIP archive in seconds.</p>
 
-        <h3>How It Works — Step by Step</h3>
+        <h3>How It Works - Step by Step</h3>
         <ol>
           <li><strong>Upload Files:</strong> Drag and drop your images or PDF documents directly into the browser sandbox. Alternatively, click to browse and select files from your local device. No upload to any server takes place at any step.</li>
           <li><strong>Choose Your Tool:</strong> The smart file router automatically detects whether you dropped an image or a PDF and opens the appropriate editor. You can also manually navigate to the Image Converter or PDF Editor from the navigation bar.</li>
-          <li><strong>Edit and Process:</strong> Apply your desired operations — convert formats, resize, crop, annotate PDFs, apply scan enhancement filters, extract text with OCR, or compress file sizes. All processing happens in real-time inside your browser.</li>
+          <li><strong>Edit and Process:</strong> Apply your desired operations - convert formats, resize, crop, annotate PDFs, apply scan enhancement filters, extract text with OCR, or compress file sizes. All processing happens in real-time inside your browser.</li>
           <li><strong>Download Results:</strong> Once processing is complete, download individual output files or click to export the entire batch as a ZIP archive. Files are instantly available with no waiting for server queues.</li>
         </ol>
 
@@ -355,7 +355,7 @@
           <tbody>
             <tr>
               <td>File Security</td>
-              <td>100% Private — files stay on your device</td>
+              <td>100% Private - files stay on your device</td>
               <td>Files uploaded to external cloud servers</td>
             </tr>
             <tr>
@@ -365,7 +365,7 @@
             </tr>
             <tr>
               <td>File Size Limits</td>
-              <td>No limits — unlimited file size</td>
+              <td>No limits - unlimited file size</td>
               <td>Strict caps (often 5–50 MB per file)</td>
             </tr>
             <tr>
@@ -380,7 +380,7 @@
             </tr>
             <tr>
               <td>Subscription Required</td>
-              <td>No — completely free forever</td>
+              <td>No - completely free forever</td>
               <td>Premium features behind paywalls</td>
             </tr>
           </tbody>
@@ -404,15 +404,15 @@
 
         <h3>Supported Image Formats</h3>
         <ul>
-          <li><strong>PNG</strong> — Portable Network Graphics. Lossless compression with full transparency (alpha channel) support. Ideal for logos, screenshots, and illustrations.</li>
-          <li><strong>JPG / JPEG</strong> — Joint Photographic Experts Group. Widely supported lossy compression format optimal for photographs and complex imagery.</li>
-          <li><strong>WEBP</strong> — Modern image format developed by Google offering 25–34% better compression than JPEG at equivalent visual quality. Fully supported in all modern browsers.</li>
-          <li><strong>AVIF</strong> — AV1 Image File Format. Next-generation codec with up to 50% better compression than JPEG and 20% better than WEBP. Excellent for high-DPI displays.</li>
-          <li><strong>SVG</strong> — Scalable Vector Graphics. XML-based format for resolution-independent icons, logos, and illustrations. Infinitely scalable without quality loss.</li>
-          <li><strong>ICO</strong> — Windows Icon format. Multi-resolution container format for browser favicons and application icons.</li>
-          <li><strong>BMP</strong> — Bitmap Image File. Uncompressed raster format developed by Microsoft. Maximum color fidelity with large file sizes.</li>
-          <li><strong>TIFF</strong> — Tagged Image File Format. High-fidelity multi-page container format widely used in professional printing, scanning, and archiving workflows.</li>
-          <li><strong>PDF</strong> — Portable Document Format. Universal document standard for text, images, and vector graphics — fully editable and annotatable within ImgConvert Pro.</li>
+          <li><strong>PNG</strong> - Portable Network Graphics. Lossless compression with full transparency (alpha channel) support. Ideal for logos, screenshots, and illustrations.</li>
+          <li><strong>JPG / JPEG</strong> - Joint Photographic Experts Group. Widely supported lossy compression format optimal for photographs and complex imagery.</li>
+          <li><strong>WEBP</strong> - Modern image format developed by Google offering 25–34% better compression than JPEG at equivalent visual quality. Fully supported in all modern browsers.</li>
+          <li><strong>AVIF</strong> - AV1 Image File Format. Next-generation codec with up to 50% better compression than JPEG and 20% better than WEBP. Excellent for high-DPI displays.</li>
+          <li><strong>SVG</strong> - Scalable Vector Graphics. XML-based format for resolution-independent icons, logos, and illustrations. Infinitely scalable without quality loss.</li>
+          <li><strong>ICO</strong> - Windows Icon format. Multi-resolution container format for browser favicons and application icons.</li>
+          <li><strong>BMP</strong> - Bitmap Image File. Uncompressed raster format developed by Microsoft. Maximum color fidelity with large file sizes.</li>
+          <li><strong>TIFF</strong> - Tagged Image File Format. High-fidelity multi-page container format widely used in professional printing, scanning, and archiving workflows.</li>
+          <li><strong>PDF</strong> - Portable Document Format. Universal document standard for text, images, and vector graphics - fully editable and annotatable within ImgConvert Pro.</li>
         </ul>
 
         <h3>Desktop-Class Latency Benchmarks</h3>
@@ -426,10 +426,10 @@
 
         <h3>Browser Compatibility</h3>
         <ul>
-          <li><strong>Google Chrome 90+</strong> — Full feature support including AVIF encoding and WebAssembly multi-threading.</li>
-          <li><strong>Mozilla Firefox 89+</strong> — Complete support for all image formats and PDF editing features.</li>
-          <li><strong>Microsoft Edge 90+</strong> — Chromium-based engine provides identical performance to Chrome.</li>
-          <li><strong>Apple Safari 15+</strong> — Full WebAssembly and Canvas API support. AVIF support available from Safari 16+.</li>
+          <li><strong>Google Chrome 90+</strong> - Full feature support including AVIF encoding and WebAssembly multi-threading.</li>
+          <li><strong>Mozilla Firefox 89+</strong> - Complete support for all image formats and PDF editing features.</li>
+          <li><strong>Microsoft Edge 90+</strong> - Chromium-based engine provides identical performance to Chrome.</li>
+          <li><strong>Apple Safari 15+</strong> - Full WebAssembly and Canvas API support. AVIF support available from Safari 16+.</li>
           <li><strong>Mobile Browsers:</strong> Responsive design supports iOS Safari and Android Chrome with touch-optimized interfaces.</li>
         </ul>
 
@@ -463,12 +463,12 @@
 
         <h3>Performance Statistics</h3>
         <ul>
-          <li>100% In-Browser Privacy — zero file uploads to servers</li>
+          <li>100% In-Browser Privacy - zero file uploads to servers</li>
           <li>0 servers required for image or PDF processing</li>
           <li>Under 1 second average processing time for most operations</li>
           <li>10+ supported file formats for input and output</li>
-          <li>Unlimited file sizes — no caps enforced</li>
-          <li>Unlimited batch size — convert hundreds simultaneously</li>
+          <li>Unlimited file sizes - no caps enforced</li>
+          <li>Unlimited batch size - convert hundreds simultaneously</li>
           <li>15x faster than server-based tools on typical workloads</li>
         </ul>
 
@@ -477,13 +477,13 @@
           <dt>Is it safe to upload my sensitive documents?</dt>
           <dd>Absolutely. ImgConvert Pro does not upload your files to any server. All processing runs inside your browser using local WebAssembly and Canvas sandbox technologies.</dd>
           <dt>What image formats do you support?</dt>
-          <dd>We support PNG, JPG, WEBP, AVIF, SVG, ICO, BMP, TIFF, and PDF — over 10 formats in total.</dd>
+          <dd>We support PNG, JPG, WEBP, AVIF, SVG, ICO, BMP, TIFF, and PDF - over 10 formats in total.</dd>
           <dt>Are there any file size or conversion limits?</dt>
           <dd>No limits. Because everything runs locally on your processor, there are no file size restrictions or page count limits.</dd>
           <dt>Does ImgConvert Pro work offline?</dt>
           <dd>Yes. Once loaded, most features work completely offline without an internet connection.</dd>
           <dt>How does the PDF annotation tool work?</dt>
-          <dd>The PDF editor renders each page as an interactive canvas. You can draw, add text, insert stamps, highlight, and export the final annotated PDF — all within your browser.</dd>
+          <dd>The PDF editor renders each page as an interactive canvas. You can draw, add text, insert stamps, highlight, and export the final annotated PDF - all within your browser.</dd>
           <dt>Can I convert images in bulk?</dt>
           <dd>Yes. Select or drag multiple files to convert hundreds of images at once. Download results individually or as a ZIP archive.</dd>
           <dt>What browsers are supported?</dt>
@@ -497,19 +497,19 @@
         </dl>
 
         <h3>User Reviews &amp; Testimonials</h3>
-        <blockquote><p>"Being able to edit and draw on confidential PDF scans directly in my browser without risking client data is a game-changer." — Sarah Jenkins, Legal Counsel</p></blockquote>
-        <blockquote><p>"The batch conversion speed is unmatched. I converted 150 high-res raw images to optimized WebP formats in seconds." — Marcus Thorne, UI Designer</p></blockquote>
-        <blockquote><p>"Auto-rotate and the deskew tool corrected hundreds of poorly scanned documents with zero effort. Outstanding utility." — Elena Rostova, Office Operations</p></blockquote>
-        <blockquote><p>"As a developer, I use this daily to generate AVIF and WEBP assets for my web projects. It's faster than any build script I've tried." — James Okafor, Frontend Developer</p></blockquote>
-        <blockquote><p>"Finally a PDF editor that works without creating an account or worrying about my clients' files being stored on someone else's server." — Maria González, Paralegal</p></blockquote>
-        <blockquote><p>"The OCR feature extracted text from 40 scanned research papers in under 5 minutes. Saved me hours of manual typing." — Dr. Priya Sharma, Research Scientist</p></blockquote>
+        <blockquote><p>"Being able to edit and draw on confidential PDF scans directly in my browser without risking client data is a game-changer." - Sarah Jenkins, Legal Counsel</p></blockquote>
+        <blockquote><p>"The batch conversion speed is unmatched. I converted 150 high-res raw images to optimized WebP formats in seconds." - Marcus Thorne, UI Designer</p></blockquote>
+        <blockquote><p>"Auto-rotate and the deskew tool corrected hundreds of poorly scanned documents with zero effort. Outstanding utility." - Elena Rostova, Office Operations</p></blockquote>
+        <blockquote><p>"As a developer, I use this daily to generate AVIF and WEBP assets for my web projects. It's faster than any build script I've tried." - James Okafor, Frontend Developer</p></blockquote>
+        <blockquote><p>"Finally a PDF editor that works without creating an account or worrying about my clients' files being stored on someone else's server." - Maria González, Paralegal</p></blockquote>
+        <blockquote><p>"The OCR feature extracted text from 40 scanned research papers in under 5 minutes. Saved me hours of manual typing." - Dr. Priya Sharma, Research Scientist</p></blockquote>
 
         <h3>About ImgConvert Pro</h3>
         <p>ImgConvert Pro was created by Subhan Haider, a developer passionate about privacy-first software and high-performance browser-based applications. The project was born out of frustration with existing online tools that require file uploads to external servers, creating unnecessary privacy risks for sensitive business and personal documents. ImgConvert Pro is fully open source and available on GitHub for community contributions and independent security audits. The application is built with React 19, TypeScript, Tailwind CSS, pdf-lib, WebAssembly, and a collection of specialized browser-native media processing libraries.</p>
 
         <!-- ==================== PAGE: HOME ==================== -->
-        <h2>Home Page — ImgConvert Pro | lootops.website</h2>
-        <p>The ImgConvert Pro home page is the central launchpad for all document and image processing workflows. Visitors can instantly access the full-featured batch image converter and the interactive PDF editor directly from the hero section. The home page features a tabbed file drag-and-drop zone that intelligently detects whether uploaded files are images or PDFs and routes them to the correct processing engine automatically. No signup or account is required — the tool works immediately from the first visit.</p>
+        <h2>Home Page - ImgConvert Pro | lootops.website</h2>
+        <p>The ImgConvert Pro home page is the central launchpad for all document and image processing workflows. Visitors can instantly access the full-featured batch image converter and the interactive PDF editor directly from the hero section. The home page features a tabbed file drag-and-drop zone that intelligently detects whether uploaded files are images or PDFs and routes them to the correct processing engine automatically. No signup or account is required - the tool works immediately from the first visit.</p>
         <p>The home page also showcases key product highlights including the privacy-first local processing model, GDPR and HIPAA compliance guarantees, benchmark performance metrics, and an overview of all supported file formats. An animated feature grid presents the full scope of the platform capabilities, from batch AVIF conversion to offline OCR and scan enhancement.</p>
         <ul>
           <li>Instant drag-and-drop file detection for images and PDFs</li>
@@ -521,7 +521,7 @@
         </ul>
 
         <!-- ==================== PAGE: CONVERTER ==================== -->
-        <h2>Batch Image Converter Page — /converter</h2>
+        <h2>Batch Image Converter Page - /converter</h2>
         <p>The Converter page provides a full-featured client-side batch image conversion workspace. Users can upload dozens or hundreds of images simultaneously using the drag-and-drop interface and convert them to any of the supported output formats: PNG, JPG, WEBP, AVIF, SVG, ICO, BMP, and TIFF. All conversion operations run entirely inside the browser using WebAssembly-accelerated codec pipelines, with no file uploads to any external server at any stage.</p>
         <p>Advanced controls available on the Converter page include:</p>
         <ul>
@@ -537,9 +537,9 @@
         <p>The Converter page is the fastest and most privacy-respecting image format conversion tool available in any browser. There are no file size caps, no daily conversion limits, and no registration requirements. Users can convert PNG to WEBP, JPG to AVIF, WEBP to PNG, and any other combination instantly.</p>
 
         <!-- ==================== PAGE: PDF TOOLS ==================== -->
-        <h2>PDF Tools Page — /pdf-tools | Interactive PDF Editor</h2>
-        <p>The PDF Tools page is a comprehensive, multi-feature PDF editing suite running entirely in the browser. It provides more than 13 individual PDF processing utilities organized into a clean tabbed interface. All operations execute using a combination of PDF.js (for rendering), pdf-lib (for editing), and HTML5 Canvas (for annotation) — all running locally in browser memory with zero server communication.</p>
-        <h3>PDF Tool List — All Available Features:</h3>
+        <h2>PDF Tools Page - /pdf-tools | Interactive PDF Editor</h2>
+        <p>The PDF Tools page is a comprehensive, multi-feature PDF editing suite running entirely in the browser. It provides more than 13 individual PDF processing utilities organized into a clean tabbed interface. All operations execute using a combination of PDF.js (for rendering), pdf-lib (for editing), and HTML5 Canvas (for annotation) - all running locally in browser memory with zero server communication.</p>
+        <h3>PDF Tool List - All Available Features:</h3>
         <ul>
           <li><strong>Interactive PDF Annotator:</strong> Draw freehand brush strokes, highlight regions, add erasable shapes, and manage undo/redo action stacks directly on rendered PDF pages.</li>
           <li><strong>Page Organizer &amp; Sorter:</strong> Drag-and-drop page reordering, rotate individual pages 90° or 180°, delete selective pages, and use a fullscreen interactive magnifier.</li>
@@ -557,7 +557,7 @@
         </ul>
 
         <!-- ==================== PAGE: FEATURES ==================== -->
-        <h2>Features Directory Page — /features</h2>
+        <h2>Features Directory Page - /features</h2>
         <p>The Features page provides a comprehensive, filterable directory of all 20+ tools available in ImgConvert Pro, organized into three categories: PDF Suite, Image Converter Tools, and Privacy &amp; Security. Each feature card displays the tool name, description, and a list of specific sub-capabilities for that utility.</p>
         <p>The Privacy &amp; Security tab on the Features page highlights the core architectural advantages of the local-first processing model including WebAssembly processing, local sandbox memory isolation, and full offline capabilities. A comparison table shows how ImgConvert Pro outperforms standard server-based web apps across data protection, processing speed, size constraints, and offline workflows.</p>
         <h3>PDF Suite Features (13 Tools):</h3>
@@ -566,7 +566,7 @@
         <p>Batch Format Conversion, Precision Quality Tuning, Dynamic Scaling &amp; Resizing, Padding &amp; Canvas Adjustment, Transparency &amp; Alpha Control, Instant Batch Exports, Custom Watermark Embedding.</p>
 
         <!-- ==================== PAGE: BLOG ==================== -->
-        <h2>Blog &amp; Technical Articles Page — /blog</h2>
+        <h2>Blog &amp; Technical Articles Page - /blog</h2>
         <p>The ImgConvert Pro blog is an editorial knowledge base covering advanced topics in browser engineering, document privacy, WebAssembly optimization, and next-generation image compression. Articles are written by the core development team and external contributors, providing deep technical insights for developers, security researchers, and digital asset professionals.</p>
         <h3>Published Articles:</h3>
         <ul>
@@ -598,8 +598,8 @@
         <p>The blog also features a "Write an Article" modal that allows community contributors to publish articles that persist locally in browser storage. Articles can be filtered by category (Privacy, Performance, WASM, General) and searched by keyword.</p>
 
         <!-- ==================== PAGE: ABOUT ==================== -->
-        <h2>About Page — /about | About ImgConvert Pro</h2>
-        <p>The About page tells the story behind ImgConvert Pro and its founding philosophy. The project was created by Subhan Haider, Founder and Lead Developer, with the goal of delivering a desktop-class media processing suite that operates entirely inside browser memory — eliminating the need for cloud uploads, server fees, or subscription accounts.</p>
+        <h2>About Page - /about | About ImgConvert Pro</h2>
+        <p>The About page tells the story behind ImgConvert Pro and its founding philosophy. The project was created by Subhan Haider, Founder and Lead Developer, with the goal of delivering a desktop-class media processing suite that operates entirely inside browser memory - eliminating the need for cloud uploads, server fees, or subscription accounts.</p>
         <p>The About page highlights four core product pillars:</p>
         <ul>
           <li><strong>100% Client-Side Sandbox:</strong> All operations execute in volatile memory within the sandboxed browser tab. Zero network packet uploads.</li>
@@ -610,16 +610,16 @@
         <p>Subhan Haider is a developer passionate about building advanced local-first web applications, client-side cryptography, and highly aesthetic document workspaces. His work is available on GitHub at github.com/Subhan-Haider and his personal portfolio at subhan.tech.</p>
 
         <!-- ==================== PAGE: CONTACT ==================== -->
-        <h2>Contact Page — /contact | Reach ImgConvert Pro</h2>
+        <h2>Contact Page - /contact | Reach ImgConvert Pro</h2>
         <p>The Contact page provides multiple channels to reach the ImgConvert Pro development team for technical support, bug reports, feature requests, or partnership inquiries. Users can submit a contact form directly from the page. The development team actively monitors community feedback and uses it to prioritize new feature development and bug fixes.</p>
         <ul>
-          <li><strong>GitHub:</strong> github.com/Subhan-Haider — Submit bug reports and feature requests directly as GitHub Issues.</li>
-          <li><strong>Instagram:</strong> @subhan_haid — Follow for product updates, screenshots of new features, and announcements.</li>
-          <li><strong>Personal Website:</strong> subhan.tech — Portfolio, development blog, and contact form.</li>
+          <li><strong>GitHub:</strong> github.com/Subhan-Haider - Submit bug reports and feature requests directly as GitHub Issues.</li>
+          <li><strong>Instagram:</strong> @subhan_haid - Follow for product updates, screenshots of new features, and announcements.</li>
+          <li><strong>Personal Website:</strong> subhan.tech - Portfolio, development blog, and contact form.</li>
         </ul>
 
         <!-- ==================== PAGE: PRIVACY POLICY ==================== -->
-        <h2>Privacy Policy Page — /privacy | Zero Data Collection Policy</h2>
+        <h2>Privacy Policy Page - /privacy | Zero Data Collection Policy</h2>
         <p>ImgConvert Pro operates under a strict zero-data-collection privacy policy. The Privacy Policy page documents the complete data handling practices of the application and confirms that no personal data, file data, usage analytics, or behavioral tracking is collected, stored, or transmitted at any time.</p>
         <p>Key points documented in the Privacy Policy:</p>
         <ul>
@@ -634,7 +634,7 @@
         </ul>
 
         <!-- ==================== PAGE: TERMS OF SERVICE ==================== -->
-        <h2>Terms of Service Page — /terms</h2>
+        <h2>Terms of Service Page - /terms</h2>
         <p>The Terms of Service page outlines the acceptable use policy and legal terms governing the use of ImgConvert Pro. Key terms include:</p>
         <ul>
           <li><strong>Free to Use:</strong> ImgConvert Pro is provided free of charge for personal and commercial use without any licensing fees.</li>
@@ -1134,17 +1134,17 @@
 
         <hr/>
 
-        <h3>Navigation Directory — All Pages</h3>
+        <h3>Navigation Directory - All Pages</h3>
         <nav>
-          <a href="/">Home — ImgConvert Pro Document &amp; Image Processing Suite</a> |
-          <a href="/converter">Image Converter — Batch Convert PNG, JPG, WEBP, AVIF, SVG, ICO, BMP, TIFF</a> |
-          <a href="/pdf-tools">PDF Tools — Annotate, Split, Compress, OCR, Watermark, Flatten, Metadata, Convert</a> |
-          <a href="/features">Features — Complete Directory of 20+ PDF and Image Tools</a> |
-          <a href="/blog">Blog — Browser Engineering, WebAssembly, Image Optimization, Privacy Articles</a> |
-          <a href="/about">About — ImgConvert Pro Philosophy, Developer Profile, Mission Statement</a> |
-          <a href="/contact">Contact — GitHub, Instagram, Personal Website, Bug Reports</a> |
-          <a href="/privacy">Privacy Policy — Zero Data Collection, No Cookies, GDPR &amp; HIPAA Compliant</a> |
-          <a href="/terms">Terms of Service — Free Use, MIT License, User Responsibility</a>
+          <a href="/">Home - ImgConvert Pro Document &amp; Image Processing Suite</a> |
+          <a href="/converter">Image Converter - Batch Convert PNG, JPG, WEBP, AVIF, SVG, ICO, BMP, TIFF</a> |
+          <a href="/pdf-tools">PDF Tools - Annotate, Split, Compress, OCR, Watermark, Flatten, Metadata, Convert</a> |
+          <a href="/features">Features - Complete Directory of 20+ PDF and Image Tools</a> |
+          <a href="/blog">Blog - Browser Engineering, WebAssembly, Image Optimization, Privacy Articles</a> |
+          <a href="/about">About - ImgConvert Pro Philosophy, Developer Profile, Mission Statement</a> |
+          <a href="/contact">Contact - GitHub, Instagram, Personal Website, Bug Reports</a> |
+          <a href="/privacy">Privacy Policy - Zero Data Collection, No Cookies, GDPR &amp; HIPAA Compliant</a> |
+          <a href="/terms">Terms of Service - Free Use, MIT License, User Responsibility</a>
         </nav>
       </div>
     </div>

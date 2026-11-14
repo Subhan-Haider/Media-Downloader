@@ -51,7 +51,7 @@ export const blogs: BlogPost[] = [
   {
     id: '3',
     slug: 'savefrom-net-alternatives',
-    title: 'SaveFrom.net Alternatives — 7 Safer Tools',
+    title: 'SaveFrom.net Alternatives - 7 Safer Tools',
     readTime: '9 min read',
     color: '#10b981',
     description: 'SaveFrom.net has worked since 2008, but its ad density carries real risk. Here are seven safer alternatives without the malware warnings.',
@@ -126,7 +126,7 @@ export const blogs: BlogPost[] = [
     title: 'Is Y2Mate Safe? What Antivirus Reports Say',
     readTime: '8 min read',
     color: '#10b981',
-    description: 'A sourced, level-headed look at whether Y2mate is safe — what vendors and Google actually flag, and what the site really does.',
+    description: 'A sourced, level-headed look at whether Y2mate is safe - what vendors and Google actually flag, and what the site really does.',
     imageUrl: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&q=80&w=2000',
     content: `
       <h2>The Red Screens</h2>

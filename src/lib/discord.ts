@@ -1,6 +1,6 @@
 /**
  * Discord Webhook Notifier
- * Sends rich embed notifications for all server events — downloads, visitors, library, subscriptions.
+ * Sends rich embed notifications for all server events - downloads, visitors, library, subscriptions.
  */
 import { readDB } from '@/lib/db';
 
@@ -8,57 +8,57 @@ const WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 
 const COLORS: Record<string, number> = {
   // Download lifecycle
-  queued:              0x5865F2,
-  started:             0xF59E0B,
-  watermark:           0x8B5CF6,
-  completed:           0x22C55E,
-  error:               0xEF4444,
-  cancelled:           0x6B7280,
+  queued: 0x5865F2,
+  started: 0xF59E0B,
+  watermark: 0x8B5CF6,
+  completed: 0x22C55E,
+  error: 0xEF4444,
+  cancelled: 0x6B7280,
   // Visitor / file access
-  share_visit:         0x06B6D4,
-  file_download:       0xF97316,
-  media_streamed:      0x0EA5E9,
-  media_not_found:     0xDC2626,
-  url_lookup:          0x3B82F6,
+  share_visit: 0x06B6D4,
+  file_download: 0xF97316,
+  media_streamed: 0x0EA5E9,
+  media_not_found: 0xDC2626,
+  url_lookup: 0x3B82F6,
   // Library events
-  file_deleted:        0xDC2626,
-  library_cleared:     0x7F1D1D,
-  large_file:          0xB45309,
+  file_deleted: 0xDC2626,
+  library_cleared: 0x7F1D1D,
+  large_file: 0xB45309,
   external_upload_success: 0x10B981,
   external_upload_failed: 0xEF4444,
   // Platform detections
-  youtube_queued:      0xFF0000,
-  instagram_queued:    0xE1306C,
-  twitter_queued:      0x1DA1F2,
-  reddit_queued:       0xFF4500,
-  soundcloud_queued:   0xFF5500,
-  facebook_queued:     0x1877F2,
-  tiktok_queued:       0x00F2FE,
-  tubitv_queued:       0xFA5C38,
+  youtube_queued: 0xFF0000,
+  instagram_queued: 0xE1306C,
+  twitter_queued: 0x1DA1F2,
+  reddit_queued: 0xFF4500,
+  soundcloud_queued: 0xFF5500,
+  facebook_queued: 0x1877F2,
+  tiktok_queued: 0x00F2FE,
+  tubitv_queued: 0xFA5C38,
   direct_image_queued: 0x6366F1,
   // Info / processing events
-  playlist_detected:   0xA855F7,
-  audio_conversion:    0x14B8A6,
-  subtitles_embedded:  0xF472B6,
-  rate_limit_error:    0xDC2626,
-  browser_auth_used:   0x78716C,
+  playlist_detected: 0xA855F7,
+  audio_conversion: 0x14B8A6,
+  subtitles_embedded: 0xF472B6,
+  rate_limit_error: 0xDC2626,
+  browser_auth_used: 0x78716C,
   // Subscriptions
-  subscription_added:  0x22C55E,
-  subscription_removed:0xEF4444,
-  subscriptions_synced:0x3B82F6,
+  subscription_added: 0x22C55E,
+  subscription_removed: 0xEF4444,
+  subscriptions_synced: 0x3B82F6,
   // Settings
-  settings_changed:    0x64748B,
+  settings_changed: 0x64748B,
 };
 
 const PLATFORM_ICONS: Record<string, string> = {
-  youtube_queued:      '▶️ YouTube',
-  instagram_queued:    '📸 Instagram',
-  tiktok_queued:       '🎵 TikTok',
-  twitter_queued:      '🐦 Twitter/X',
-  reddit_queued:       '👽 Reddit',
-  soundcloud_queued:   '☁️ SoundCloud',
-  facebook_queued:     '📘 Facebook',
-  tubitv_queued:       '📺 Tubi TV',
+  youtube_queued: '▶️ YouTube',
+  instagram_queued: '📸 Instagram',
+  tiktok_queued: '🎵 TikTok',
+  twitter_queued: '🐦 Twitter/X',
+  reddit_queued: '👽 Reddit',
+  soundcloud_queued: '☁️ SoundCloud',
+  facebook_queued: '📘 Facebook',
+  tubitv_queued: '📺 Tubi TV',
   direct_image_queued: '🖼️ Direct Image',
 };
 
@@ -76,12 +76,12 @@ export function getCountry(request: Request): string {
 
 export function getUserAgent(request: Request): string {
   const ua = request.headers.get('user-agent') || 'Unknown';
-  if (ua.includes('iPhone'))    return '📱 iPhone';
-  if (ua.includes('Android'))   return '📱 Android';
-  if (ua.includes('iPad'))      return '📱 iPad';
-  if (ua.includes('Windows'))   return '💻 Windows';
+  if (ua.includes('iPhone')) return '📱 iPhone';
+  if (ua.includes('Android')) return '📱 Android';
+  if (ua.includes('iPad')) return '📱 iPad';
+  if (ua.includes('Windows')) return '💻 Windows';
   if (ua.includes('Macintosh')) return '🍎 Mac';
-  if (ua.includes('Linux'))     return '🐧 Linux';
+  if (ua.includes('Linux')) return '🐧 Linux';
   return `🖥️ ${ua.substring(0, 40)}`;
 }
 
@@ -117,12 +117,12 @@ interface NotifyOptions {
 export async function notifyDiscord(opts: NotifyOptions): Promise<void> {
   if (!WEBHOOK_URL) return;
 
-  // 🔕 Check per-event toggle — if explicitly set to false, skip
+  // 🔕 Check per-event toggle - if explicitly set to false, skip
   try {
     const db = readDB();
     const prefs = db.notificationPreferences || {};
     if (prefs[opts.event] === false) return;
-  } catch (_) {}
+  } catch (_) { }
 
   const color = COLORS[opts.event] ?? 0x5865F2;
   const shareLink = `https://media.subhan.tech/v/${opts.id}`;
@@ -132,48 +132,48 @@ export async function notifyDiscord(opts: NotifyOptions): Promise<void> {
 
   const EVENT_LABELS: Record<string, string> = {
     // Download lifecycle
-    queued:               `${icon} New Download Queued`,
-    started:              `${icon} Download Started`,
-    watermark:            `💧 Applying Watermark`,
-    completed:            `${icon} Download Completed ✅`,
-    error:                `❌ Download Failed`,
-    cancelled:            `🚫 Download Cancelled`,
+    queued: `${icon} New Download Queued`,
+    started: `${icon} Download Started`,
+    watermark: `💧 Applying Watermark`,
+    completed: `${icon} Download Completed ✅`,
+    error: `❌ Download Failed`,
+    cancelled: `🚫 Download Cancelled`,
     // Visitor
-    share_visit:          `👁️ Share Page Visited`,
-    file_download:        `⬇️ File Downloaded by Visitor`,
-    media_streamed:       `▶️ Media Played in Browser`,
-    media_not_found:      `🔴 Dead Share Link Visited`,
-    url_lookup:           `🔍 URL Lookup`,
+    share_visit: `👁️ Share Page Visited`,
+    file_download: `⬇️ File Downloaded by Visitor`,
+    media_streamed: `▶️ Media Played in Browser`,
+    media_not_found: `🔴 Dead Share Link Visited`,
+    url_lookup: `🔍 URL Lookup`,
     // Library
-    file_deleted:         `-️ File Deleted`,
-    library_cleared:      `💣 Entire Library Cleared`,
-    large_file:           `📦 Large File Downloaded`,
+    file_deleted: `-️ File Deleted`,
+    library_cleared: `💣 Entire Library Cleared`,
+    large_file: `📦 Large File Downloaded`,
     // Platforms
-    youtube_queued:       `▶️ YouTube Download Queued`,
-    instagram_queued:     `📸 Instagram Download Queued`,
-    twitter_queued:       `🐦 Twitter/X Download Queued`,
-    reddit_queued:        `👽 Reddit Download Queued`,
-    soundcloud_queued:    `☁️ SoundCloud Download Queued`,
-    facebook_queued:      `📘 Facebook Download Queued`,
-    direct_image_queued:  `🖼️ Direct Image Download Queued`,
+    youtube_queued: `▶️ YouTube Download Queued`,
+    instagram_queued: `📸 Instagram Download Queued`,
+    twitter_queued: `🐦 Twitter/X Download Queued`,
+    reddit_queued: `👽 Reddit Download Queued`,
+    soundcloud_queued: `☁️ SoundCloud Download Queued`,
+    facebook_queued: `📘 Facebook Download Queued`,
+    direct_image_queued: `🖼️ Direct Image Download Queued`,
     // Processing
-    playlist_detected:    `📋 Playlist Detected`,
-    audio_conversion:     `🎵 Audio Converted to MP3`,
-    subtitles_embedded:   `💬 Subtitles Embedded`,
-    rate_limit_error:     `🚦 Rate Limit Hit`,
-    browser_auth_used:    `🍪 Browser Cookies Used for Auth`,
+    playlist_detected: `📋 Playlist Detected`,
+    audio_conversion: `🎵 Audio Converted to MP3`,
+    subtitles_embedded: `💬 Subtitles Embedded`,
+    rate_limit_error: `🚦 Rate Limit Hit`,
+    browser_auth_used: `🍪 Browser Cookies Used for Auth`,
     // Subscriptions
-    subscription_added:   `➕ Channel Subscribed`,
+    subscription_added: `➕ Channel Subscribed`,
     subscription_removed: `➖ Channel Unsubscribed`,
     subscriptions_synced: `🔄 Subscriptions Synced`,
     // Settings
-    settings_changed:     `⚙️ Settings Updated`,
+    settings_changed: `⚙️ Settings Updated`,
   };
 
   const fields: Array<{ name: string; value: string; inline?: boolean }> = [];
 
   // Source URL for download/lookup events
-  if (opts.url && !['share_visit','file_download','media_streamed','media_not_found','file_deleted','library_cleared','subscription_added','subscription_removed','subscriptions_synced','settings_changed'].includes(opts.event)) {
+  if (opts.url && !['share_visit', 'file_download', 'media_streamed', 'media_not_found', 'file_deleted', 'library_cleared', 'subscription_added', 'subscription_removed', 'subscriptions_synced', 'settings_changed'].includes(opts.event)) {
     fields.push({ name: '- Source URL', value: `[Open Link](${opts.url})`, inline: false });
   }
 

@@ -65,19 +65,19 @@ export async function POST(request: Request) {
           photoCount: !fbData.isVideo && photoCount > 1 ? photoCount : undefined,
         });
       }
-      // Hard-fail early — no point running yt-dlp on Facebook
+      // Hard-fail early - no point running yt-dlp on Facebook
       return NextResponse.json({ error: fbData.error || 'Could not fetch metadata from this Facebook post. The post may be private or require login.' }, { status: 500 });
     }
 
     if (browserAuth && browserAuth !== 'none') {
       options.cookiesFromBrowser = browserAuth;
     }
-    
+
     // Check for explicit cookies files using absolute paths for fs.existsSync
     const ytCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'youtube_cookies.txt');
     const igCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
     const tubiCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'tubitv_cookies.txt');
-    
+
     let ytCookiesOpt = ytCookiesPathAbs;
     let igCookiesOpt = igCookiesPathAbs;
     let tubiCookiesOpt = tubiCookiesPathAbs;
@@ -132,15 +132,15 @@ export async function POST(request: Request) {
     const realTitle = info.title || info.description || info.fulltitle || 'Unknown Video';
     const realThumbnail = info.thumbnail || (info.thumbnails && info.thumbnails.length > 0 ? info.thumbnails[0].url : undefined);
 
-    return NextResponse.json({ 
+    return NextResponse.json({
       title: realTitle.length > 100 ? realTitle.substring(0, 100) + '...' : realTitle,
       thumbnail: realThumbnail,
       duration: info.duration,
-      qualities 
+      qualities
     });
   } catch (error: any) {
     let errMsg = error.message || String(error);
-    
+
     // Fallback for Instagram images (yt-dlp fails with "No video formats found")
     if (url.includes('instagram.com')) {
       let imageUrl: string | null = null;
@@ -154,7 +154,7 @@ export async function POST(request: Request) {
         const pathParts = urlObj.pathname.split('/').filter(Boolean);
         const shortcodeIndex = pathParts.indexOf('p') > -1 ? pathParts.indexOf('p') + 1 : pathParts.indexOf('reel') > -1 ? pathParts.indexOf('reel') + 1 : 0;
         const shortcode = pathParts[shortcodeIndex];
-        
+
         if (shortcode) {
           const helperPath = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
           const igCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
@@ -183,7 +183,7 @@ export async function POST(request: Request) {
                   if (res.images.length > 1) title = res.title || `Instagram Post (${res.images.length} images)`;
                   else if (res.title) title = res.title;
                 }
-              } catch (_) {}
+              } catch (_) { }
             }
             console.error("Instaloader helper metadata failed:", execErr.message || execErr);
           }
@@ -200,7 +200,7 @@ export async function POST(request: Request) {
           const ytDlpBin = require('youtube-dl-exec/src/constants').YOUTUBE_DL_PATH;
           const igCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
           const hasCookies = fs.existsSync(igCookiesPathAbs);
-          
+
           let cmd = `"${ytDlpBin}" --print thumbnail --skip-download --no-warnings`;
           if (hasCookies) cmd += ` --cookies "${igCookiesPathAbs}"`;
           else if (browserAuth && browserAuth !== 'none') cmd += ` --cookies-from-browser ${browserAuth}`;
@@ -218,11 +218,11 @@ export async function POST(request: Request) {
       }
 
       if (imageUrl) {
-        return NextResponse.json({ 
+        return NextResponse.json({
           title: title,
           thumbnail: imageUrl,
           duration: '',
-          qualities: [] 
+          qualities: []
         });
       } else {
         console.log("Fallback failed: no image match found via instaloader or yt-dlp");
