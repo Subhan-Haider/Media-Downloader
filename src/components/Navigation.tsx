@@ -144,17 +144,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
         }
-        .logo-tag {
-          font-size: 0.64rem;
-          font-weight: 700;
-          letter-spacing: 0.05em;
-          padding: 2px 7px;
-          border-radius: 9999px;
-          background: rgba(16, 185, 129, 0.1);
-          color: #059669;
-          border: 1px solid rgba(16, 185, 129, 0.2);
-          text-transform: uppercase;
-        }
+
 
         /* ── Desktop nav ── */
         .header-nav-wrapper {
