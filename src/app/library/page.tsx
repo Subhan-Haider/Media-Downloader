@@ -721,7 +721,7 @@ export default function LibraryPage() {
                   );
                 })()}
                 <div style={{ position: 'absolute', bottom: '0.5rem', right: '0.5rem', display: 'flex', gap: '0.5rem' }}>
-                  {isAdmin && (
+                  {(isAdmin || (userEmail && item.userEmail && item.userEmail.toLowerCase() === userEmail.toLowerCase())) && (
                     item.isPrivate ? (
                       <div 
                         onClick={(e) => togglePrivacy(e, item.id, true)}

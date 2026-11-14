@@ -175,6 +175,9 @@ export default function Home() {
         setIsAdmin(!!authData?.isAdmin);
         const loggedIn = !!authData?.authenticated || !!authData?.email;
         setIsLoggedIn(loggedIn);
+        if (loggedIn) {
+          setIsPrivate(true);
+        }
         setAccessKeysRequired(!!settingsData?.accessKeysRequired);
         if (settingsData?.settings?.sponsorHtml && !authData?.isAdmin) {
           setSponsorHtml(settingsData.settings.sponsorHtml);
@@ -526,14 +529,15 @@ export default function Home() {
             </div>
           )}
 
-          {/* Admin Private Download Toggle */}
-          {isAdmin && (
+          {/* Private Download Toggle for Logged-In Users and Admins */}
+          {(isAdmin || isLoggedIn) && (
             <div
               onClick={() => setIsPrivate(!isPrivate)}
               className={styles.adminPrivateToggle}
               style={{
-                background: isPrivate ? 'rgba(99, 102, 241, 0.08)' : '#f8fafc',
-                border: isPrivate ? '1.5px solid #6366f1' : '1px solid #e2e8f0',
+                background: isPrivate ? 'rgba(16, 185, 129, 0.08)' : '#f8fafc',
+                border: isPrivate ? '1.5px solid #10b981' : '1px solid #e2e8f0',
+                cursor: 'pointer',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -541,8 +545,8 @@ export default function Home() {
                   width: '34px',
                   height: '34px',
                   borderRadius: '10px',
-                  background: isPrivate ? '#6366f1' : 'rgba(99, 102, 241, 0.12)',
-                  color: isPrivate ? '#ffffff' : '#6366f1',
+                  background: isPrivate ? '#10b981' : 'rgba(16, 185, 129, 0.12)',
+                  color: isPrivate ? '#ffffff' : '#10b981',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -551,10 +555,10 @@ export default function Home() {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.92rem', fontWeight: 600, color: '#0f172a' }}>
-                    Download Privately <span style={{ fontSize: '0.7rem', background: '#6366f1', color: 'white', padding: '2px 6px', borderRadius: '6px', marginLeft: '4px', verticalAlign: 'middle' }}>ADMIN ONLY</span>
+                    Download Privately <span style={{ fontSize: '0.7rem', background: '#10b981', color: 'white', padding: '2px 6px', borderRadius: '6px', marginLeft: '4px', verticalAlign: 'middle' }}>VAULT</span>
                   </div>
                   <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                    Hide from public library and store strictly in your private authenticated vault
+                    {isPrivate ? 'Saved strictly to your private account vault (hidden from public feeds)' : 'Publicly visible in library (anyone can stream or download)'}
                   </div>
                 </div>
               </div>
@@ -564,7 +568,7 @@ export default function Home() {
                 checked={isPrivate}
                 onChange={e => setIsPrivate(e.target.checked)}
                 onClick={e => e.stopPropagation()}
-                style={{ cursor: 'pointer', width: '20px', height: '20px', accentColor: '#6366f1' }}
+                style={{ cursor: 'pointer', width: '20px', height: '20px', accentColor: '#10b981' }}
               />
             </div>
           )}

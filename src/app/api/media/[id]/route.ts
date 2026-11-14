@@ -32,6 +32,28 @@ export async function GET(
     return new NextResponse('Not found', { status: 404 });
   }
 
+  // If item is private, only allow owner or admin
+  if (item.isPrivate) {
+    let isAuthorized = false;
+    try {
+      const cookieStore = await cookies();
+      const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+      if (session) {
+        const auth = await verifySession(session);
+        if (auth.authenticated) {
+          if (auth.isAdmin) isAuthorized = true;
+          else if (auth.email && item.userEmail && auth.email.toLowerCase() === item.userEmail.toLowerCase()) {
+            isAuthorized = true;
+          }
+        }
+      }
+    } catch (_) {}
+
+    if (!isAuthorized) {
+      return new NextResponse('Unauthorized: This media file is private. Only the owner or an admin can access it.', { status: 403 });
+    }
+  }
+
   const url = new URL(request.url);
   const isDownload = url.searchParams.get('download') === 'true';
   const isEnhance = url.searchParams.get('enhance') === 'true';
@@ -206,7 +228,7 @@ export async function PATCH(request: Request, context: any) {
     const cookieStore = await cookies();
     const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     const auth = await verifySession(session);
-    if (!auth.authenticated || !auth.isAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!auth.authenticated) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { isPrivate } = await request.json();
     if (typeof isPrivate !== 'boolean') return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
@@ -214,6 +236,12 @@ export async function PATCH(request: Request, context: any) {
     const db = readDB();
     const index = db.library.findIndex(i => i.id === id);
     if (index === -1) return new NextResponse('Not found', { status: 404 });
+
+    const targetItem = db.library[index];
+    const isOwner = auth.email && targetItem.userEmail && auth.email.toLowerCase() === targetItem.userEmail.toLowerCase();
+    if (!auth.isAdmin && !isOwner) {
+      return NextResponse.json({ error: 'Unauthorized: Only admin or the item owner can change privacy' }, { status: 403 });
+    }
 
     db.library[index].isPrivate = isPrivate;
     writeDB(db);
