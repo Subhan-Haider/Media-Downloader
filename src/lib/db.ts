@@ -18,6 +18,8 @@ export interface MediaItem {
   ownerKey?: string;
   userEmail?: string;
   userId?: string;
+  neverExpire?: boolean;
+  type?: 'video' | 'audio' | 'image';
 }
 
 export interface Subscription {
@@ -234,7 +236,7 @@ export function cleanupOldMedia() {
   let changed = false;
 
   const filterOld = (item: MediaItem) => {
-    if (!item.addedAt || item.addedAt <= 0) return true;
+    if (item.neverExpire || !item.addedAt || item.addedAt <= 0) return true;
     const itemAddedAt = item.addedAt < 10000000000 ? item.addedAt * 1000 : item.addedAt;
     if (now - itemAddedAt > threshold) {
       if (item.filename) {
@@ -263,6 +265,74 @@ export function cleanupOldMedia() {
 
   if (changed) {
     writeDB(db);
+  }
+}
+
+export function syncDiskLibrary() {
+  const db = readDB();
+  const libraryDir = path.join(process.cwd(), 'data', 'library');
+  if (!fs.existsSync(libraryDir)) return;
+
+  try {
+    const files = fs.readdirSync(libraryDir);
+    let changed = false;
+
+    for (const filename of files) {
+      if (!filename || filename.startsWith('.') || filename.endsWith('.txt')) continue;
+      const exists = db.library.some(i => i.filename === filename);
+      if (!exists) {
+        const ext = path.extname(filename).toLowerCase();
+        const isVideo = ['.mp4', '.webm', '.mkv', '.mov', '.avi'].includes(ext);
+        const isImage = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'].includes(ext);
+        const isAudio = ['.mp3', '.m4a', '.wav', '.flac', '.aac'].includes(ext);
+        if (!isVideo && !isImage && !isAudio) continue;
+
+        const crypto = require('crypto');
+        const id = crypto.createHash('md5').update(filename).digest('hex').substring(0, 16);
+        const cleanTitle = path.basename(filename, ext).replace(/[-_]/g, ' ');
+
+        const adminEmail = db.admins?.[0]?.email || 'setupg98@gmail.com';
+        db.library.push({
+          id,
+          url: 'local',
+          title: cleanTitle,
+          filename,
+          status: 'completed',
+          progress: 'Completed',
+          addedAt: Date.now(),
+          isPrivate: false,
+          userEmail: adminEmail,
+          neverExpire: true,
+          type: isVideo ? 'video' : isImage ? 'image' : 'audio'
+        });
+        changed = true;
+      }
+    }
+
+    // Auto-link posters to matching video filenames
+    for (const item of db.library) {
+      if (!item.thumbnail && item.filename) {
+        const ext = path.extname(item.filename).toLowerCase();
+        if (['.mp4', '.webm', '.mkv', '.mov'].includes(ext)) {
+          const baseName = path.basename(item.filename, ext);
+          const matchingPoster = db.library.find(i => 
+            i.filename &&
+            ['.jpg', '.jpeg', '.png', '.webp'].includes(path.extname(i.filename).toLowerCase()) &&
+            (i.filename.startsWith(baseName + '-poster') || i.filename.startsWith(baseName + '-landscape') || i.filename.startsWith(baseName + '-backdrop'))
+          );
+          if (matchingPoster) {
+            item.thumbnail = `/api/media/${matchingPoster.id}`;
+            changed = true;
+          }
+        }
+      }
+    }
+
+    if (changed) {
+      writeDB(db);
+    }
+  } catch (e) {
+    console.error('Error syncing disk library:', e);
   }
 }
 

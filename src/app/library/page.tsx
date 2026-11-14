@@ -34,6 +34,12 @@ export default function LibraryPage() {
           if (typeof data.isAdmin === 'boolean') {
             setIsAdmin(data.isAdmin);
           }
+          if (typeof data.isSuperAdmin === 'boolean') {
+            setIsSuperAdmin(data.isSuperAdmin);
+          }
+          if (data.userEmail) {
+            setUserEmail(data.userEmail);
+          }
         }
       } catch (e) { }
     };
@@ -190,18 +196,25 @@ export default function LibraryPage() {
 
   const filteredLibrary = library.filter(item => {
     const isOwner = userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase();
-    // Strictly only show items downloaded by the current authenticated user (excluding private space items)
-    if (!isOwner || item.ownerKey) {
-      return false;
+    
+    if (!isAdmin) {
+      if (!isOwner) return false;
+    } else {
+      const isSystemItem = !item.userEmail;
+      const isPublic = !item.isPrivate && !item.ownerKey;
+      if (!isOwner && !isSystemItem && !isPublic) {
+        return false;
+      }
     }
+
     if (privacyFilter === 'public' && item.isPrivate) return false;
     if (privacyFilter === 'private' && !item.isPrivate) return false;
     if (filter === 'All') return true;
     if (!item.filename) return false;
     const ext = item.filename.toLowerCase();
     const isImageFile = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'].some(e => ext.endsWith(e));
-    const isAudioFile = ['.mp3', '.m4a'].some(e => ext.endsWith(e));
-    const isVideoFile = ['.mp4', '.webm', '.mkv', '.mov'].some(e => ext.endsWith(e));
+    const isAudioFile = ['.mp3', '.m4a', '.wav', '.flac', '.aac'].some(e => ext.endsWith(e));
+    const isVideoFile = ['.mp4', '.webm', '.mkv', '.mov', '.avi'].some(e => ext.endsWith(e));
 
     if (filter === 'Image') return isImageFile;
     if (filter === 'Audio') return isAudioFile;

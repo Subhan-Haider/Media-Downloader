@@ -228,13 +228,17 @@ export async function GET(request: Request) {
     // In accessKey spaces, only active (non-completed) items belong in the queue
     filteredQueue = db.queue.filter(q => q.ownerKey === accessKey && q.status !== 'completed');
   } else {
-    // When viewing general queue: strictly show only items queued by this user that are not from an access key space
-    // Even for super admins, do not show other users' files or private space files in their personal queue
+    // When viewing general queue:
+    // If admin: show own queue items, system queue items, or non-private items
+    // If regular user: strictly show only their own items
     filteredQueue = db.queue.filter(item => {
-      if (item.ownerKey) return false;
-      if (userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase()) {
-        return true;
+      const isOwner = userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase();
+      if (!isAdmin) {
+        return !!isOwner;
       }
+      if (isOwner) return true;
+      if (!item.userEmail) return true;
+      if (!item.ownerKey) return true;
       return false;
     });
   }
