@@ -319,29 +319,105 @@ export default function Home() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {urls.map((url, i) => (
-              <div key={i} style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <Link2 className={styles.linkIcon} size={19} aria-hidden="true" />
+              <div key={i} style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: '1.25rem',
+                    zIndex: 10,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    pointerEvents: !url ? 'auto' : 'none',
+                    cursor: !url ? 'pointer' : 'default',
+                    transition: 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  }}
+                  onClick={async () => {
+                    if (!url && typeof navigator !== 'undefined' && navigator.clipboard) {
+                      try {
+                        const text = await navigator.clipboard.readText();
+                        if (text) updateUrl(i, text);
+                      } catch (_) {}
+                    }
+                  }}
+                >
+                  <PlatformIcon url={url} />
+                </div>
+
                 <input
                   type="text"
-                  placeholder="https://youtube.com/..."
+                  placeholder="Paste link from Instagram, YouTube, TikTok, X, etc..."
                   value={url}
                   onChange={(e) => updateUrl(i, e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleDownload('video')}
                   autoFocus={i === urls.length - 1}
                   className={`input-premium ${styles.urlInput}`}
+                  style={{
+                    paddingLeft: '3.6rem',
+                    paddingRight: url ? '5.5rem' : '4.8rem',
+                    width: '100%',
+                  }}
                 />
-                {urls.length > 1 && (
+
+                {url ? (
+                  <div style={{ position: 'absolute', right: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.35rem', zIndex: 10 }}>
+                    <button
+                      type="button"
+                      onClick={() => updateUrl(i, '')}
+                      title="Clear input"
+                      style={{
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        width: '28px', height: '28px', borderRadius: '50%',
+                        border: '1px solid var(--border)', background: 'var(--card-bg)',
+                        color: 'var(--text-muted)', cursor: 'pointer', transition: 'all 0.15s',
+                      }}
+                      onMouseEnter={e => { e.currentTarget.style.color = 'var(--foreground)'; e.currentTarget.style.background = 'var(--hover)'; }}
+                      onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'var(--card-bg)'; }}
+                    >
+                      <X size={15} />
+                    </button>
+
+                    {urls.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const newUrls = [...urls];
+                          newUrls.splice(i, 1);
+                          setUrls(newUrls);
+                        }}
+                        className={styles.removeUrl}
+                        aria-label={`Remove link ${i + 1}`}
+                        title="Remove link"
+                      >
+                        <X size={17} />
+                      </button>
+                    )}
+                  </div>
+                ) : (
                   <button
-                    onClick={() => {
-                      const newUrls = [...urls];
-                      newUrls.splice(i, 1);
-                      setUrls(newUrls);
+                    type="button"
+                    onClick={async () => {
+                      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                        try {
+                          const text = await navigator.clipboard.readText();
+                          if (text) updateUrl(i, text);
+                        } catch (_) {}
+                      }
                     }}
-                    className={styles.removeUrl}
-                    aria-label={`Remove link ${i + 1}`}
-                    title="Remove link"
+                    title="Paste from clipboard"
+                    style={{
+                      position: 'absolute', right: '0.85rem', zIndex: 10,
+                      display: 'flex', alignItems: 'center', gap: '5px',
+                      padding: '0.35rem 0.75rem', borderRadius: '8px',
+                      border: '1px solid var(--border)', background: 'rgba(255, 255, 255, 0.7)',
+                      color: 'var(--foreground)', fontSize: '0.82rem', fontWeight: 600,
+                      cursor: 'pointer', transition: 'all 0.15s',
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'var(--hover)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.7)'; }}
                   >
-                    <X size={17} />
+                    <Clipboard size={13} />
+                    <span>Paste</span>
                   </button>
                 )}
               </div>
