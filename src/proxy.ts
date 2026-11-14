@@ -18,8 +18,38 @@ export async function proxy(request: NextRequest) {
   const isSettingsRoute = pathname.startsWith('/settings') || pathname.startsWith('/api/settings');
   const isDeleteAction = request.method === 'DELETE' && (pathname.startsWith('/api/library') || pathname.startsWith('/api/media'));
 
+  // Strictly protect admin routes against non-admin / non-staff users
+  if (isAdminRoute) {
+    if (!session) {
+      if (pathname.startsWith('/api')) {
+        return NextResponse.json({ error: 'Unauthorized: Admin session required' }, { status: 401 });
+      }
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+
+    try {
+      const parts = session.split('.');
+      if (parts.length === 2) {
+        const jsonStr = Buffer.from(parts[0], 'base64url').toString('utf8');
+        const payload = JSON.parse(jsonStr);
+        const isStaff = payload.role === 'super_admin' || payload.role === 'admin' || payload.role === 'moderator' || payload.email === 'setupg98@gmail.com';
+        if (!isStaff) {
+          if (pathname.startsWith('/api')) {
+            return NextResponse.json({ error: 'Forbidden: Administrative access required' }, { status: 403 });
+          }
+          return NextResponse.redirect(new URL('/', request.url));
+        }
+      }
+    } catch (e) {
+      if (pathname.startsWith('/api')) {
+        return NextResponse.json({ error: 'Forbidden: Invalid session' }, { status: 403 });
+      }
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+  }
+
   // If this is a protected route and there is no session, block access
-  if ((isAdminRoute || isSettingsRoute || isDeleteAction) && !session) {
+  if ((isSettingsRoute || isDeleteAction) && !session) {
     if (pathname.startsWith('/api')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

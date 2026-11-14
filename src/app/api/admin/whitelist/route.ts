@@ -4,6 +4,13 @@ import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { getAdmins, setAdmins } from '@/lib/db';
 
 export async function GET() {
+  const cookieStore = await cookies();
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
+  if (!auth.authenticated || !auth.isAdmin) {
+    return NextResponse.json({ error: 'Forbidden: Admin privileges required' }, { status: 403 });
+  }
+
   return NextResponse.json({ admins: getAdmins() });
 }
 

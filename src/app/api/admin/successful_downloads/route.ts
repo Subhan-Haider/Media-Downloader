@@ -1,24 +1,19 @@
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
-import { readDB } from '@/lib/db';
+import { cookies } from 'next/headers';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 
-// Simple admin auth check
-function checkAdmin(req: Request) {
-  const token = req.headers.get('cookie')?.split('auth_token=')[1]?.split(';')[0];
-  if (!token) return false;
-  try {
-    const db = readDB();
-    const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
-    return db.whitelist?.some(a => a.email === payload.email && (a.role === 'full' || a.role === 'super')) || false;
-  } catch (e) {
-    return false;
-  }
+async function checkAdmin() {
+  const cookieStore = await cookies();
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
+  return auth.authenticated && (auth.isAdmin || auth.isStaff);
 }
 
-export async function GET(req: Request) {
-  if (!checkAdmin(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+export async function GET() {
+  if (!(await checkAdmin())) {
+    return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 403 });
   }
 
   try {
@@ -34,9 +29,12 @@ export async function GET(req: Request) {
   }
 }
 
-export async function DELETE(req: Request) {
-  if (!checkAdmin(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+export async function DELETE() {
+  const cookieStore = await cookies();
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
+  if (!auth.authenticated || !auth.isAdmin) {
+    return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 403 });
   }
 
   try {

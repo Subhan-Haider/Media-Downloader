@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
-import { getAdmins, readDB } from '@/lib/db';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { readDB } from '@/lib/db';
 import { notifyDiscord } from '@/lib/discord';
 import fs from 'fs';
 import path from 'path';
@@ -11,18 +11,10 @@ import FormData from 'form-data';
 export async function POST(request: Request) {
   try {
     const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
+    const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const auth = await verifySession(session);
 
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const decodedToken = await adminAuth.verifySessionCookie(session);
-    const admins = getAdmins();
-    const adminObj = admins.find(a => a.email === decodedToken.email);
-
-    // Allow super and full admins to upload to the external server
-    if (!adminObj || (adminObj.role !== 'super' && adminObj.role !== 'full')) {
+    if (!auth.authenticated || !auth.isAdmin) {
       return NextResponse.json({ error: 'Forbidden: Admin only' }, { status: 403 });
     }
 

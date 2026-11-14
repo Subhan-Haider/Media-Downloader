@@ -2,8 +2,17 @@ import { NextResponse } from 'next/server';
 import { readDB, writeDB } from '@/lib/db';
 import fs from 'fs';
 import path from 'path';
+import { cookies } from 'next/headers';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 
 export async function GET() {
+  const cookieStore = await cookies();
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
+  if (!auth.authenticated || !auth.isAdmin) {
+    return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 403 });
+  }
+
   const db = readDB();
   const libraryDir = path.join(process.cwd(), 'data', 'library');
   
@@ -28,6 +37,13 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const cookieStore = await cookies();
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
+  if (!auth.authenticated || !auth.isAdmin) {
+    return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 403 });
+  }
+
   const { action } = await request.json(); // 'clean_orphans' or 'remove_missing'
   
   const db = readDB();

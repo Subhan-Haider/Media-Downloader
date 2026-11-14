@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   ShieldAlert, Shield, Server, HardDrive, Cpu, Activity, Settings, 
   RefreshCw, Terminal, Trash2, X, Users, UserPlus, Palette, Edit2, 
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 
 export default function AdminDashboard() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'users' | 'metrics' | 'cookies' | 'queue' | 'settings'>('users');
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -81,19 +83,6 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     fetchAuth();
-    fetchStats();
-    fetchUsers();
-    fetchKeys();
-    fetchCookieStatus();
-    fetchFailedDownloads();
-    fetchSuccessfulDownloads();
-    fetchSettings();
-
-    const interval = setInterval(() => {
-      fetchStats();
-      fetchFailedDownloads();
-    }, 8000);
-    return () => clearInterval(interval);
   }, []);
 
   const fetchAuth = async () => {
@@ -101,17 +90,47 @@ export default function AdminDashboard() {
       const res = await fetch('/api/auth/me');
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
+        const adminAccess = !!data.isAdmin || !!data.isSuperAdmin || data.role === 'admin' || data.role === 'super_admin' || data.role === 'moderator';
+        if (!adminAccess) {
+          setIsAdmin(false);
+          setIsSuperAdmin(false);
+          setAuthLoaded(true);
+          router.replace('/');
+          return;
+        }
+
         setIsAdmin(!!data.isAdmin);
         setIsSuperAdmin(!!data.isSuperAdmin);
         setUserRole(data.role || (data.isAdmin ? 'admin' : null));
         setAuthEmail(data.email || null);
+
+        // Fetch administrative data only if authorized
+        fetchStats();
+        fetchUsers();
+        fetchKeys();
+        fetchCookieStatus();
+        fetchFailedDownloads();
+        fetchSuccessfulDownloads();
+        fetchSettings();
+      } else {
+        router.replace('/');
       }
     } catch (e) {
       console.error('Failed to fetch auth state:', e);
+      router.replace('/');
     } finally {
       setAuthLoaded(true);
     }
   };
+
+  useEffect(() => {
+    if (!isAdmin && !isSuperAdmin) return;
+    const interval = setInterval(() => {
+      fetchStats();
+      fetchFailedDownloads();
+    }, 8000);
+    return () => clearInterval(interval);
+  }, [isAdmin, isSuperAdmin]);
 
   const fetchStats = async () => {
     try {
@@ -491,6 +510,35 @@ export default function AdminDashboard() {
   });
 
   const hasAdminAccess = isAdmin || isSuperAdmin;
+
+  if (!authLoaded) {
+    return (
+      <div style={{ display: 'flex', minHeight: '60vh', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ width: 36, height: 36, border: '3px solid #e2e8f0', borderTopColor: '#059669', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+        <p style={{ color: '#64748b', fontSize: '0.95rem' }}>Verifying administrative privileges...</p>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
+
+  if (!hasAdminAccess) {
+    return (
+      <div style={{ display: 'flex', minHeight: '70vh', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+        <div style={{ maxWidth: 440, width: '100%', textAlign: 'center', background: '#fff', border: '1px solid #fee2e2', borderRadius: 16, padding: '2.5rem 2rem', boxShadow: '0 10px 25px -5px rgba(239, 68, 68, 0.1)' }}>
+          <div style={{ width: 56, height: 56, borderRadius: '50%', background: '#fef2f2', color: '#dc2626', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem' }}>
+            <ShieldAlert size={32} />
+          </div>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem' }}>Access Denied</h2>
+          <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+            This command center is restricted to authorized administrative personnel only. Your account is not authorized to access this section.
+          </p>
+          <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', background: '#0f172a', color: '#fff', borderRadius: 10, fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none' }}>
+            Return to Safety
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

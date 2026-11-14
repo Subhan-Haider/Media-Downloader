@@ -1,11 +1,20 @@
 import { NextResponse } from 'next/server';
 import os from 'os';
 import fs from 'fs/promises';
+import { cookies } from 'next/headers';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 
 // Next.js config to force dynamic execution so it doesn't cache system metrics
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const cookieStore = await cookies();
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
+  if (!auth.authenticated || (!auth.isAdmin && !auth.isStaff)) {
+    return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 403 });
+  }
+
   try {
     // Memory stats
     const totalMem = os.totalmem();
