@@ -204,7 +204,9 @@ export function cleanupOldMedia() {
   let changed = false;
 
   const filterOld = (item: MediaItem) => {
-    if (now - item.addedAt > threshold) {
+    if (!item.addedAt || item.addedAt <= 0) return true;
+    const itemAddedAt = item.addedAt < 10000000000 ? item.addedAt * 1000 : item.addedAt;
+    if (now - itemAddedAt > threshold) {
       if (item.filename) {
         const filePath = path.join(process.cwd(), 'data', 'library', item.filename);
         if (fs.existsSync(filePath)) {
@@ -220,7 +222,9 @@ export function cleanupOldMedia() {
   db.library = db.library.filter(filterOld);
   
   db.queue = db.queue.filter(item => {
-    if ((item.status === 'completed' || item.status === 'error') && (now - item.addedAt > threshold)) {
+    if (!item.addedAt || item.addedAt <= 0) return true;
+    const itemAddedAt = item.addedAt < 10000000000 ? item.addedAt * 1000 : item.addedAt;
+    if ((item.status === 'completed' || item.status === 'error') && (now - itemAddedAt > threshold)) {
       changed = true;
       return false;
     }
