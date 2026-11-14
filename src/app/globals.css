@@ -486,7 +486,7 @@ body {
   }
 }
 
-/* Download buttons — wrap on mobile */
+/* Download buttons — mobile ergonomic grid */
 .download-buttons {
   display: flex;
   gap: 0.75rem;
@@ -495,13 +495,29 @@ body {
   align-items: stretch;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .download-buttons {
-    flex-wrap: wrap;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0.55rem !important;
   }
-  .download-buttons > * {
-    flex: 1 1 100% !important;
+  .download-buttons > select,
+  .download-buttons > .select-premium {
+    grid-column: span 2 !important;
+    height: 48px !important;
+    width: 100% !important;
+  }
+  .download-buttons > .btn-primary {
+    grid-column: span 2 !important;
     height: 52px !important;
+    width: 100% !important;
+    font-size: 1rem !important;
+  }
+  .download-buttons > .btn-accent,
+  .download-buttons > .btn-success {
+    height: 46px !important;
+    width: 100% !important;
+    font-size: 0.9rem !important;
   }
 }
 

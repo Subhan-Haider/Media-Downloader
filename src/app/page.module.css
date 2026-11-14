@@ -686,49 +686,153 @@
 
 @media (max-width: 640px) {
   .home {
-    padding: 2.5rem 1rem 3.5rem;
+    padding: 1.8rem 0.85rem 3.5rem;
   }
   .hero {
-    margin-bottom: 2rem;
-  }
-  .eyebrow {
-    font-size: 0.72rem;
-    padding: 0.35rem 0.85rem;
-    margin-bottom: 1.15rem;
+    margin-bottom: 1.75rem;
   }
   .title {
-    font-size: clamp(2.4rem, 11vw, 3.5rem);
+    font-size: clamp(2rem, 8.8vw, 3rem);
+    letter-spacing: -0.04em;
+    word-break: break-word;
+    line-height: 1.08;
+    padding: 0 0.25rem;
   }
   .subtitle {
-    font-size: 0.95rem;
-    margin-top: 1rem;
+    font-size: 0.94rem;
+    line-height: 1.6;
+    margin-top: 0.9rem;
+    padding: 0 0.5rem;
   }
   .heroMetrics {
-    gap: 0.5rem 1rem;
-    font-size: 0.76rem;
+    gap: 0.45rem 0.85rem;
+    font-size: 0.74rem;
+    margin-top: 1.15rem;
   }
   .downloader {
-    padding: 1.25rem !important;
-    border-radius: 20px !important;
+    padding: 1.15rem 0.95rem !important;
+    border-radius: 18px !important;
+    gap: 0.95rem;
+  }
+  .formHeading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+  .formHeading h2 {
+    font-size: 1.12rem;
+  }
+  .formHeading p {
+    font-size: 0.82rem;
+  }
+  .privacyBadge {
+    align-self: flex-start;
+    font-size: 0.72rem;
+    padding: 0.25rem 0.6rem;
   }
   .urlInput {
-    height: 56px;
-    font-size: 0.92rem !important;
+    height: 52px;
+    padding-left: 3.35rem !important;
+    padding-right: 4.8rem !important;
+    font-size: 16px !important; /* Prevents auto-zoom on iOS Safari */
+    border-radius: 14px !important;
+  }
+  .urlPlatformWrapper {
+    left: 1rem;
+  }
+  .urlActions {
+    right: 0.6rem;
+  }
+  .pasteBtn {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.78rem;
+    border-radius: 8px;
+  }
+  .clearBtn, .removeRowBtn {
+    width: 28px;
+    height: 28px;
+  }
+  .addUrlBtn {
+    min-height: 44px;
+    font-size: 0.84rem;
+    border-radius: 12px;
   }
   .metadataCard {
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
+    padding: 0.75rem;
     gap: 0.75rem;
+    border-radius: 14px;
   }
   .metadataThumb, .metadataThumbPlaceholder {
-    width: 100%;
-    height: 160px;
+    width: 88px;
+    height: 54px;
+    border-radius: 8px;
   }
-  .downloader :global(.download-buttons) {
-    flex-direction: column;
+  .metadataTitle {
+    font-size: 0.9rem;
+    margin-bottom: 0.2rem;
   }
-  .downloader :global(.select-premium),
-  .downloader :global(.btn) {
-    width: 100%;
-    height: 50px;
+  .adminPrivateToggle {
+    padding: 0.75rem 0.95rem;
+    border-radius: 14px;
+  }
+  .platformsSection {
+    margin-top: 3.25rem;
+  }
+  .platformsTitle {
+    font-size: 0.78rem;
+    margin-bottom: 1rem;
+  }
+  .platformsGrid {
+    gap: 0.45rem;
+  }
+  .platformPill {
+    padding: 0.45rem 0.85rem;
+    font-size: 0.78rem;
+  }
+  .stepsSection, .featuresSection, .faqSection {
+    margin-top: 3.5rem;
+  }
+  .sectionHeading {
+    margin-bottom: 1.75rem;
+  }
+  .sectionHeading h2 {
+    font-size: 1.6rem;
+  }
+  .sectionHeading p {
+    font-size: 0.9rem;
+  }
+  .stepCard, .featureCard {
+    padding: 1.35rem 1.15rem;
+    border-radius: 16px;
+  }
+  .stepNumber {
+    width: 38px;
+    height: 38px;
+    font-size: 0.95rem;
+    margin-bottom: 0.85rem;
+  }
+  .featureIconWrapper {
+    width: 42px;
+    height: 42px;
+    margin-bottom: 0.85rem;
+  }
+  .stepCard h3, .featureCard h3 {
+    font-size: 1.05rem;
+  }
+  .stepCard p, .featureCard p {
+    font-size: 0.88rem;
+  }
+  .faqList {
+    gap: 0.65rem;
+  }
+  .faqQuestion {
+    padding: 1rem 1.15rem;
+    font-size: 0.94rem;
+  }
+  .faqAnswer {
+    padding: 0 1.15rem 1.15rem;
+    font-size: 0.88rem;
   }
 }

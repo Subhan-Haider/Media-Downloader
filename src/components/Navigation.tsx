@@ -255,6 +255,17 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
         }
 
         /* ── Mobile drawer ── */
+        .mobile-backdrop {
+          position: fixed;
+          top: 62px;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(15, 23, 42, 0.3);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          z-index: 90;
+        }
         .mobile-drawer {
           display: none;
           position: absolute;
@@ -271,6 +282,8 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           z-index: 99;
           box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.1);
           animation: slideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+          max-height: calc(100vh - 65px);
+          overflow-y: auto;
         }
         @keyframes slideDown {
           from { opacity: 0; transform: translateY(-8px); }
@@ -372,10 +385,13 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           </button>
         </div>
 
-        {/* Mobile drawer */}
+        {/* Mobile drawer & backdrop */}
+        {mobileOpen && (
+          <div className="mobile-backdrop" onClick={() => setMobileOpen(false)} aria-hidden="true" />
+        )}
         <nav id="mobile-navigation" aria-label="Mobile navigation" className={`mobile-drawer${mobileOpen ? ' open' : ''}`}>
           {navLinks.map(({ href, icon, label }) => (
-            <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
+            <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`} onClick={() => setMobileOpen(false)}>
               {icon}
               <span>{label}</span>
             </Link>
