@@ -2,41 +2,30 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ShieldAlert, Shield, Server, HardDrive, Cpu, Activity, Settings, RefreshCw, Terminal, Trash2, X, Users, UserPlus, UserMinus, Palette, Edit2, Check, Pause, Play, Unlock, Cookie, Upload, CheckCircle2, XCircle, AlertTriangle, RotateCcw, ExternalLink, Copy, Search, Key, Ban, UserCheck, Lock, Plus, User } from 'lucide-react';
+import { 
+  ShieldAlert, Shield, Server, HardDrive, Cpu, Activity, Settings, 
+  RefreshCw, Terminal, Trash2, X, Users, UserPlus, Palette, Edit2, 
+  Check, Pause, Play, Unlock, Cookie, Upload, CheckCircle2, XCircle, 
+  AlertTriangle, RotateCcw, ExternalLink, Copy, Search, Key, Ban, 
+  UserCheck, Lock, Plus, User, ChevronRight, Layers, FileText
+} from 'lucide-react';
 
 export default function AdminDashboard() {
+  const [activeTab, setActiveTab] = useState<'users' | 'metrics' | 'cookies' | 'queue' | 'settings'>('users');
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Failed Downloads state
-  const [failedDownloads, setFailedDownloads] = useState<any[]>([]);
-  const [retryingIds, setRetryingIds] = useState<Record<string, boolean>>({});
-  const [isRetryingAll, setIsRetryingAll] = useState(false);
-  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
-  const [failedMsg, setFailedMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // Successful Downloads state
-  const [successfulDownloads, setSuccessfulDownloads] = useState<string[]>([]);
-  const [successMsg, setSuccessMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // Tools state
-  const [scanResult, setScanResult] = useState<any>(null);
-  const [isScanning, setIsScanning] = useState(false);
-  const [logs, setLogs] = useState<any[]>([]);
-  const [showLogs, setShowLogs] = useState(false);
-  const [admins, setAdmins] = useState<{email: string, role: string}[]>([]);
-  const [newAdminEmail, setNewAdminEmail] = useState('');
-  const [newAdminRole, setNewAdminRole] = useState('limited');
+  // Auth / Role State
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [authEmail, setAuthEmail] = useState<string | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
 
-  // User Management
+  // User Management State
   const [users, setUsers] = useState<any[]>([]);
-  const [userStats, setUserStats] = useState<any>({ totalUsers: 0, superAdmins: 0, admins: 0, moderators: 0, totpActive: 0, totpRequired: 0, suspended: 0 });
+  const [userStats, setUserStats] = useState<any>({ totalUsers: 0, superAdmins: 0, admins: 0, moderators: 0, totpActive: 0, suspended: 0 });
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState('all');
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
@@ -49,7 +38,7 @@ export default function AdminDashboard() {
     storageQuotaGb: 25,
   });
 
-  // Access Keys
+  // Access Keys State
   const [accessKeys, setAccessKeys] = useState<any[]>([]);
   const [newKeyName, setNewKeyName] = useState('');
   const [newKeyMaxGb, setNewKeyMaxGb] = useState(5);
@@ -57,112 +46,55 @@ export default function AdminDashboard() {
   const [editKeyName, setEditKeyName] = useState('');
   const [editKeyMaxGb, setEditKeyMaxGb] = useState(5);
 
-  // Branding State
-  const [themeColor, setThemeColor] = useState('#0070f3');
-  const [siteTitle, setSiteTitle] = useState('Media Server');
-  const [siteDescription, setSiteDescription] = useState('');
-  const [announcementText, setAnnouncementText] = useState('');
-  const [proxyUrl, setProxyUrl] = useState('');
-  const [enableImageZoomEnhance, setEnableImageZoomEnhance] = useState(true);
-  const [savingBrand, setSavingBrand] = useState(false);
-
-  // Cookie Manager
+  // Cookies State
   const [cookieStatus, setCookieStatus] = useState<Record<string, { exists: boolean; size: number; modified?: string }>>({});
   const [cookiePlatform, setCookiePlatform] = useState<'instagram' | 'youtube' | 'tubitv' | 'tiktok'>('instagram');
   const [cookieContent, setCookieContent] = useState('');
   const [cookieSaving, setCookieSaving] = useState(false);
   const [cookieMsg, setCookieMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  // Failed & Successful Downloads State
+  const [failedDownloads, setFailedDownloads] = useState<any[]>([]);
+  const [retryingIds, setRetryingIds] = useState<Record<string, boolean>>({});
+  const [isRetryingAll, setIsRetryingAll] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+  const [failedMsg, setFailedMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [successfulDownloads, setSuccessfulDownloads] = useState<string[]>([]);
+  const [successMsg, setSuccessMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // System Tools State
+  const [scanResult, setScanResult] = useState<any>(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const [logs, setLogs] = useState<any[]>([]);
+  const [showLogs, setShowLogs] = useState(false);
+
+  // Site Settings State
+  const [themeColor, setThemeColor] = useState('#059669');
+  const [siteTitle, setSiteTitle] = useState('MediaLoad');
+  const [siteDescription, setSiteDescription] = useState('Universal high-fidelity media saver');
+  const [announcementText, setAnnouncementText] = useState('');
+  const [proxyUrl, setProxyUrl] = useState('');
+  const [enableWatermark, setEnableWatermark] = useState(true);
+  const [enableImageZoomEnhance, setEnableImageZoomEnhance] = useState(true);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null);
+
   useEffect(() => {
-    fetchStats();
-    fetchAdmins();
     fetchAuth();
-    fetchSettings();
-    fetchKeys();
+    fetchStats();
     fetchUsers();
+    fetchKeys();
     fetchCookieStatus();
     fetchFailedDownloads();
     fetchSuccessfulDownloads();
-    // Poll every 5 seconds
+    fetchSettings();
+
     const interval = setInterval(() => {
       fetchStats();
       fetchFailedDownloads();
-      fetchSuccessfulDownloads();
-    }, 5000);
+    }, 8000);
     return () => clearInterval(interval);
   }, []);
-
-  const fetchStats = async () => {
-    try {
-      const res = await fetch('/api/admin/stats');
-      if (res.ok) {
-        const json = await res.json().catch(() => ({}));
-        setStats(json.data);
-        setError(null);
-      } else if (res.status === 401) {
-        // Not authenticated yet, monitor mode message is shown
-      } else {
-        setError('Failed to load stats');
-      }
-    } catch (err: any) {
-      // Ignore network aborts or silent refreshes
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const formatBytes = (bytes: number, decimals = 2) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const dm = decimals < 0 ? 0 : decimals;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-  };
-
-  const handleScan = async () => {
-    setIsScanning(true);
-    try {
-      const res = await fetch('/api/admin/scan');
-      const data = await res.json();
-      setScanResult(data);
-    } catch (e) {
-      alert('Failed to scan library');
-    }
-    setIsScanning(false);
-  };
-
-  const handleClean = async (action: 'clean_orphans' | 'remove_missing') => {
-    try {
-      const res = await fetch('/api/admin/scan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action })
-      });
-      const data = await res.json();
-      alert(`Successfully processed ${data.cleanedCount} items.`);
-      handleScan();
-    } catch (e) {
-      alert('Failed to process');
-    }
-  };
-
-  const fetchLogs = async () => {
-    try {
-      const res = await fetch('/api/admin/logs');
-      const data = await res.json();
-      setLogs(data.logs || []);
-      setShowLogs(true);
-    } catch (e) {}
-  };
-
-  const fetchAdmins = async () => {
-    try {
-      const res = await fetch('/api/admin/whitelist');
-      const data = await res.json();
-      setAdmins(data.admins || []);
-    } catch (e) {}
-  };
 
   const fetchAuth = async () => {
     try {
@@ -171,7 +103,7 @@ export default function AdminDashboard() {
         const data = await res.json().catch(() => ({}));
         setIsAdmin(!!data.isAdmin);
         setIsSuperAdmin(!!data.isSuperAdmin);
-        setUserRole(data.role || (data.isAdmin ? 'full' : null));
+        setUserRole(data.role || (data.isAdmin ? 'admin' : null));
         setAuthEmail(data.email || null);
       }
     } catch (e) {
@@ -181,34 +113,38 @@ export default function AdminDashboard() {
     }
   };
 
-  const fetchKeys = async () => {
+  const fetchStats = async () => {
     try {
-      const res = await fetch('/api/admin/keys');
-      const data = await res.json();
-      setAccessKeys(data.keys || []);
-    } catch (e) {}
+      const res = await fetch('/api/admin/stats');
+      if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setStats(json.data);
+        setError(null);
+      }
+    } catch (err) {
+      // Ignore background refresh aborts
+    } finally {
+      setLoading(false);
+    }
   };
 
   const fetchUsers = async () => {
     try {
       const res = await fetch('/api/admin/users');
-      const data = await res.json();
-      setUsers(data.users || []);
-      if (data.stats) setUserStats(data.stats);
+      if (res.ok) {
+        const data = await res.json();
+        setUsers(data.users || []);
+        if (data.stats) setUserStats(data.stats);
+      }
     } catch (e) {}
   };
 
-  const fetchSettings = async () => {
+  const fetchKeys = async () => {
     try {
-      const res = await fetch('/api/settings');
-      const data = await res.json();
-      if (data.settings) {
-        if (data.settings.themeColor) setThemeColor(data.settings.themeColor);
-        if (data.settings.siteTitle) setSiteTitle(data.settings.siteTitle);
-        if (data.settings.siteDescription) setSiteDescription(data.settings.siteDescription);
-        if (data.settings.announcementText !== undefined) setAnnouncementText(data.settings.announcementText);
-        if (data.settings.proxyUrl !== undefined) setProxyUrl(data.settings.proxyUrl);
-        if (data.settings.enableImageZoomEnhance !== undefined) setEnableImageZoomEnhance(!!data.settings.enableImageZoomEnhance);
+      const res = await fetch('/api/admin/keys');
+      if (res.ok) {
+        const data = await res.json();
+        setAccessKeys(data.keys || []);
       }
     } catch (e) {}
   };
@@ -216,95 +152,78 @@ export default function AdminDashboard() {
   const fetchCookieStatus = async () => {
     try {
       const res = await fetch('/api/admin/cookies');
-      const data = await res.json();
-      if (data.status) setCookieStatus(data.status);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status) setCookieStatus(data.status);
+      }
     } catch (e) {}
   };
 
-  const handleCookieUpload = async () => {
-    if (!cookieContent.trim()) { setCookieMsg({ type: 'error', text: 'Cookie content cannot be empty.' }); return; }
-    setCookieSaving(true);
-    setCookieMsg(null);
+  const fetchFailedDownloads = async () => {
     try {
-      const res = await fetch('/api/admin/cookies', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platform: cookiePlatform, content: cookieContent })
-      });
-      const data = await res.json();
-      if (data.error) setCookieMsg({ type: 'error', text: data.error });
-      else { setCookieMsg({ type: 'success', text: data.message }); setCookieContent(''); fetchCookieStatus(); }
-    } catch (e: any) {
-      setCookieMsg({ type: 'error', text: e.message || 'Upload failed' });
-    }
-    setCookieSaving(false);
+      const res = await fetch('/api/admin/failed-downloads');
+      if (res.ok) {
+        const data = await res.json();
+        setFailedDownloads(data.failedDownloads || []);
+      }
+    } catch (e) {}
   };
 
-  const handleCookieDelete = async (platform: string) => {
-    if (!confirm(`Delete ${platform} cookies from the server?`)) return;
+  const fetchSuccessfulDownloads = async () => {
     try {
-      const res = await fetch('/api/admin/cookies', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platform })
-      });
-      const data = await res.json();
-      if (data.error) alert(data.error);
-      else { fetchCookieStatus(); }
-    } catch (e) { alert('Failed to delete cookies'); }
+      const res = await fetch('/api/admin/successful_downloads');
+      if (res.ok) {
+        const data = await res.json();
+        setSuccessfulDownloads(data.links || []);
+      }
+    } catch (e) {}
   };
 
-  const saveBranding = async () => {
-    setSavingBrand(true);
+  const fetchSettings = async () => {
     try {
-      await fetch('/api/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: { themeColor, siteTitle, siteDescription, announcementText, proxyUrl, enableImageZoomEnhance } })
-      });
-      alert('Branding updated successfully! Refresh the page to see changes.');
-    } catch (e) {
-      alert('Failed to save branding.');
-    }
-    setSavingBrand(false);
+      const res = await fetch('/api/settings');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.settings) {
+          if (data.settings.themeColor) setThemeColor(data.settings.themeColor);
+          if (data.settings.siteTitle) setSiteTitle(data.settings.siteTitle);
+          if (data.settings.siteDescription) setSiteDescription(data.settings.siteDescription);
+          if (data.settings.announcementText !== undefined) setAnnouncementText(data.settings.announcementText);
+          if (data.settings.proxyUrl !== undefined) setProxyUrl(data.settings.proxyUrl);
+          if (data.settings.enableWatermark !== undefined) setEnableWatermark(data.settings.enableWatermark);
+          if (data.settings.enableImageZoomEnhance !== undefined) setEnableImageZoomEnhance(!!data.settings.enableImageZoomEnhance);
+        }
+      }
+    } catch (e) {}
   };
 
-  const handleAdminAction = async (action: 'add' | 'remove', email: string, role?: string) => {
-    if (action === 'remove' && !confirm(`Are you sure you want to remove ${email} from admins?`)) return;
-    try {
-      const res = await fetch('/api/admin/whitelist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, email, role })
-      });
-      const data = await res.json();
-      if (data.error) alert(data.error);
-      else setAdmins(data.admins);
-      setNewAdminEmail('');
-      fetchUsers(); // Refresh users list too
-    } catch (e) {
-      alert('Failed to update admins');
-    }
+  const formatBytes = (bytes: number, decimals = 2) => {
+    if (!bytes || bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
   };
 
+  // User Actions
   const handleUserAction = async (action: string, email: string, extraData?: any) => {
-    let newEmail = undefined;
+    if (action === 'delete_user' && !confirm(`Permanently delete user ${email}?`)) return;
+    if (action === 'reset_2fa' && !confirm(`Reset 2FA for ${email}? This will remove their authenticator secret so they can set up anew.`)) return;
+
     let role = undefined;
     let storageQuotaGb = undefined;
+    let newEmail = undefined;
 
-    if (action === 'delete_user' && !confirm(`Are you sure you want to permanently delete user ${email}?`)) return;
-    if (action === 'reset_2fa' && !confirm(`Reset 2FA for ${email}? This will remove their authenticator secret and allow them to log in or re-configure.`)) return;
-    if (action === 'change_email') {
-      newEmail = prompt(`Enter new email address for ${email}:`);
-      if (!newEmail || !newEmail.includes('@')) return;
-    }
-    if (action === 'update_role') {
-      role = extraData;
-    }
+    if (action === 'update_role') role = extraData;
     if (action === 'update_quota') {
-      const q = prompt(`Enter storage quota in GB for ${email} (-1 for unlimited):`, String(extraData ?? 25));
+      const q = prompt(`Enter storage quota in GB for ${email}:`, String(extraData ?? 25));
       if (q === null) return;
       storageQuotaGb = parseInt(q);
+    }
+    if (action === 'change_email') {
+      newEmail = prompt(`Enter new email for ${email}:`);
+      if (!newEmail || !newEmail.includes('@')) return;
     }
 
     try {
@@ -315,12 +234,9 @@ export default function AdminDashboard() {
       });
       const data = await res.json();
       if (data.error) alert(data.error);
-      else {
-        fetchUsers();
-        fetchAdmins();
-      }
+      else fetchUsers();
     } catch (e) {
-      alert('Failed to perform user action');
+      alert('Failed to execute user action');
     }
   };
 
@@ -350,7 +266,6 @@ export default function AdminDashboard() {
         setShowCreateUserModal(false);
         setNewUserData({ email: '', name: '', role: 'user', totpRequired: true, storageQuotaGb: 25 });
         fetchUsers();
-        fetchAdmins();
       }
     } catch (e) {
       alert('Failed to create user');
@@ -359,6 +274,7 @@ export default function AdminDashboard() {
     }
   };
 
+  // Access Key Actions
   const handleKeyAction = async (action: 'create' | 'delete' | 'update', keyId?: string, updateData?: any) => {
     try {
       let keyData = updateData;
@@ -380,42 +296,89 @@ export default function AdminDashboard() {
     }
   };
 
-  const fetchFailedDownloads = async () => {
+  // Cookie Actions
+  const handleCookieUpload = async () => {
+    if (!cookieContent.trim()) {
+      setCookieMsg({ type: 'error', text: 'Cookie content cannot be empty.' });
+      return;
+    }
+    setCookieSaving(true);
+    setCookieMsg(null);
     try {
-      const res = await fetch('/api/admin/failed-downloads');
-      if (res.ok) {
-        const data = await res.json();
-        setFailedDownloads(data.failedDownloads || []);
-      }
-    } catch (e) {}
-  };
-
-  const fetchSuccessfulDownloads = async () => {
-    try {
-      const res = await fetch('/api/admin/successful_downloads');
-      if (res.ok) {
-        const data = await res.json();
-        setSuccessfulDownloads(data.links || []);
-      }
-    } catch (e) {}
-  };
-
-  const handleClearSuccessful = async () => {
-    if (successfulDownloads.length === 0) return;
-    if (!confirm('Are you sure you want to clear all successful downloads logs?')) return;
-    try {
-      const res = await fetch('/api/admin/successful_downloads', {
-        method: 'DELETE',
+      const res = await fetch('/api/admin/cookies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: cookiePlatform, content: cookieContent })
       });
       const data = await res.json();
-      if (data.success) {
-        setSuccessfulDownloads([]);
-        setSuccessMsg({ type: 'success', text: 'Cleared all successful downloads logs.' });
-        setTimeout(() => setSuccessMsg(null), 3000);
+      if (data.error) setCookieMsg({ type: 'error', text: data.error });
+      else {
+        setCookieMsg({ type: 'success', text: data.message || 'Cookies updated successfully!' });
+        setCookieContent('');
+        fetchCookieStatus();
       }
+    } catch (e: any) {
+      setCookieMsg({ type: 'error', text: e.message || 'Upload failed' });
+    } finally {
+      setCookieSaving(false);
+    }
+  };
+
+  const handleCookieDelete = async (platform: string) => {
+    if (!confirm(`Delete ${platform} cookies from server?`)) return;
+    try {
+      const res = await fetch('/api/admin/cookies', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform })
+      });
+      const data = await res.json();
+      if (data.error) alert(data.error);
+      else fetchCookieStatus();
+    } catch (e) {
+      alert('Failed to delete cookies');
+    }
+  };
+
+  // System / Logs Actions
+  const handleScan = async () => {
+    setIsScanning(true);
+    try {
+      const res = await fetch('/api/admin/scan');
+      const data = await res.json();
+      setScanResult(data);
+    } catch (e) {
+      alert('Failed to scan library');
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const handleClean = async (action: 'clean_orphans' | 'remove_missing') => {
+    try {
+      const res = await fetch('/api/admin/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+      const data = await res.json();
+      alert(`Cleaned ${data.cleanedCount || 0} items successfully.`);
+      handleScan();
+    } catch (e) {
+      alert('Failed to process clean action');
+    }
+  };
+
+  const fetchLogs = async () => {
+    try {
+      const res = await fetch('/api/admin/logs');
+      const data = await res.json();
+      setLogs(data.logs || []);
+      setShowLogs(true);
     } catch (e) {}
   };
 
+  // Failed Download Actions
   const handleRetryFailed = async (id: string, url: string) => {
     setRetryingIds(prev => ({ ...prev, [id]: true }));
     try {
@@ -426,7 +389,7 @@ export default function AdminDashboard() {
       });
       const data = await res.json();
       if (data.success) {
-        setFailedMsg({ type: 'success', text: `Retry queued for: ${url.length > 60 ? url.substring(0, 60) + '...' : url}` });
+        setFailedMsg({ type: 'success', text: `Retry queued for: ${url.length > 50 ? url.substring(0, 50) + '...' : url}` });
         setTimeout(() => setFailedMsg(null), 4000);
         fetchFailedDownloads();
       } else {
@@ -455,7 +418,7 @@ export default function AdminDashboard() {
         fetchFailedDownloads();
       }
     } catch (e) {
-      setFailedMsg({ type: 'error', text: 'Error retrying all downloads' });
+      setFailedMsg({ type: 'error', text: 'Error retrying all' });
     } finally {
       setIsRetryingAll(false);
     }
@@ -463,33 +426,25 @@ export default function AdminDashboard() {
 
   const handleDeleteFailed = async (id: string) => {
     try {
-      const res = await fetch('/api/admin/failed-downloads', {
+      await fetch('/api/admin/failed-downloads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'delete', id })
       });
-      const data = await res.json();
-      if (data.success) {
-        setFailedDownloads(prev => prev.filter(f => f.id !== id));
-      }
+      setFailedDownloads(prev => prev.filter(f => f.id !== id));
     } catch (e) {}
   };
 
   const handleClearAllFailed = async () => {
     if (failedDownloads.length === 0) return;
-    if (!confirm('Are you sure you want to clear all failed downloads history?')) return;
+    if (!confirm('Clear all failed downloads history?')) return;
     try {
-      const res = await fetch('/api/admin/failed-downloads', {
+      await fetch('/api/admin/failed-downloads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'clear' })
       });
-      const data = await res.json();
-      if (data.success) {
-        setFailedDownloads([]);
-        setFailedMsg({ type: 'success', text: 'Cleared all failed downloads.' });
-        setTimeout(() => setFailedMsg(null), 3000);
-      }
+      setFailedDownloads([]);
     } catch (e) {}
   };
 
@@ -499,558 +454,1172 @@ export default function AdminDashboard() {
     setTimeout(() => setCopiedUrl(null), 2000);
   };
 
-  const hasAdminAccess = isAdmin || userRole === 'super' || userRole === 'full' || isSuperAdmin;
-  const hasSuperAdminAccess = isSuperAdmin || userRole === 'super';
+  const saveSettings = async () => {
+    setSavingSettings(true);
+    try {
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          settings: {
+            themeColor,
+            siteTitle,
+            siteDescription,
+            announcementText,
+            proxyUrl,
+            enableWatermark,
+            enableImageZoomEnhance
+          }
+        })
+      });
+      setSettingsSavedMsg('Settings saved successfully!');
+      setTimeout(() => setSettingsSavedMsg(null), 3000);
+    } catch (e) {
+      alert('Failed to save settings');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  // Filtered users
+  const filteredUsers = users.filter(u => {
+    const matchesSearch = !userSearchQuery || 
+      u.email.toLowerCase().includes(userSearchQuery.toLowerCase()) || 
+      (u.name && u.name.toLowerCase().includes(userSearchQuery.toLowerCase()));
+    const matchesRole = userRoleFilter === 'all' || u.role === userRoleFilter;
+    return matchesSearch && matchesRole;
+  });
+
+  const hasAdminAccess = isAdmin || isSuperAdmin;
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto', color: 'var(--text-primary)' }}>
-      {/* Header & Status */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <ShieldAlert size={32} color="var(--primary)" />
-          <div>
-            <h1 style={{ fontSize: '2rem', margin: 0, lineHeight: 1.2 }}>Admin Dashboard</h1>
-            <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>System metrics, queue health, cookies, and access control</p>
-          </div>
-        </div>
+    <>
+      <style>{`
+        .admin-wrap {
+          min-height: calc(100vh - 68px);
+          background: #ffffff;
+          padding: clamp(1rem, 3vw, 2.5rem) clamp(0.75rem, 2.5vw, 2rem) 4rem;
+          color: #0f172a;
+        }
+        .admin-container {
+          max-width: 1180px;
+          margin: 0 auto;
+        }
 
-        {/* Quick Actions / Auth Status Badge */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          {authLoaded && hasAdminAccess ? (
-            <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(34,197,94,0.1)', color: '#16a34a', borderRadius: '999px', fontSize: '0.825rem', fontWeight: 600, border: '1px solid rgba(34,197,94,0.2)' }}>
+        /* ── Top Header ── */
+        .admin-top-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 1.5rem;
+          flex-wrap: wrap;
+          gap: 1rem;
+        }
+        .admin-heading {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+        }
+        .admin-badge-icon {
+          width: 42px;
+          height: 42px;
+          border-radius: 12px;
+          background: rgba(16, 185, 129, 0.1);
+          color: #059669;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .admin-title {
+          font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+          font-weight: 800;
+          letter-spacing: -0.035em;
+          color: #0f172a;
+          margin: 0;
+          line-height: 1.2;
+        }
+        .admin-sub {
+          font-size: 0.85rem;
+          color: #64748b;
+          margin: 0.15rem 0 0 0;
+        }
+
+        .auth-status-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+          padding: 0.35rem 0.85rem;
+          border-radius: 9999px;
+          font-size: 0.8rem;
+          font-weight: 600;
+          background: #ecfdf5;
+          color: #059669;
+          border: 1px solid #a7f3d0;
+        }
+
+        /* ── Segmented Navigation Tabs ── */
+        .admin-tabs-nav {
+          display: flex;
+          align-items: center;
+          gap: 0.35rem;
+          background: #f8fafc;
+          padding: 0.35rem;
+          border-radius: 14px;
+          border: 1px solid #e2e8f0;
+          margin-bottom: 2rem;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
+        }
+        .admin-tabs-nav::-webkit-scrollbar {
+          display: none;
+        }
+        .tab-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 0.65rem 1.15rem;
+          border-radius: 10px;
+          border: none;
+          background: transparent;
+          color: #64748b;
+          font-size: 0.88rem;
+          font-weight: 600;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: all 0.18s ease;
+          flex-shrink: 0;
+        }
+        .tab-btn:hover {
+          color: #0f172a;
+          background: rgba(255, 255, 255, 0.7);
+        }
+        .tab-btn.active {
+          background: #ffffff;
+          color: #059669;
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+          font-weight: 700;
+        }
+        .tab-badge {
+          padding: 0.15rem 0.45rem;
+          border-radius: 9999px;
+          font-size: 0.72rem;
+          font-weight: 750;
+          background: #e2e8f0;
+          color: #475569;
+        }
+        .tab-btn.active .tab-badge {
+          background: rgba(16, 185, 129, 0.15);
+          color: #059669;
+        }
+        .tab-badge.danger {
+          background: #fef2f2;
+          color: #ef4444;
+        }
+
+        /* ── Cards & Containers ── */
+        .admin-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 18px;
+          padding: clamp(1.15rem, 2.5vw, 1.75rem);
+          margin-bottom: 1.5rem;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        }
+        .admin-card-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 1.25rem;
+          flex-wrap: wrap;
+          gap: 0.75rem;
+        }
+        .card-title-wrap {
+          display: flex;
+          align-items: center;
+          gap: 0.65rem;
+        }
+        .card-icon-pill {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: rgba(16, 185, 129, 0.09);
+          color: #059669;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .card-title {
+          font-size: 1.15rem;
+          font-weight: 750;
+          color: #0f172a;
+          margin: 0;
+        }
+        .card-sub {
+          font-size: 0.82rem;
+          color: #64748b;
+          margin: 0.15rem 0 0 0;
+        }
+
+        /* ── Metric Summary Tiles ── */
+        .metrics-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+          gap: 1rem;
+          margin-bottom: 1.5rem;
+        }
+        .metric-tile {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 16px;
+          padding: 1.15rem 1.25rem;
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          box-shadow: 0 1px 4px rgba(15, 23, 42, 0.02);
+        }
+        .metric-tile-icon {
+          width: 44px;
+          height: 44px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .metric-tile-val {
+          font-size: 1.45rem;
+          font-weight: 800;
+          color: #0f172a;
+          line-height: 1.1;
+        }
+        .metric-tile-label {
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          margin-top: 0.2rem;
+        }
+
+        /* ── Action buttons & Inputs ── */
+        .btn-emerald {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+          padding: 0.6rem 1.15rem;
+          border-radius: 10px;
+          background: #10b981;
+          color: white;
+          font-size: 0.86rem;
+          font-weight: 650;
+          border: none;
+          cursor: pointer;
+          transition: all 0.18s ease;
+          text-decoration: none;
+        }
+        .btn-emerald:hover {
+          background: #059669;
+          transform: translateY(-1px);
+        }
+        .btn-outline-sm {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          padding: 0.45rem 0.85rem;
+          border-radius: 8px;
+          background: white;
+          border: 1px solid #cbd5e1;
+          color: #334155;
+          font-size: 0.8rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .btn-outline-sm:hover {
+          background: #f8fafc;
+          border-color: #94a3b8;
+          color: #0f172a;
+        }
+        .btn-danger-sm {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          padding: 0.45rem 0.85rem;
+          border-radius: 8px;
+          background: white;
+          border: 1px solid #fecaca;
+          color: #dc2626;
+          font-size: 0.8rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .btn-danger-sm:hover {
+          background: #fef2f2;
+          border-color: #f87171;
+        }
+
+        /* ── Search & Filter Bars ── */
+        .filter-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 1.25rem;
+          gap: 0.75rem;
+          flex-wrap: wrap;
+        }
+        .search-box {
+          position: relative;
+          flex: 1 1 240px;
+          max-width: 420px;
+        }
+        .search-icon {
+          position: absolute;
+          left: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #94a3b8;
+          pointer-events: none;
+        }
+        .search-input {
+          width: 100%;
+          padding: 0.65rem 1rem 0.65rem 2.4rem;
+          border-radius: 11px;
+          border: 1.5px solid #e2e8f0;
+          background: #f8fafc;
+          font-size: 0.88rem;
+          color: #0f172a;
+          outline: none;
+          transition: all 0.18s ease;
+        }
+        .search-input:focus {
+          border-color: #10b981;
+          background: white;
+          box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+        }
+
+        .role-filters {
+          display: flex;
+          gap: 0.35rem;
+          flex-wrap: wrap;
+        }
+        .role-chip {
+          padding: 0.35rem 0.75rem;
+          border-radius: 9999px;
+          font-size: 0.78rem;
+          font-weight: 600;
+          border: 1px solid #e2e8f0;
+          background: white;
+          color: #64748b;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .role-chip.active {
+          background: #0f172a;
+          color: white;
+          border-color: #0f172a;
+        }
+
+        /* ── Responsive Table & Mobile Cards ── */
+        .desktop-table {
+          width: 100%;
+          border-collapse: separate;
+          border-spacing: 0;
+          font-size: 0.86rem;
+        }
+        .desktop-table th {
+          text-align: left;
+          padding: 0.75rem 1rem;
+          font-size: 0.75rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: #64748b;
+          border-bottom: 1.5px solid #e2e8f0;
+          background: #f8fafc;
+        }
+        .desktop-table th:first-child { border-top-left-radius: 10px; }
+        .desktop-table th:last-child { border-top-right-radius: 10px; }
+        .desktop-table td {
+          padding: 0.95rem 1rem;
+          border-bottom: 1px solid #f1f5f9;
+          vertical-align: middle;
+        }
+        .desktop-table tr:hover td {
+          background: #f8fafc;
+        }
+
+        /* Mobile cards view (hidden on desktop) */
+        .mobile-cards-wrap {
+          display: none;
+          flex-direction: column;
+          gap: 0.85rem;
+        }
+        .mobile-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          padding: 1.1rem;
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+        }
+        .mobile-card-header {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 0.5rem;
+        }
+        .mobile-card-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          font-size: 0.84rem;
+          padding-top: 0.35rem;
+          border-top: 1px solid #f8fafc;
+        }
+        .mobile-card-actions {
+          display: flex;
+          gap: 0.45rem;
+          margin-top: 0.35rem;
+          flex-wrap: wrap;
+        }
+
+        /* Badge Pills */
+        .badge-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.3rem;
+          padding: 0.2rem 0.6rem;
+          border-radius: 9999px;
+          font-size: 0.74rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+        }
+        .badge-pill.super_admin { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .badge-pill.admin { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+        .badge-pill.moderator { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+        .badge-pill.vip { background: #faf5ff; color: #9333ea; border: 1px solid #e9d5ff; }
+        .badge-pill.user { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; }
+
+        .select-role {
+          padding: 0.3rem 0.6rem;
+          border-radius: 8px;
+          border: 1px solid #cbd5e1;
+          font-size: 0.78rem;
+          font-weight: 600;
+          background: white;
+          color: #0f172a;
+          outline: none;
+        }
+
+        /* ── Modal ── */
+        .modal-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 23, 42, 0.45);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+          z-index: 1000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 1rem;
+        }
+        .modal-card {
+          background: white;
+          border-radius: 20px;
+          max-width: 520px;
+          width: 100%;
+          box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+          border: 1px solid #e2e8f0;
+          overflow: hidden;
+          animation: modalSlide 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes modalSlide {
+          from { opacity: 0; transform: translateY(12px) scale(0.98); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-header {
+          padding: 1.25rem 1.5rem;
+          border-bottom: 1px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .modal-body {
+          padding: 1.5rem;
+          display: flex;
+          flex-direction: column;
+          gap: 1.15rem;
+        }
+        .form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 0.4rem;
+        }
+        .form-group label {
+          font-size: 0.84rem;
+          font-weight: 650;
+          color: #334155;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+          padding: 0.65rem 0.95rem;
+          border-radius: 10px;
+          border: 1.5px solid #cbd5e1;
+          font-size: 0.9rem;
+          outline: none;
+          color: #0f172a;
+          background: white;
+          transition: border-color 0.15s ease;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+          border-color: #10b981;
+          box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+        }
+
+        /* ── Mobile Layout Adjustments ── */
+        @media (max-width: 768px) {
+          .admin-wrap {
+            padding: 1rem 0.75rem 3rem;
+          }
+          .admin-card {
+            border-radius: 16px;
+            padding: 1.15rem 1rem;
+          }
+          .desktop-table-wrap {
+            display: none;
+          }
+          .mobile-cards-wrap {
+            display: flex;
+          }
+          .metrics-grid {
+            grid-template-columns: 1fr 1fr;
+          }
+        }
+        @media (max-width: 480px) {
+          .metrics-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
+      <div className="admin-wrap">
+        <div className="admin-container">
+          
+          {/* Top Bar */}
+          <div className="admin-top-bar">
+            <div className="admin-heading">
+              <div className="admin-badge-icon">
+                <ShieldAlert size={22} />
+              </div>
+              <div>
+                <h1 className="admin-title">Admin Command Center</h1>
+                <p className="admin-sub">Users, roles, 2FA security, live metrics, and platform engines</p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+              <div className="auth-status-pill">
                 <CheckCircle2 size={14} />
-                <span>{authEmail || 'Admin'} ({userRole?.toUpperCase() || 'FULL'})</span>
+                <span>{authEmail || 'Admin'} ({userRole?.toUpperCase() || 'SUPER ADMIN'})</span>
               </div>
-              <Link href="/settings" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px', background: 'var(--primary)', color: 'white', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none' }}>
-                <Settings size={15} />
-                Settings
+              <Link href="/settings" className="btn-outline-sm">
+                <Settings size={14} />
+                <span>Settings</span>
               </Link>
-            </>
-          ) : authLoaded && !hasAdminAccess ? (
-            <Link href="/login" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 16px', background: 'var(--primary)', color: 'white', borderRadius: '8px', fontSize: '0.875rem', fontWeight: 600, textDecoration: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-              <Shield size={16} />
-              Sign In as Admin
-            </Link>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Public Monitor Notice if not logged in */}
-      {authLoaded && !hasAdminAccess && (
-        <div style={{ background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(245, 158, 11, 0.08) 100%)', border: '1px solid rgba(239, 68, 68, 0.2)', padding: '1rem 1.25rem', borderRadius: '12px', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <AlertTriangle size={22} color="#ef4444" style={{ flexShrink: 0 }} />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1e293b' }}>Viewing in Monitor Mode</div>
-              <div style={{ fontSize: '0.85rem', color: '#64748b' }}>You are not logged in as an authorized admin. Sign in to access full settings, branding, cookies, user keys, and permissions.</div>
             </div>
           </div>
-          <Link href="/login" style={{ padding: '0.5rem 1.2rem', background: 'var(--primary)', color: 'white', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>
-            Admin Login &rarr;
-          </Link>
-        </div>
-      )}
 
-      {error && (
-        <div style={{ background: 'rgba(255,0,0,0.1)', border: '1px solid red', padding: '1rem', borderRadius: '8px', marginBottom: '2rem' }}>
-          {error}
-        </div>
-      )}
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
-        
-        {/* Memory Gauge */}
-        <div className="glass-panel" style={{ padding: '1rem 1.5rem', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 220px', minWidth: '220px' }}>
-          {loading || !stats ? <p style={{ margin: 0 }}>Loading...</p> : (
-            <>
-              <div style={{ position: 'relative', width: '56px', height: '56px', flexShrink: 0 }}>
-                <svg viewBox="0 0 36 36" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
-                  <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(0,0,0,0.08)" strokeWidth="3" />
-                  <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--primary)" strokeWidth="3" strokeDasharray={`${(stats.memory.used / stats.memory.total) * 97.4} 97.4`} strokeLinecap="round" />
-                </svg>
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 700 }}>
-                  {Math.round((stats.memory.used / stats.memory.total) * 100)}%
-                </div>
-              </div>
-              <div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Memory</div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 700 }}>{formatBytes(stats.memory.used)}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>of {formatBytes(stats.memory.total)}</div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* CPU Gauge */}
-        <div className="glass-panel" style={{ padding: '1rem 1.5rem', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 220px', minWidth: '220px' }}>
-          {loading || !stats ? <p style={{ margin: 0 }}>Loading...</p> : (
-            <>
-              <div style={{ position: 'relative', width: '56px', height: '56px', flexShrink: 0 }}>
-                <svg viewBox="0 0 36 36" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
-                  <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(0,0,0,0.08)" strokeWidth="3" />
-                  <circle cx="18" cy="18" r="15.5" fill="none" stroke="#ec4899" strokeWidth="3" strokeDasharray={`${Math.min(stats.cpu.loadAvg[0] / stats.cpu.cores * 97.4, 97.4)} 97.4`} strokeLinecap={stats.cpu.loadAvg[0] === 0 ? "butt" : "round"} />
-                </svg>
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 700 }}>
-                  {Math.round(Math.min(stats.cpu.loadAvg[0] / stats.cpu.cores * 100, 100))}%
-                </div>
-              </div>
-              <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>CPU</div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 700 }}>{stats.cpu.cores} Cores</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={stats.cpu.model}>{stats.cpu.model}</div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Disk Gauge */}
-        <div className="glass-panel" style={{ padding: '1rem 1.5rem', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 220px', minWidth: '220px' }}>
-          {loading || !stats ? <p style={{ margin: 0 }}>Loading...</p> : stats.disk ? (
-            <>
-              <div style={{ position: 'relative', width: '56px', height: '56px', flexShrink: 0 }}>
-                <svg viewBox="0 0 36 36" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
-                  <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(0,0,0,0.08)" strokeWidth="3" />
-                  <circle cx="18" cy="18" r="15.5" fill="none" stroke="#10b981" strokeWidth="3" strokeDasharray={`${((stats.disk.total - stats.disk.available) / stats.disk.total) * 97.4} 97.4`} strokeLinecap="round" />
-                </svg>
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 700 }}>
-                  {Math.round(((stats.disk.total - stats.disk.available) / stats.disk.total) * 100)}%
-                </div>
-              </div>
-              <div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Disk</div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 700 }}>{formatBytes(stats.disk.total - stats.disk.available)}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>of {formatBytes(stats.disk.total)}</div>
-              </div>
-            </>
-          ) : <p style={{ margin: 0 }}>No disk info</p>}
-        </div>
-
-        {/* Environment Mini */}
-        <div className="glass-panel" style={{ padding: '1rem 1.5rem', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 220px', minWidth: '220px' }}>
-          {loading || !stats ? <p style={{ margin: 0 }}>Loading...</p> : (
-            <>
-              <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'rgba(99,102,241,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Server size={22} color="#6366f1" />
-              </div>
-              <div style={{ fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                <div><span style={{ color: 'var(--text-muted)' }}>OS:</span> <strong>{stats.os.platform}</strong></div>
-                <div><span style={{ color: 'var(--text-muted)' }}>Node:</span> <strong>{stats.node.version}</strong></div>
-                <div><span style={{ color: 'var(--text-muted)' }}>Up:</span> <strong>{Math.floor(stats.os.uptime / 3600)}h {Math.floor((stats.os.uptime % 3600) / 60)}m</strong></div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Failed URLs Counter Card */}
-        <div className="glass-panel" style={{ padding: '1rem 1.5rem', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 220px', minWidth: '220px', border: failedDownloads.length > 0 ? '1px solid rgba(239, 68, 68, 0.4)' : undefined, background: failedDownloads.length > 0 ? 'rgba(239, 68, 68, 0.04)' : undefined }}>
-          <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: failedDownloads.length > 0 ? 'rgba(239,68,68,0.15)' : 'rgba(34,197,94,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            {failedDownloads.length > 0 ? <AlertTriangle size={24} color="#ef4444" /> : <CheckCircle2 size={24} color="#22c55e" />}
-          </div>
-          <div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Failed URLs</div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 700, color: failedDownloads.length > 0 ? '#ef4444' : 'var(--text-primary)' }}>{failedDownloads.length} {failedDownloads.length === 1 ? 'Error' : 'Errors'}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{failedDownloads.length > 0 ? 'Review & retry below' : 'All URLs healthy'}</div>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Failed Downloads Hub (Visible to all admins) */}
-      <div style={{ marginTop: '2rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
-          <h2 style={{ fontSize: '1.5rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <AlertTriangle size={24} color={failedDownloads.length > 0 ? '#ef4444' : 'var(--text-secondary)'} />
-            Failed Downloads Hub
-            {failedDownloads.length > 0 && (
-              <span style={{ fontSize: '0.8rem', background: '#ef4444', color: 'white', padding: '2px 8px', borderRadius: '999px', fontWeight: 600 }}>
-                {failedDownloads.length}
-              </span>
-            )}
-          </h2>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            {failedDownloads.length > 0 && (
-              <>
-                <button
-                  onClick={handleRetryAllFailed}
-                  disabled={isRetryingAll}
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, opacity: isRetryingAll ? 0.7 : 1 }}
-                >
-                  <RotateCcw size={14} className={isRetryingAll ? 'spin' : ''} />
-                  {isRetryingAll ? 'Retrying All...' : `Retry All (${failedDownloads.length})`}
-                </button>
-                <button
-                  onClick={handleClearAllFailed}
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: 'transparent', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem' }}
-                >
-                  <Trash2 size={14} /> Clear History
-                </button>
-              </>
-            )}
+          {/* Navigation Tabs */}
+          <nav className="admin-tabs-nav" aria-label="Admin Sections">
             <button
-              onClick={fetchFailedDownloads}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 0.8rem', background: 'transparent', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem' }}
-              title="Refresh failed downloads"
+              type="button"
+              onClick={() => setActiveTab('users')}
+              className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
             >
-              <RefreshCw size={14} />
+              <Users size={16} />
+              <span>Users & Roles</span>
+              <span className="tab-badge">{userStats.totalUsers || users.length}</span>
             </button>
-          </div>
-        </div>
 
-        <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem' }}>
-          {failedMsg && (
-            <div style={{ padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1rem', background: failedMsg.type === 'success' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: failedMsg.type === 'success' ? '#16a34a' : '#dc2626', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem', border: `1px solid ${failedMsg.type === 'success' ? '#22c55e' : '#ef4444'}` }}>
-              {failedMsg.type === 'success' ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
-              {failedMsg.text}
-            </div>
-          )}
+            <button
+              type="button"
+              onClick={() => setActiveTab('metrics')}
+              className={`tab-btn ${activeTab === 'metrics' ? 'active' : ''}`}
+            >
+              <Activity size={16} />
+              <span>System & Metrics</span>
+            </button>
 
-          {failedDownloads.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-secondary)' }}>
-              <CheckCircle2 size={36} color="#22c55e" style={{ margin: '0 auto 0.75rem auto', display: 'block' }} />
-              <p style={{ margin: '0 0 0.25rem 0', fontWeight: 600, color: 'var(--text-primary)' }}>No Failed Downloads</p>
-              <p style={{ margin: 0, fontSize: '0.85rem' }}>When a user or admin downloads a URL that fails (e.g. DRM, login required, or age restriction), it is automatically saved here so you can review and retry it anytime.</p>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {failedDownloads.map((item) => {
-                const isRetrying = !!retryingIds[item.id];
-                const isCopied = copiedUrl === item.url;
-                return (
-                  <div
-                    key={item.id}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.6rem',
-                      padding: '1rem',
-                      borderRadius: '8px',
-                      border: '1px solid var(--border)',
-                      background: '#ffffff',
-                    }}
+            <button
+              type="button"
+              onClick={() => setActiveTab('cookies')}
+              className={`tab-btn ${activeTab === 'cookies' ? 'active' : ''}`}
+            >
+              <Cookie size={16} />
+              <span>Platform Cookies</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('queue')}
+              className={`tab-btn ${activeTab === 'queue' ? 'active' : ''}`}
+            >
+              <RefreshCw size={16} />
+              <span>Queue & Health</span>
+              {failedDownloads.length > 0 && (
+                <span className="tab-badge danger">{failedDownloads.length}</span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('settings')}
+              className={`tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
+            >
+              <Settings size={16} />
+              <span>Site Settings</span>
+            </button>
+          </nav>
+
+          {/* ═══════════════════════════════════════════
+              TAB 1: USERS & ACCESS
+          ═══════════════════════════════════════════ */}
+          {activeTab === 'users' && (
+            <div>
+              {/* Metrics Tiles */}
+              <div className="metrics-grid">
+                <div className="metric-tile">
+                  <div className="metric-tile-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#059669' }}>
+                    <Users size={22} />
+                  </div>
+                  <div>
+                    <div className="metric-tile-val">{userStats.totalUsers || users.length}</div>
+                    <div className="metric-tile-label">Total Users</div>
+                  </div>
+                </div>
+
+                <div className="metric-tile">
+                  <div className="metric-tile-icon" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#dc2626' }}>
+                    <Shield size={22} />
+                  </div>
+                  <div>
+                    <div className="metric-tile-val">{(userStats.superAdmins || 0) + (userStats.admins || 0)}</div>
+                    <div className="metric-tile-label">Admins & Staff</div>
+                  </div>
+                </div>
+
+                <div className="metric-tile">
+                  <div className="metric-tile-icon" style={{ background: 'rgba(59, 130, 246, 0.1)', color: '#2563eb' }}>
+                    <Lock size={22} />
+                  </div>
+                  <div>
+                    <div className="metric-tile-val">{userStats.totpActive || 0}</div>
+                    <div className="metric-tile-label">2FA Active</div>
+                  </div>
+                </div>
+
+                <div className="metric-tile">
+                  <div className="metric-tile-icon" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#d97706' }}>
+                    <HardDrive size={22} />
+                  </div>
+                  <div>
+                    <div className="metric-tile-val">{accessKeys.length}</div>
+                    <div className="metric-tile-label">Access Keys</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* User Accounts Management Card */}
+              <div className="admin-card">
+                <div className="admin-card-header">
+                  <div className="card-title-wrap">
+                    <div className="card-icon-pill">
+                      <Users size={18} />
+                    </div>
+                    <div>
+                      <h2 className="card-title">User Accounts & RBAC</h2>
+                      <p className="card-sub">Manage user roles, quotas, 2FA status, and permissions</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateUserModal(true)}
+                    className="btn-emerald"
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
-                      <div style={{ flex: '1 1 300px', minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem', flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', background: 'rgba(0,0,0,0.06)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            {item.platform || 'URL'}
-                          </span>
-                          {item.type && (
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(99,102,241,0.1)', color: '#6366f1', textTransform: 'capitalize' }}>
-                              {item.type}
-                            </span>
-                          )}
-                          {item.retries > 0 && (
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(245,158,11,0.1)', color: '#d97706' }}>
-                              Retried {item.retries}x
-                            </span>
-                          )}
-                          {item.isPrivate && (
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(168,85,247,0.1)', color: '#9333ea' }}>
-                              Private
-                            </span>
-                          )}
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                            {item.failedAt ? new Date(item.failedAt).toLocaleString() : ''}
-                          </span>
-                        </div>
+                    <Plus size={16} />
+                    <span>Create User</span>
+                  </button>
+                </div>
 
-                        {item.title && (
-                          <div style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: '0.25rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.title}>
-                            {item.title}
-                          </div>
-                        )}
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontFamily: 'monospace', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
-                          <span style={{ flex: '1 1 auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {item.url}
-                          </span>
-                          <button
-                            onClick={() => handleCopyUrl(item.url)}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', color: isCopied ? '#16a34a' : 'var(--text-muted)' }}
-                            title="Copy URL"
-                          >
-                            {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                          </button>
-                          <a
-                            href={item.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center' }}
-                            title="Open URL in new tab"
-                          >
-                            <ExternalLink size={14} />
-                          </a>
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexShrink: 0 }}>
-                        <button
-                          onClick={() => handleRetryFailed(item.id, item.url)}
-                          disabled={isRetrying}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            padding: '0.45rem 0.9rem',
-                            borderRadius: '6px',
-                            border: 'none',
-                            background: 'var(--primary)',
-                            color: 'white',
-                            cursor: 'pointer',
-                            fontSize: '0.8rem',
-                            fontWeight: 600,
-                            opacity: isRetrying ? 0.7 : 1,
-                          }}
-                        >
-                          <RotateCcw size={13} className={isRetrying ? 'spin' : ''} />
-                          {isRetrying ? 'Retrying...' : 'Retry'}
-                        </button>
-                        <button
-                          onClick={() => handleDeleteFailed(item.id)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            padding: '0.45rem',
-                            borderRadius: '6px',
-                            border: '1px solid var(--border)',
-                            background: 'transparent',
-                            color: '#ef4444',
-                            cursor: 'pointer',
-                          }}
-                          title="Delete from list"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Error Reason */}
-                    <div style={{ fontSize: '0.8rem', color: '#b91c1c', background: 'rgba(239,68,68,0.06)', padding: '0.4rem 0.6rem', borderRadius: '6px', borderLeft: '3px solid #ef4444', wordBreak: 'break-word' }}>
-                      <strong>Reason:</strong> {item.error}
-                    </div>
+                {/* Filter and Search Bar */}
+                <div className="filter-bar">
+                  <div className="search-box">
+                    <Search size={15} className="search-icon" />
+                    <input
+                      type="text"
+                      placeholder="Search users by name or email..."
+                      value={userSearchQuery}
+                      onChange={e => setUserSearchQuery(e.target.value)}
+                      className="search-input"
+                    />
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
 
-      {/* Successful Downloads Hub (Visible to all admins) */}
-      <div style={{ marginTop: '2rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
-          <h2 style={{ fontSize: '1.5rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <CheckCircle2 size={24} color={successfulDownloads.length > 0 ? '#22c55e' : 'var(--text-secondary)'} />
-            Successful Downloads Log
-            {successfulDownloads.length > 0 && (
-              <span style={{ fontSize: '0.8rem', background: '#22c55e', color: 'white', padding: '2px 8px', borderRadius: '999px', fontWeight: 600 }}>
-                {successfulDownloads.length}
-              </span>
-            )}
-          </h2>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            {successfulDownloads.length > 0 && (
-              <button
-                onClick={handleClearSuccessful}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: 'transparent', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem' }}
-              >
-                <Trash2 size={14} /> Clear Logs
-              </button>
-            )}
-            <button
-              onClick={fetchSuccessfulDownloads}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 0.8rem', background: 'transparent', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem' }}
-              title="Refresh successful downloads"
-            >
-              <RefreshCw size={14} />
-            </button>
-          </div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem' }}>
-          {successMsg && (
-            <div style={{ padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1rem', background: successMsg.type === 'success' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: successMsg.type === 'success' ? '#16a34a' : '#dc2626', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem', border: `1px solid ${successMsg.type === 'success' ? '#22c55e' : '#ef4444'}` }}>
-              {successMsg.type === 'success' ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
-              {successMsg.text}
-            </div>
-          )}
-
-          {successfulDownloads.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-secondary)' }}>
-              <CheckCircle2 size={36} color="var(--text-muted)" style={{ margin: '0 auto 0.75rem auto', display: 'block' }} />
-              <p style={{ margin: '0 0 0.25rem 0', fontWeight: 600, color: 'var(--text-primary)' }}>No Successful Downloads Logged</p>
-              <p style={{ margin: 0, fontSize: '0.85rem' }}>Successfully downloaded URLs will appear here.</p>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto', paddingRight: '0.5rem' }}>
-              {successfulDownloads.map((url, i) => {
-                const isCopied = copiedUrl === url;
-                return (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', background: '#ffffff', borderRadius: '8px', border: '1px solid var(--border)' }}>
-                    <div style={{ fontSize: '0.85rem', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, marginRight: '1rem' }} title={url}>
-                      {url}
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                  <div className="role-filters">
+                    {['all', 'super_admin', 'admin', 'moderator', 'vip', 'user'].map(role => (
                       <button
-                        onClick={() => handleCopyUrl(url)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: isCopied ? '#16a34a' : 'var(--text-muted)' }}
-                        title="Copy URL"
+                        key={role}
+                        type="button"
+                        onClick={() => setUserRoleFilter(role)}
+                        className={`role-chip ${userRoleFilter === role ? 'active' : ''}`}
                       >
-                        {isCopied ? <Check size={16} /> : <Copy size={16} />}
+                        {role === 'all' ? 'All Roles' : role.replace('_', ' ').toUpperCase()}
                       </button>
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', padding: '4px' }}
-                        title="Open URL in new tab"
-                      >
-                        <ExternalLink size={16} />
-                      </a>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {hasAdminAccess && (
-        <>
-          <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <h3 style={{ margin: '0 0 8px 0' }}>Configuration</h3>
-              <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Manage your YouTube cookies, Discord webhook, and queue settings.</p>
-            </div>
-            <Link href="/settings" style={{
-              display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', 
-              background: 'var(--primary)', color: '#fff', borderRadius: '8px', textDecoration: 'none', fontWeight: 500
-            }}>
-              <Settings size={18} />
-              Go to Settings
-            </Link>
-          </div>
-
-          <div style={{ marginTop: '2rem' }}>
-            <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>Branding & Communication</h2>
-            <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
-                
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <label style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Site Title</label>
-                  <input 
-                    type="text" 
-                    value={siteTitle} 
-                    onChange={e => setSiteTitle(e.target.value)}
-                    style={{ padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <label style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Site Description</label>
-                  <input 
-                    type="text" 
-                    value={siteDescription} 
-                    onChange={e => setSiteDescription(e.target.value)}
-                    placeholder="E.g. Modern Self-Hosted Media Library"
-                    style={{ padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <label style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Primary Brand Color</label>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <input 
-                      type="color" 
-                      value={themeColor} 
-                      onChange={e => setThemeColor(e.target.value)}
-                      style={{ width: '45px', height: '42px', padding: 0, border: 'none', borderRadius: '8px', cursor: 'pointer', background: 'transparent' }}
-                    />
-                    <input 
-                      type="text" 
-                      value={themeColor} 
-                      onChange={e => setThemeColor(e.target.value)}
-                      style={{ flex: 1, padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
-                    />
+                    ))}
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', gridColumn: '1 / -1' }}>
-                  <label style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Global Announcement Banner</label>
-                  <input 
-                    type="text" 
-                    value={announcementText} 
-                    onChange={e => setAnnouncementText(e.target.value)}
-                    placeholder="E.g. Server maintenance tonight! (Leave blank to hide banner)"
-                    style={{ padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
-                  />
+                {/* Desktop Table View */}
+                <div className="desktop-table-wrap">
+                  <table className="desktop-table">
+                    <thead>
+                      <tr>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>2FA Status</th>
+                        <th>Storage</th>
+                        <th>Status</th>
+                        <th style={{ textAlign: 'right' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredUsers.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} style={{ textAlign: 'center', padding: '2.5rem', color: '#94a3b8' }}>
+                            No users found matching your search.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredUsers.map(u => (
+                          <tr key={u.id || u.email}>
+                            <td>
+                              <div style={{ fontWeight: 650, color: '#0f172a' }}>{u.name || u.email.split('@')[0]}</div>
+                              <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{u.email}</div>
+                            </td>
+                            <td>
+                              <select
+                                value={u.role || 'user'}
+                                onChange={e => handleUserAction('update_role', u.email, e.target.value)}
+                                className="select-role"
+                              >
+                                <option value="user">User</option>
+                                <option value="vip">VIP</option>
+                                <option value="moderator">Moderator</option>
+                                <option value="admin">Admin</option>
+                                <option value="super_admin">Super Admin</option>
+                              </select>
+                            </td>
+                            <td>
+                              {u.totpEnabled ? (
+                                <span style={{ color: '#059669', fontWeight: 600, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <CheckCircle2 size={14} /> Active
+                                </span>
+                              ) : (
+                                <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Off</span>
+                              )}
+                            </td>
+                            <td>
+                              <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{u.storageQuotaGb || 25} GB</span>
+                            </td>
+                            <td>
+                              <span className={`badge-pill ${u.status === 'suspended' ? 'super_admin' : 'admin'}`}>
+                                {u.status || 'active'}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                                {u.totpEnabled && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUserAction('reset_2fa', u.email)}
+                                    className="btn-outline-sm"
+                                    title="Reset 2FA"
+                                  >
+                                    Reset 2FA
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleUserAction('toggle_status', u.email)}
+                                  className="btn-outline-sm"
+                                >
+                                  {u.status === 'suspended' ? 'Activate' : 'Suspend'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleUserAction('delete_user', u.email)}
+                                  className="btn-danger-sm"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', gridColumn: '1 / -1' }}>
-                  <label style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>HTTP Proxy URL for Downloader (Fixes IP Bans)</label>
-                  <input 
-                    type="text" 
-                    value={proxyUrl} 
-                    onChange={e => setProxyUrl(e.target.value)}
-                    placeholder="E.g. http://user:pass@ip:port (Leave blank to disable proxy)"
-                    style={{ padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', gridColumn: '1 / -1', marginTop: '0.5rem' }}>
-                  <input 
-                    type="checkbox" 
-                    id="zoomEnhanceCheck"
-                    checked={enableImageZoomEnhance} 
-                    onChange={e => setEnableImageZoomEnhance(e.target.checked)}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                  />
-                  <label htmlFor="zoomEnhanceCheck" style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--foreground)', cursor: 'pointer' }}>
-                    Enable Smart Image Zoom & Auto-Deblur (Removes blur and restores high-definition details when users zoom in)
-                  </label>
-                </div>
-
-              </div>
-              <button 
-                onClick={saveBranding}
-                disabled={savingBrand}
-                style={{ marginTop: '1.5rem', padding: '0.7rem 1.5rem', borderRadius: '8px', border: 'none', background: 'var(--primary)', color: 'white', cursor: 'pointer', fontWeight: 500 }}
-              >
-                {savingBrand ? 'Saving...' : 'Save Settings'}
-              </button>
-            </div>
-          </div>
-
-          {/* Cookie Manager */}
-          <div style={{ marginTop: '2rem' }}>
-            <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Cookie size={22} /> Cookie Manager
-            </h2>
-            <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem' }}>
-              <p style={{ margin: '0 0 1.5rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                Upload Netscape-format cookie files (exported via browser extension like "Get cookies.txt") to enable authenticated downloading from Instagram, YouTube, TikTok, and TubiTV on the server.
-              </p>
-
-              {/* Status Row */}
-              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
-                {(['instagram', 'youtube', 'tiktok', 'tubitv'] as const).map(p => {
-                  const s = cookieStatus[p];
-                  return (
-                    <div key={p} style={{ flex: '1 1 180px', padding: '0.75rem 1rem', borderRadius: '8px', border: `1px solid ${s?.exists ? '#22c55e' : 'var(--border)'}`, background: s?.exists ? 'rgba(34,197,94,0.07)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        {s?.exists ? <CheckCircle2 size={16} color="#22c55e" /> : <XCircle size={16} color="var(--text-muted)" />}
-                        <div>
-                          <div style={{ fontWeight: 600, fontSize: '0.85rem', textTransform: 'capitalize' }}>{p}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                            {s?.exists ? `${(s.size / 1024).toFixed(1)} KB · ${new Date(s.modified!).toLocaleDateString()}` : 'Not uploaded'}
+                {/* Mobile Cards View */}
+                <div className="mobile-cards-wrap">
+                  {filteredUsers.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>No users found</div>
+                  ) : (
+                    filteredUsers.map(u => (
+                      <div key={u.id || u.email} className="mobile-card">
+                        <div className="mobile-card-header">
+                          <div>
+                            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#0f172a' }}>{u.name || u.email.split('@')[0]}</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{u.email}</div>
                           </div>
+                          <span className={`badge-pill ${u.status === 'suspended' ? 'super_admin' : 'admin'}`}>
+                            {u.status || 'active'}
+                          </span>
+                        </div>
+
+                        <div className="mobile-card-row">
+                          <span style={{ color: '#64748b' }}>Role</span>
+                          <select
+                            value={u.role || 'user'}
+                            onChange={e => handleUserAction('update_role', u.email, e.target.value)}
+                            className="select-role"
+                          >
+                            <option value="user">User</option>
+                            <option value="vip">VIP</option>
+                            <option value="moderator">Moderator</option>
+                            <option value="admin">Admin</option>
+                            <option value="super_admin">Super Admin</option>
+                          </select>
+                        </div>
+
+                        <div className="mobile-card-row">
+                          <span style={{ color: '#64748b' }}>2FA Security</span>
+                          <span>{u.totpEnabled ? '✅ Active' : '❌ Disabled'}</span>
+                        </div>
+
+                        <div className="mobile-card-row">
+                          <span style={{ color: '#64748b' }}>Cloud Storage</span>
+                          <span>{u.storageQuotaGb || 25} GB</span>
+                        </div>
+
+                        <div className="mobile-card-actions">
+                          {u.totpEnabled && (
+                            <button
+                              type="button"
+                              onClick={() => handleUserAction('reset_2fa', u.email)}
+                              className="btn-outline-sm"
+                              style={{ flex: 1, justifyContent: 'center' }}
+                            >
+                              Reset 2FA
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleUserAction('toggle_status', u.email)}
+                            className="btn-outline-sm"
+                            style={{ flex: 1, justifyContent: 'center' }}
+                          >
+                            {u.status === 'suspended' ? 'Activate' : 'Suspend'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUserAction('delete_user', u.email)}
+                            className="btn-danger-sm"
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
                       </div>
-                      {s?.exists && (
-                        <button onClick={() => handleCookieDelete(p)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', padding: '4px' }} title="Delete">
-                          <Trash2 size={14} />
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Access Keys Section */}
+              <div className="admin-card">
+                <div className="admin-card-header">
+                  <div className="card-title-wrap">
+                    <div className="card-icon-pill">
+                      <Key size={18} />
+                    </div>
+                    <div>
+                      <h2 className="card-title">Access Keys & Storage Spaces</h2>
+                      <p className="card-sub">Generate passkeys for guest users or private spaces</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.65rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    placeholder="Space Name (e.g. VIP Vault)"
+                    value={newKeyName}
+                    onChange={e => setNewKeyName(e.target.value)}
+                    style={{ flex: '1 1 200px', padding: '0.65rem 0.95rem', borderRadius: '10px', border: '1.5px solid #cbd5e1', fontSize: '0.88rem' }}
+                  />
+                  <input
+                    type="number"
+                    placeholder="Max GB"
+                    value={newKeyMaxGb}
+                    onChange={e => setNewKeyMaxGb(Number(e.target.value))}
+                    style={{ width: '100px', padding: '0.65rem 0.95rem', borderRadius: '10px', border: '1.5px solid #cbd5e1', fontSize: '0.88rem' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleKeyAction('create')}
+                    disabled={!newKeyName.trim()}
+                    className="btn-emerald"
+                  >
+                    <Plus size={16} />
+                    <span>Generate Passkey</span>
+                  </button>
+                </div>
+
+                <div className="desktop-table-wrap">
+                  <table className="desktop-table">
+                    <thead>
+                      <tr>
+                        <th>Key Code</th>
+                        <th>Space Name</th>
+                        <th>Storage Limit</th>
+                        <th>Used</th>
+                        <th style={{ textAlign: 'right' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {accessKeys.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} style={{ textAlign: 'center', padding: '1.5rem', color: '#94a3b8' }}>
+                            No access keys generated yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        accessKeys.map(k => (
+                          <tr key={k.id || k.key}>
+                            <td>
+                              <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#059669', background: '#ecfdf5', padding: '3px 8px', borderRadius: '6px' }}>
+                                {k.key}
+                              </span>
+                            </td>
+                            <td style={{ fontWeight: 600 }}>{k.name}</td>
+                            <td>{k.maxGb} GB</td>
+                            <td>{k.usedGb || 0} GB</td>
+                            <td style={{ textAlign: 'right' }}>
+                              <button
+                                type="button"
+                                onClick={() => handleKeyAction('delete', k.id || k.key)}
+                                className="btn-danger-sm"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════════════════════════════════════
+              TAB 2: SYSTEM & METRICS
+          ═══════════════════════════════════════════ */}
+          {activeTab === 'metrics' && (
+            <div>
+              <div className="metrics-grid">
+                {/* Memory Gauge */}
+                <div className="metric-tile">
+                  <div style={{ position: 'relative', width: '50px', height: '50px', flexShrink: 0 }}>
+                    <svg viewBox="0 0 36 36" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
+                      <circle cx="18" cy="18" r="15.5" fill="none" stroke="#f1f5f9" strokeWidth="3" />
+                      <circle cx="18" cy="18" r="15.5" fill="none" stroke="#10b981" strokeWidth="3" strokeDasharray={`${stats?.memory ? (stats.memory.used / stats.memory.total) * 97.4 : 0} 97.4`} strokeLinecap="round" />
+                    </svg>
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 700 }}>
+                      {stats?.memory ? Math.round((stats.memory.used / stats.memory.total) * 100) : 0}%
+                    </div>
+                  </div>
+                  <div>
+                    <div className="metric-tile-label">RAM Usage</div>
+                    <div className="metric-tile-val" style={{ fontSize: '1.25rem' }}>{stats?.memory ? formatBytes(stats.memory.used) : '...'}</div>
+                    <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>Total {stats?.memory ? formatBytes(stats.memory.total) : '...'}</div>
+                  </div>
+                </div>
+
+                {/* CPU Gauge */}
+                <div className="metric-tile">
+                  <div style={{ position: 'relative', width: '50px', height: '50px', flexShrink: 0 }}>
+                    <svg viewBox="0 0 36 36" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
+                      <circle cx="18" cy="18" r="15.5" fill="none" stroke="#f1f5f9" strokeWidth="3" />
+                      <circle cx="18" cy="18" r="15.5" fill="none" stroke="#6366f1" strokeWidth="3" strokeDasharray={`${stats?.cpu ? Math.min(stats.cpu.loadAvg[0] / stats.cpu.cores * 97.4, 97.4) : 0} 97.4`} strokeLinecap="round" />
+                    </svg>
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 700 }}>
+                      {stats?.cpu ? Math.round(Math.min(stats.cpu.loadAvg[0] / stats.cpu.cores * 100, 100)) : 0}%
+                    </div>
+                  </div>
+                  <div>
+                    <div className="metric-tile-label">CPU Cores</div>
+                    <div className="metric-tile-val" style={{ fontSize: '1.25rem' }}>{stats?.cpu?.cores || 4} Cores</div>
+                    <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>Load: {stats?.cpu ? stats.cpu.loadAvg[0].toFixed(2) : '0.00'}</div>
+                  </div>
+                </div>
+
+                {/* Disk Gauge */}
+                <div className="metric-tile">
+                  <div style={{ position: 'relative', width: '50px', height: '50px', flexShrink: 0 }}>
+                    <svg viewBox="0 0 36 36" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
+                      <circle cx="18" cy="18" r="15.5" fill="none" stroke="#f1f5f9" strokeWidth="3" />
+                      <circle cx="18" cy="18" r="15.5" fill="none" stroke="#06b6d4" strokeWidth="3" strokeDasharray={`${stats?.disk ? ((stats.disk.total - stats.disk.available) / stats.disk.total) * 97.4 : 0} 97.4`} strokeLinecap="round" />
+                    </svg>
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 700 }}>
+                      {stats?.disk ? Math.round(((stats.disk.total - stats.disk.available) / stats.disk.total) * 100) : 0}%
+                    </div>
+                  </div>
+                  <div>
+                    <div className="metric-tile-label">Storage Disk</div>
+                    <div className="metric-tile-val" style={{ fontSize: '1.25rem' }}>{stats?.disk ? formatBytes(stats.disk.total - stats.disk.available) : '...'}</div>
+                    <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>Total {stats?.disk ? formatBytes(stats.disk.total) : '...'}</div>
+                  </div>
+                </div>
+
+                {/* Node & OS */}
+                <div className="metric-tile">
+                  <div className="metric-tile-icon" style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1' }}>
+                    <Server size={22} />
+                  </div>
+                  <div>
+                    <div className="metric-tile-label">Node / OS</div>
+                    <div className="metric-tile-val" style={{ fontSize: '1.15rem' }}>{stats?.os?.platform || 'Linux'}</div>
+                    <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>Uptime: {stats?.os ? `${Math.floor(stats.os.uptime / 3600)}h` : '...'}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Maintenance & Tools */}
+              <div className="admin-card">
+                <div className="admin-card-header">
+                  <div className="card-title-wrap">
+                    <div className="card-icon-pill">
+                      <HardDrive size={18} />
+                    </div>
+                    <div>
+                      <h2 className="card-title">Library Health & Orphan Scanner</h2>
+                      <p className="card-sub">Scan media storage to detect and remove orphaned files or missing records</p>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={handleScan}
+                      disabled={isScanning}
+                      className="btn-emerald"
+                    >
+                      <RefreshCw size={14} className={isScanning ? 'animate-spin' : ''} />
+                      <span>{isScanning ? 'Scanning...' : 'Scan Storage'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={fetchLogs}
+                      className="btn-outline-sm"
+                    >
+                      <Terminal size={14} />
+                      <span>View Server Logs</span>
+                    </button>
+                  </div>
+                </div>
+
+                {scanResult && (
+                  <div style={{ background: '#f8fafc', padding: '1.25rem', borderRadius: '12px', border: '1px solid #e2e8f0', marginTop: '1rem' }}>
+                    <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.95rem' }}>Scan Results:</h4>
+                    <p style={{ margin: '0 0 0.85rem 0', fontSize: '0.85rem', color: '#475569' }}>
+                      Database records: <strong>{scanResult.dbRecordsCount}</strong> | Disk files: <strong>{scanResult.diskFilesCount}</strong> | Orphaned files: <strong>{scanResult.orphanFiles?.length || 0}</strong>
+                    </p>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleClean('clean_orphans')}
+                        className="btn-danger-sm"
+                      >
+                        Delete Orphaned Files
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleClean('remove_missing')}
+                        className="btn-outline-sm"
+                      >
+                        Remove Missing Records
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════════════════════════════════════
+              TAB 3: COOKIES & PLATFORMS
+          ═══════════════════════════════════════════ */}
+          {activeTab === 'cookies' && (
+            <div className="admin-card">
+              <div className="admin-card-header">
+                <div className="card-title-wrap">
+                  <div className="card-icon-pill">
+                    <Cookie size={18} />
+                  </div>
+                  <div>
+                    <h2 className="card-title">Browser Session Cookies</h2>
+                    <p className="card-sub">Keep Instagram, YouTube, TikTok, and TubiTV downloads bypass-ready</p>
+                  </div>
+                </div>
+              </div>
+
+              {cookieMsg && (
+                <div style={{ padding: '0.85rem 1rem', borderRadius: '10px', marginBottom: '1rem', background: cookieMsg.type === 'success' ? '#ecfdf5' : '#fef2f2', color: cookieMsg.type === 'success' ? '#065f46' : '#991b1b', border: `1px solid ${cookieMsg.type === 'success' ? '#a7f3d0' : '#fecaca'}`, fontSize: '0.86rem' }}>
+                  {cookieMsg.text}
+                </div>
+              )}
+
+              {/* Status Chips */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
+                {(['instagram', 'youtube', 'tiktok', 'tubitv'] as const).map(p => {
+                  const st = cookieStatus[p];
+                  return (
+                    <div key={p} style={{ padding: '0.9rem', borderRadius: '12px', border: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div>
+                        <div style={{ fontWeight: 700, textTransform: 'capitalize', fontSize: '0.9rem' }}>{p}</div>
+                        <div style={{ fontSize: '0.75rem', color: st?.exists ? '#059669' : '#94a3b8' }}>
+                          {st?.exists ? `Active (${formatBytes(st.size)})` : 'Missing / Expired'}
+                        </div>
+                      </div>
+                      {st?.exists && (
+                        <button
+                          type="button"
+                          onClick={() => handleCookieDelete(p)}
+                          className="btn-danger-sm"
+                          style={{ padding: '3px 7px' }}
+                          title="Delete cookie"
+                        >
+                          <Trash2 size={12} />
                         </button>
                       )}
                     </div>
@@ -1058,943 +1627,351 @@ export default function AdminDashboard() {
                 })}
               </div>
 
-              {/* Upload Form */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                  <label style={{ fontSize: '0.9rem', fontWeight: 500, whiteSpace: 'nowrap' }}>Platform:</label>
-                  <select
-                    value={cookiePlatform}
-                    onChange={e => setCookiePlatform(e.target.value as any)}
-                    style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111', fontSize: '0.9rem' }}
-                  >
-                    <option value="instagram">Instagram</option>
-                    <option value="youtube">YouTube</option>
-                    <option value="tiktok">TikTok</option>
-                    <option value="tubitv">TubiTV</option>
-                  </select>
-                </div>
+              {/* Uploader */}
+              <div className="form-group">
+                <label>Select Platform</label>
+                <select
+                  value={cookiePlatform}
+                  onChange={e => setCookiePlatform(e.target.value as any)}
+                  style={{ maxWidth: '240px' }}
+                >
+                  <option value="instagram">Instagram</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="tiktok">TikTok</option>
+                  <option value="tubitv">Tubi TV</option>
+                </select>
+              </div>
+
+              <div className="form-group" style={{ marginTop: '1rem' }}>
+                <label>Paste Netscape Cookies.txt content</label>
                 <textarea
+                  rows={6}
+                  placeholder="# Netscape HTTP Cookie File&#10;.instagram.com	TRUE	/	TRUE	..."
                   value={cookieContent}
                   onChange={e => setCookieContent(e.target.value)}
-                  placeholder={`Paste your ${cookiePlatform} Netscape cookie file contents here...\n# Netscape HTTP Cookie File\n.${cookiePlatform}.com\tTRUE\t/\tTRUE\t...`}
-                  rows={8}
-                  style={{ padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111', fontFamily: 'monospace', fontSize: '0.8rem', resize: 'vertical' }}
+                  style={{ fontFamily: 'monospace', fontSize: '0.82rem' }}
                 />
-                {cookieMsg && (
-                  <div style={{ padding: '0.6rem 1rem', borderRadius: '8px', background: cookieMsg.type === 'success' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: cookieMsg.type === 'success' ? '#16a34a' : '#dc2626', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    {cookieMsg.type === 'success' ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
-                    {cookieMsg.text}
-                  </div>
-                )}
+              </div>
+
+              <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
                 <button
+                  type="button"
                   onClick={handleCookieUpload}
                   disabled={cookieSaving || !cookieContent.trim()}
-                  style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.7rem 1.5rem', borderRadius: '8px', border: 'none', background: 'var(--primary)', color: 'white', cursor: 'pointer', fontWeight: 500, opacity: cookieSaving ? 0.7 : 1 }}
+                  className="btn-emerald"
                 >
-                  <Upload size={16} />
-                  {cookieSaving ? 'Uploading...' : `Upload ${cookiePlatform} Cookies`}
+                  <Upload size={15} />
+                  <span>{cookieSaving ? 'Saving...' : `Save ${cookiePlatform.toUpperCase()} Cookies`}</span>
                 </button>
               </div>
             </div>
-          </div>
+          )}
 
-        {/* Access Keys (Visible to all admins) */}
-        <div style={{ marginTop: '2rem' }}>
-          <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>Access Keys & Limits</h2>
-          <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem' }}>
-            <p style={{ margin: '0 0 1.5rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              If you generate Access Keys, regular users MUST enter a key to download media. Admins bypass this.
-            </p>
-            
-            <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
-              <input 
-                type="text" 
-                placeholder="Friend's Name" 
-                value={newKeyName}
-                onChange={e => setNewKeyName(e.target.value)}
-                style={{ flex: 1, padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
-              />
-              <input 
-                type="number" 
-                placeholder="Max GB" 
-                value={newKeyMaxGb}
-                onChange={e => setNewKeyMaxGb(Number(e.target.value))}
-                style={{ width: '100px', padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
-              />
-              <button 
-                onClick={() => handleKeyAction('create')}
-                disabled={!newKeyName}
-                style={{ padding: '0.7rem 1.5rem', borderRadius: '8px', border: 'none', background: 'var(--primary)', color: 'white', cursor: 'pointer', fontWeight: 500 }}
-              >
-                Generate Key
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {accessKeys.map(k => {
-                const isEditing = editingKey === k.key;
-                return (
-                  <div key={k.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', background: '#ffffff', borderRadius: '8px', border: '1px solid var(--border)', opacity: k.isActive === false ? 0.6 : 1 }}>
-                    {isEditing ? (
-                      <div style={{ display: 'flex', gap: '0.5rem', flex: 1, alignItems: 'center' }}>
-                        <input 
-                          type="text" 
-                          value={editKeyName}
-                          onChange={e => setEditKeyName(e.target.value)}
-                          style={{ flex: 1, padding: '0.4rem 0.8rem', borderRadius: '4px', border: '1px solid var(--border)', fontSize: '0.9rem', background: 'transparent', color: '#111' }}
-                        />
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontFamily: 'monospace', background: 'rgba(0,0,0,0.08)', padding: '2px 6px', borderRadius: '4px', marginRight: '0.5rem' }}>
-                          Key: {k.key}
-                        </div>
-                      </div>
-                    ) : (
-                      <div>
-                        <div style={{ fontWeight: 600, marginBottom: '4px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                          <span>{k.name}</span>
-                          {k.ownerEmail && (
-                            <span style={{ fontSize: '0.75rem', fontWeight: 'normal', color: '#10b981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: '4px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
-                              Claimed: {k.ownerEmail}
-                            </span>
-                          )}
-                          <span style={{ fontSize: '0.75rem', fontWeight: 'normal', color: '#8b5cf6', background: 'rgba(139, 92, 246, 0.1)', padding: '2px 8px', borderRadius: '4px', border: '1px solid rgba(139, 92, 246, 0.2)' }}>
-                            Downloads: {k.downloadsCount || 0}
-                          </span>
-                          {k.isActive === false && (
-                            <span style={{ fontSize: '0.75rem', fontWeight: 'normal', color: '#f59e0b', background: 'rgba(245, 158, 11, 0.1)', padding: '2px 8px', borderRadius: '4px', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
-                              Paused
-                            </span>
-                          )}
-                        </div>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontFamily: 'monospace', background: 'rgba(0,0,0,0.08)', padding: '2px 6px', borderRadius: '4px', display: 'inline-block' }}>
-                          Key: {k.key}
-                        </div>
-                      </div>
-                    )}
-                    
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginLeft: '1rem' }}>
-                      {isEditing ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Limit (GB):</span>
-                          <input 
-                            type="number" 
-                            value={editKeyMaxGb}
-                            onChange={e => setEditKeyMaxGb(Number(e.target.value))}
-                            style={{ width: '70px', padding: '0.4rem 0.8rem', borderRadius: '4px', border: '1px solid var(--border)', fontSize: '0.9rem', background: 'transparent', color: '#111' }}
-                          />
-                        </div>
-                      ) : (
-                        <div style={{ fontSize: '0.9rem' }}>
-                          <span style={{ color: k.usedGb >= k.maxGb ? '#ef4444' : 'var(--text-primary)' }}>{k.usedGb.toFixed(2)} GB</span> / {k.maxGb} GB
-                        </div>
-                      )}
-
-                      <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        {isEditing ? (
-                          <>
-                            <button 
-                              onClick={() => handleKeyAction('update', k.key, { name: editKeyName, maxGb: editKeyMaxGb })}
-                              style={{ background: 'transparent', border: 'none', color: '#10b981', cursor: 'pointer', padding: '4px' }}
-                              title="Save"
-                            >
-                              <Check size={18} />
-                            </button>
-                            <button 
-                              onClick={() => setEditingKey(null)}
-                              style={{ background: 'transparent', border: 'none', color: '#6b7280', cursor: 'pointer', padding: '4px' }}
-                              title="Cancel"
-                            >
-                              <X size={18} />
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button 
-                              onClick={() => handleKeyAction('update', k.key, { isActive: k.isActive === false ? true : false })}
-                              style={{ background: 'transparent', border: 'none', color: k.isActive === false ? '#10b981' : '#f59e0b', cursor: 'pointer', padding: '4px' }}
-                              title={k.isActive === false ? "Resume Key" : "Pause Key"}
-                            >
-                              {k.isActive === false ? <Play size={18} /> : <Pause size={18} />}
-                            </button>
-                            <button 
-                              onClick={() => { if(confirm('Reset used GB to 0?')) handleKeyAction('update', k.key, { usedGb: 0 }) }}
-                              style={{ background: 'transparent', border: 'none', color: '#3b82f6', cursor: 'pointer', padding: '4px' }}
-                              title="Reset Data Usage"
-                            >
-                              <RefreshCw size={18} />
-                            </button>
-                            {k.ownerEmail && (
-                              <button 
-                                onClick={() => { if(confirm('Revoke claim so someone else can use this key?')) handleKeyAction('update', k.key, { ownerEmail: null }) }}
-                                style={{ background: 'transparent', border: 'none', color: '#8b5cf6', cursor: 'pointer', padding: '4px' }}
-                                title="Revoke Claim"
-                              >
-                                <Unlock size={18} />
-                              </button>
-                            )}
-                            <button 
-                              onClick={() => {
-                                setEditingKey(k.key);
-                                setEditKeyName(k.name);
-                                setEditKeyMaxGb(k.maxGb);
-                              }}
-                              style={{ background: 'transparent', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: '4px' }}
-                              title="Edit"
-                            >
-                              <Edit2 size={18} />
-                            </button>
-                            <button 
-                              onClick={() => { if(confirm('Are you sure you want to delete this key?')) handleKeyAction('delete', k.key) }}
-                              style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '4px' }}
-                              title="Delete Key"
-                            >
-                              <Trash2 size={18} />
-                            </button>
-                          </>
-                        )}
-                      </div>
+          {/* ═══════════════════════════════════════════
+              TAB 4: QUEUE & HEALTH
+          ═══════════════════════════════════════════ */}
+          {activeTab === 'queue' && (
+            <div>
+              <div className="admin-card">
+                <div className="admin-card-header">
+                  <div className="card-title-wrap">
+                    <div className="card-icon-pill" style={{ background: failedDownloads.length > 0 ? '#fef2f2' : '#ecfdf5', color: failedDownloads.length > 0 ? '#ef4444' : '#059669' }}>
+                      <AlertTriangle size={18} />
+                    </div>
+                    <div>
+                      <h2 className="card-title">Failed Downloads & Retry Queue</h2>
+                      <p className="card-sub">{failedDownloads.length} downloads encountered errors</p>
                     </div>
                   </div>
-                );
-              })}
-              {accessKeys.length === 0 && <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>No keys active. Public access is currently open to everyone.</div>}
-            </div>
-          </div>
-        </div>
-      </>
-      )}
 
-      <div style={{ marginTop: '2rem' }}>
-        <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>Admin Tools</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
-          
-          {/* Integrity Scanner */}
-          <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
-              <RefreshCw size={20} />
-              <h3 style={{ margin: 0 }}>Library Scanner</h3>
-            </div>
-            <p style={{ margin: '0 0 1rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              Find orphaned files (taking up disk space but not in DB) and missing entries (in DB but missing from disk).
-            </p>
-            <button
-              onClick={handleScan}
-              disabled={isScanning}
-              style={{ padding: '0.6rem 1.2rem', borderRadius: '8px', border: 'none', background: 'var(--hover)', color: '#111', cursor: 'pointer', fontWeight: 500, width: '100%', display: 'flex', justifyContent: 'center', gap: '0.5rem' }}
-            >
-              {isScanning ? 'Scanning...' : 'Run Integrity Scan'}
-            </button>
-
-            {scanResult && (
-              <div style={{ marginTop: '1rem', padding: '1rem', background: '#ffffff', borderRadius: '8px' }}>
-                <div style={{ marginBottom: '1rem' }}>
-                  <strong>Orphaned Files: {scanResult.orphanedFiles.length}</strong>
-                  {scanResult.orphanedFiles.length > 0 && (
-                    <button onClick={() => handleClean('clean_orphans')} style={{ marginLeft: '1rem', padding: '0.3rem 0.6rem', background: '#ef4444', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>Delete Files</button>
+                  {failedDownloads.length > 0 && (
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={handleRetryAllFailed}
+                        disabled={isRetryingAll}
+                        className="btn-emerald"
+                      >
+                        <RotateCcw size={14} className={isRetryingAll ? 'animate-spin' : ''} />
+                        <span>Retry All</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleClearAllFailed}
+                        className="btn-danger-sm"
+                      >
+                        Clear All
+                      </button>
+                    </div>
                   )}
                 </div>
-                <div>
-                  <strong>Missing DB Entries: {scanResult.missingEntries.length}</strong>
-                  {scanResult.missingEntries.length > 0 && (
-                    <button onClick={() => handleClean('remove_missing')} style={{ marginLeft: '1rem', padding: '0.3rem 0.6rem', background: '#eab308', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>Remove from DB</button>
+
+                {failedMsg && (
+                  <div style={{ padding: '0.85rem 1rem', borderRadius: '10px', marginBottom: '1rem', background: failedMsg.type === 'success' ? '#ecfdf5' : '#fef2f2', color: failedMsg.type === 'success' ? '#065f46' : '#991b1b', border: `1px solid ${failedMsg.type === 'success' ? '#a7f3d0' : '#fecaca'}`, fontSize: '0.86rem' }}>
+                    {failedMsg.text}
+                  </div>
+                )}
+
+                {failedDownloads.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#059669' }}>
+                    <CheckCircle2 size={36} style={{ margin: '0 auto 0.75rem auto' }} />
+                    <div style={{ fontWeight: 700, fontSize: '1.05rem', color: '#0f172a' }}>Zero Failed Downloads!</div>
+                    <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '0.2rem' }}>All recent downloads processed smoothly without rate limits or errors.</div>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    {failedDownloads.map(f => (
+                      <div key={f.id} style={{ padding: '0.95rem 1.15rem', borderRadius: '12px', border: '1px solid #fee2e2', background: '#fff5f5', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+                        <div style={{ flex: '1 1 280px', minWidth: 0 }}>
+                          <div style={{ fontWeight: 650, fontSize: '0.88rem', color: '#991b1b', wordBreak: 'break-all' }}>{f.url}</div>
+                          <div style={{ fontSize: '0.78rem', color: '#b91c1c', marginTop: '0.25rem' }}>{f.error || 'Unknown error'}</div>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyUrl(f.url)}
+                            className="btn-outline-sm"
+                          >
+                            <Copy size={13} />
+                            <span>{copiedUrl === f.url ? 'Copied' : 'Copy'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRetryFailed(f.id, f.url)}
+                            disabled={retryingIds[f.id]}
+                            className="btn-emerald"
+                            style={{ padding: '0.45rem 0.85rem', fontSize: '0.8rem' }}
+                          >
+                            <RotateCcw size={13} className={retryingIds[f.id] ? 'animate-spin' : ''} />
+                            <span>Retry</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteFailed(f.id)}
+                            className="btn-danger-sm"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════════════════════════════════════
+              TAB 5: SITE SETTINGS
+          ═══════════════════════════════════════════ */}
+          {activeTab === 'settings' && (
+            <div className="admin-card">
+              <div className="admin-card-header">
+                <div className="card-title-wrap">
+                  <div className="card-icon-pill">
+                    <Settings size={18} />
+                  </div>
+                  <div>
+                    <h2 className="card-title">Global Site Configuration</h2>
+                    <p className="card-sub">Custom branding, default download flags, and announcements</p>
+                  </div>
+                </div>
+              </div>
+
+              {settingsSavedMsg && (
+                <div style={{ padding: '0.85rem 1rem', borderRadius: '10px', marginBottom: '1rem', background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.86rem' }}>
+                  {settingsSavedMsg}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <div className="form-group">
+                  <label>Application Title</label>
+                  <input
+                    type="text"
+                    value={siteTitle}
+                    onChange={e => setSiteTitle(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Site Description / Tagline</label>
+                  <input
+                    type="text"
+                    value={siteDescription}
+                    onChange={e => setSiteDescription(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Announcement Banner Text (Optional)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Scheduled maintenance at midnight UTC"
+                    value={announcementText}
+                    onChange={e => setAnnouncementText(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Default Watermark on Saved Videos</label>
+                  <select
+                    value={enableWatermark ? 'true' : 'false'}
+                    onChange={e => setEnableWatermark(e.target.value === 'true')}
+                  >
+                    <option value="true">Enabled (Stamp mediaload mark)</option>
+                    <option value="false">Disabled (Completely clean video)</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>High-Fidelity 4K Zoom Enhancement</label>
+                  <select
+                    value={enableImageZoomEnhance ? 'true' : 'false'}
+                    onChange={e => setEnableImageZoomEnhance(e.target.value === 'true')}
+                  >
+                    <option value="true">Enabled (Crisp vector zoom)</option>
+                    <option value="false">Disabled</option>
+                  </select>
+                </div>
+
+                <div style={{ marginTop: '0.5rem', display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    onClick={saveSettings}
+                    disabled={savingSettings}
+                    className="btn-emerald"
+                  >
+                    <Check size={16} />
+                    <span>{savingSettings ? 'Saving...' : 'Save Settings'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════════════════════════════════════
+              MODAL: CREATE USER
+          ═══════════════════════════════════════════ */}
+          {showCreateUserModal && (
+            <div className="modal-overlay" onClick={() => setShowCreateUserModal(false)}>
+              <div className="modal-card" onClick={e => e.stopPropagation()}>
+                <div className="modal-header">
+                  <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 750, color: '#0f172a' }}>
+                    Create New User Account
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateUserModal(false)}
+                    style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8' }}
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <form onSubmit={handleCreateUser} className="modal-body">
+                  <div className="form-group">
+                    <label>Email Address *</label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="user@example.com"
+                      value={newUserData.email}
+                      onChange={e => setNewUserData({ ...newUserData, email: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Full Name / Display Name</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. John Doe"
+                      value={newUserData.name}
+                      onChange={e => setNewUserData({ ...newUserData, name: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Account Role & Tier</label>
+                    <select
+                      value={newUserData.role}
+                      onChange={e => setNewUserData({ ...newUserData, role: e.target.value })}
+                    >
+                      <option value="user">Standard User (Downloads & Personal Vault)</option>
+                      <option value="vip">VIP (Unlimited speeds, higher quota)</option>
+                      <option value="moderator">Moderator (Queue & Library cleanup)</option>
+                      <option value="admin">Admin (Full Dashboard access)</option>
+                      <option value="super_admin">Super Admin (Master authority)</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label>Storage Quota (GB)</label>
+                    <input
+                      type="number"
+                      value={newUserData.storageQuotaGb}
+                      onChange={e => setNewUserData({ ...newUserData, storageQuotaGb: Number(e.target.value) })}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.75rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateUserModal(false)}
+                      className="btn-outline-sm"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={creatingUser}
+                      className="btn-emerald"
+                    >
+                      {creatingUser ? 'Creating...' : 'Create Account'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════════════════════════════════════
+              MODAL: SERVER LOGS
+          ═══════════════════════════════════════════ */}
+          {showLogs && (
+            <div className="modal-overlay" onClick={() => setShowLogs(false)}>
+              <div className="modal-card" style={{ maxWidth: '800px', width: '95%' }} onClick={e => e.stopPropagation()}>
+                <div className="modal-header" style={{ background: '#0f172a', color: 'white', borderBottom: 'none' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Terminal size={18} color="#10b981" />
+                    <span>Live Server Logs (Last 200 events)</span>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowLogs(false)}
+                    style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8' }}
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+                <div style={{ background: '#090d16', color: '#a7f3d0', padding: '1.25rem', maxHeight: '500px', overflowY: 'auto', fontFamily: 'monospace', fontSize: '0.78rem', lineHeight: 1.6 }}>
+                  {logs.length === 0 ? (
+                    <div style={{ color: '#64748b' }}>No recent server logs recorded.</div>
+                  ) : (
+                    logs.map((log, i) => (
+                      <div key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', padding: '2px 0' }}>
+                        {typeof log === 'string' ? log : JSON.stringify(log)}
+                      </div>
+                    ))
                   )}
                 </div>
               </div>
-            )}
-          </div>
-
-          {/* Logs Viewer */}
-          <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
-              <Terminal size={20} />
-              <h3 style={{ margin: 0 }}>Server Logs</h3>
             </div>
-            <p style={{ margin: '0 0 1rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              View live background download logs and debug errors directly from the UI.
-            </p>
-            <button
-              onClick={fetchLogs}
-              style={{ padding: '0.6rem 1.2rem', borderRadius: '8px', border: 'none', background: 'var(--primary)', color: 'white', cursor: 'pointer', fontWeight: 500, width: '100%', display: 'flex', justifyContent: 'center', gap: '0.5rem' }}
-            >
-              Open Live Logs
-            </button>
-          </div>
+          )}
 
         </div>
       </div>
-
-      {hasSuperAdminAccess && (
-        <div style={{ marginTop: '2rem' }}>
-          <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>Access Control</h2>
-          <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
-              <Users size={20} />
-              <h3 style={{ margin: 0 }}>Admin Whitelist</h3>
-            </div>
-            <p style={{ margin: '0 0 1.5rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              Users in this list can access the Admin Dashboard and change system settings via Google Login.
-            </p>
-
-            <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
-              <input 
-                type="email" 
-                placeholder="user@gmail.com" 
-                value={newAdminEmail}
-                onChange={e => setNewAdminEmail(e.target.value)}
-                style={{ flex: 1, padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
-              />
-              <select 
-                value={newAdminRole}
-                onChange={e => setNewAdminRole(e.target.value)}
-                style={{ padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
-              >
-                <option value="full">Full Admin</option>
-                <option value="limited">Limited Admin</option>
-              </select>
-              <button 
-                onClick={() => handleAdminAction('add', newAdminEmail, newAdminRole)}
-                disabled={!newAdminEmail.includes('@')}
-                style={{ padding: '0.7rem 1.5rem', borderRadius: '8px', border: 'none', background: 'var(--primary)', color: 'white', cursor: 'pointer', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '8px' }}
-              >
-                <UserPlus size={18} />
-                Add Admin
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {admins.map(admin => (
-                <div key={admin.email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.8rem 1rem', background: '#ffffff', borderRadius: '8px', border: '1px solid var(--border)' }}>
-                  <span style={{ fontWeight: 500 }}>
-                    {admin.email} 
-                    {admin.role === 'super' && <span style={{ color: 'var(--primary)', fontSize: '0.8rem', marginLeft: '8px', fontWeight: 700 }}>(SUPER ADMIN)</span>}
-                    {admin.role === 'full' && <span style={{ color: '#10b981', fontSize: '0.8rem', marginLeft: '8px', fontWeight: 700 }}>(FULL ADMIN)</span>}
-                    {admin.role === 'limited' && <span style={{ color: '#f59e0b', fontSize: '0.8rem', marginLeft: '8px', fontWeight: 700 }}>(LIMITED ADMIN)</span>}
-                  </span>
-                  {admin.role !== 'super' && (
-                    <button 
-                      onClick={() => handleAdminAction('remove', admin.email)}
-                      title="Remove Admin"
-                      style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                    >
-                      <UserMinus size={18} />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* User Management System */}
-      {hasAdminAccess && (
-        <div style={{ marginTop: '2.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
-            <div>
-              <h2 style={{ fontSize: '1.6rem', fontWeight: 800, margin: '0 0 0.35rem 0', color: 'var(--foreground)' }}>
-                User Management & Roles
-              </h2>
-              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                Manage user permissions, assign roles, enforce Two-Factor Authentication, and oversee account access.
-              </p>
-            </div>
-
-            <button
-              onClick={() => setShowCreateUserModal(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '0.75rem 1.4rem',
-                borderRadius: '12px',
-                background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-                color: 'white',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                border: 'none',
-                cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(16, 185, 129, 0.25)'
-              }}
-            >
-              <Plus size={18} />
-              Create New User
-            </button>
-          </div>
-
-          {/* User Metrics Summary */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '1rem',
-            marginBottom: '1.5rem'
-          }}>
-            <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '16px', border: '1px solid var(--border)' }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
-                Total Accounts
-              </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--foreground)' }}>
-                {userStats.totalUsers || users.length}
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '16px', border: '1px solid var(--border)' }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
-                Admins & Staff
-              </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#059669' }}>
-                {(userStats.superAdmins || 0) + (userStats.admins || 0) + (userStats.moderators || 0)}
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '16px', border: '1px solid var(--border)' }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#3b82f6', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
-                2FA Protected
-              </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#3b82f6' }}>
-                {userStats.totpActive || users.filter(u => u.totpEnabled).length}
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '16px', border: '1px solid var(--border)' }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: userStats.suspended > 0 ? '#ef4444' : 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
-                Suspended
-              </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: userStats.suspended > 0 ? '#ef4444' : 'var(--foreground)' }}>
-                {userStats.suspended || users.filter(u => u.status === 'suspended').length}
-              </div>
-            </div>
-          </div>
-
-          {/* Search & Filter Toolbar */}
-          <div className="glass-panel" style={{ padding: '1.25rem 1.5rem', borderRadius: '18px', border: '1px solid var(--border)', marginBottom: '1.5rem' }}>
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-              
-              {/* Search box */}
-              <div style={{ position: 'relative', flex: '1 1 280px', minWidth: '240px' }}>
-                <Search size={18} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                <input
-                  type="text"
-                  placeholder="Filter users by email or name..."
-                  value={userSearchQuery}
-                  onChange={(e) => setUserSearchQuery(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem 1rem 0.75rem 2.6rem',
-                    borderRadius: '12px',
-                    border: '1.5px solid var(--border)',
-                    background: '#ffffff',
-                    color: '#0f172a',
-                    fontSize: '0.9rem',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-
-              {/* Role filter chips */}
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', marginRight: '4px' }}>Role:</span>
-                {[
-                  { id: 'all', label: 'All' },
-                  { id: 'super_admin', label: 'Super Admin' },
-                  { id: 'admin', label: 'Admin' },
-                  { id: 'moderator', label: 'Moderator' },
-                  { id: 'vip', label: 'VIP' },
-                  { id: 'user', label: 'User' },
-                ].map(tab => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setUserRoleFilter(tab.id)}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '8px',
-                      border: userRoleFilter === tab.id ? '1.5px solid #059669' : '1px solid var(--border)',
-                      background: userRoleFilter === tab.id ? '#ecfdf5' : '#ffffff',
-                      color: userRoleFilter === tab.id ? '#059669' : 'var(--text-secondary)',
-                      fontWeight: userRoleFilter === tab.id ? 700 : 500,
-                      fontSize: '0.8rem',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s'
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-            </div>
-          </div>
-
-          {/* User List */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {users
-              .filter(u => {
-                const matchesQuery = !userSearchQuery || 
-                  u.email.toLowerCase().includes(userSearchQuery.toLowerCase()) || 
-                  (u.name && u.name.toLowerCase().includes(userSearchQuery.toLowerCase()));
-                const matchesRole = userRoleFilter === 'all' || u.role === userRoleFilter || (userRoleFilter === 'user' && !u.role);
-                return matchesQuery && matchesRole;
-              })
-              .map(u => {
-                const isSuper = u.role === 'super_admin' || u.role === 'super';
-                const isAdminRole = u.role === 'admin' || u.role === 'full';
-                const isMod = u.role === 'moderator' || u.role === 'limited';
-                const isVIP = u.role === 'vip';
-                const isSuspended = u.status === 'suspended';
-
-                return (
-                  <div
-                    key={u.email}
-                    className="glass-panel"
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '1.2rem 1.5rem',
-                      background: '#ffffff',
-                      borderRadius: '16px',
-                      border: isSuspended ? '1.5px solid #fecaca' : '1px solid var(--border)',
-                      flexWrap: 'wrap',
-                      gap: '1rem',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.02)'
-                    }}
-                  >
-                    {/* User Identity Column */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: '240px' }}>
-                      <div style={{
-                        width: '44px',
-                        height: '44px',
-                        borderRadius: '14px',
-                        background: isSuper ? 'linear-gradient(135deg, #059669 0%, #10b981 100%)' : isAdminRole ? '#3b82f6' : isMod ? '#f59e0b' : '#64748b',
-                        color: 'white',
-                        fontWeight: 800,
-                        fontSize: '1.1rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        position: 'relative',
-                        flexShrink: 0
-                      }}>
-                        {u.name ? u.name.charAt(0).toUpperCase() : u.email.charAt(0).toUpperCase()}
-                        {/* Status dot */}
-                        <div style={{
-                          position: 'absolute',
-                          bottom: '-2px',
-                          right: '-2px',
-                          width: '12px',
-                          height: '12px',
-                          borderRadius: '50%',
-                          background: isSuspended ? '#ef4444' : '#10b981',
-                          border: '2px solid #ffffff'
-                        }} title={isSuspended ? 'Suspended' : 'Active'} />
-                      </div>
-
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <span style={{ fontWeight: 700, fontSize: '0.95rem', color: isSuspended ? '#94a3b8' : 'var(--foreground)' }}>
-                            {u.email}
-                          </span>
-                          {u.name && (
-                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>({u.name})</span>
-                          )}
-                          {isSuspended && (
-                            <span style={{ padding: '2px 8px', borderRadius: '6px', background: '#fee2e2', color: '#b91c1c', fontSize: '0.7rem', fontWeight: 800 }}>
-                              SUSPENDED
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Badges / Meta */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.75rem', color: 'var(--text-secondary)', flexWrap: 'wrap' }}>
-                          <span>
-                            Joined: {new Date(u.createdAt || Date.now()).toLocaleDateString()}
-                          </span>
-                          {u.lastLoginAt && (
-                            <span>• Last Login: {new Date(u.lastLoginAt).toLocaleDateString()}</span>
-                          )}
-                          <span>
-                            • Quota: {u.storageQuotaGb < 0 ? 'Unlimited' : `${u.storageQuotaGb || 25} GB`}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Role & 2FA Controls */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                      
-                      {/* Role Selector */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Role</span>
-                        <select
-                          value={u.role || 'user'}
-                          disabled={isSuper && !isSuperAdmin}
-                          onChange={(e) => handleUserAction('update_role', u.email, e.target.value)}
-                          style={{
-                            padding: '6px 10px',
-                            borderRadius: '8px',
-                            border: '1.5px solid var(--border)',
-                            background: '#ffffff',
-                            fontWeight: 700,
-                            fontSize: '0.8rem',
-                            color: isSuper ? '#059669' : isAdminRole ? '#2563eb' : isMod ? '#d97706' : '#334155',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <option value="super_admin">Super Admin</option>
-                          <option value="admin">Full Admin</option>
-                          <option value="moderator">Moderator</option>
-                          <option value="vip">VIP User</option>
-                          <option value="user">Standard User</option>
-                        </select>
-                      </div>
-
-                      {/* 2FA Badge & Actions */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Two-Factor (2FA)</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '4px 10px',
-                            borderRadius: '8px',
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                            background: u.totpEnabled ? '#ecfdf5' : u.totpRequired ? '#fffbeb' : '#f1f5f9',
-                            color: u.totpEnabled ? '#059669' : u.totpRequired ? '#d97706' : '#64748b',
-                            border: '1px solid ' + (u.totpEnabled ? '#a7f3d0' : u.totpRequired ? '#fde68a' : '#e2e8f0')
-                          }}>
-                            <Shield size={12} />
-                            {u.totpEnabled ? 'Active' : u.totpRequired ? 'Required' : 'Optional'}
-                          </span>
-
-                          {u.totpEnabled && (
-                            <button
-                              onClick={() => handleUserAction('reset_2fa', u.email)}
-                              style={{
-                                padding: '4px 8px',
-                                borderRadius: '6px',
-                                border: '1px solid #fde68a',
-                                background: '#fffbeb',
-                                color: '#d97706',
-                                fontSize: '0.75rem',
-                                fontWeight: 600,
-                                cursor: 'pointer'
-                              }}
-                              title="Reset 2FA if user lost their phone/authenticator"
-                            >
-                              Reset 2FA
-                            </button>
-                          )}
-
-                          <button
-                            onClick={() => handleUserAction('toggle_2fa_required', u.email)}
-                            style={{
-                              padding: '4px 8px',
-                              borderRadius: '6px',
-                              border: '1px solid var(--border)',
-                              background: '#ffffff',
-                              color: u.totpRequired ? '#64748b' : '#059669',
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              cursor: 'pointer'
-                            }}
-                          >
-                            {u.totpRequired ? 'Make Optional' : 'Enforce 2FA'}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Quota Button */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Storage</span>
-                        <button
-                          onClick={() => handleUserAction('update_quota', u.email, u.storageQuotaGb)}
-                          style={{
-                            padding: '5px 10px',
-                            borderRadius: '8px',
-                            border: '1px solid var(--border)',
-                            background: '#ffffff',
-                            color: 'var(--foreground)',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            cursor: 'pointer'
-                          }}
-                          title="Click to update storage quota"
-                        >
-                          {u.storageQuotaGb < 0 ? 'Unlimited' : `${u.storageQuotaGb || 25} GB`}
-                        </button>
-                      </div>
-
-                      {/* Other Account Operations */}
-                      {!isSuper && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '16px' }}>
-                          <button
-                            onClick={() => handleUserAction('toggle_status', u.email)}
-                            style={{
-                              padding: '6px 10px',
-                              borderRadius: '8px',
-                              border: '1px solid ' + (isSuspended ? '#10b981' : '#fecaca'),
-                              background: isSuspended ? '#ecfdf5' : '#fee2e2',
-                              color: isSuspended ? '#059669' : '#b91c1c',
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                              cursor: 'pointer'
-                            }}
-                          >
-                            {isSuspended ? 'Activate' : 'Suspend'}
-                          </button>
-
-                          <button
-                            onClick={() => handleUserAction('change_email', u.email)}
-                            style={{
-                              padding: '6px 10px',
-                              borderRadius: '8px',
-                              border: '1px solid var(--border)',
-                              background: '#ffffff',
-                              color: 'var(--text-secondary)',
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              cursor: 'pointer'
-                            }}
-                          >
-                            Email
-                          </button>
-
-                          <button
-                            onClick={() => handleUserAction('delete_user', u.email)}
-                            style={{
-                              padding: '6px 8px',
-                              borderRadius: '8px',
-                              border: 'none',
-                              background: 'transparent',
-                              color: '#ef4444',
-                              cursor: 'pointer'
-                            }}
-                            title="Delete User"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      )}
-
-                    </div>
-
-                  </div>
-                );
-              })}
-
-            {users.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
-                No registered accounts found.
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* CREATE USER MODAL */}
-      {showCreateUserModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          background: 'rgba(0, 0, 0, 0.6)',
-          backdropFilter: 'blur(4px)',
-          zIndex: 10000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1rem'
-        }}>
-          <div style={{
-            background: '#ffffff',
-            borderRadius: '24px',
-            width: '100%',
-            maxWidth: '480px',
-            padding: '2rem',
-            boxShadow: '0 25px 60px rgba(0, 0, 0, 0.15)',
-            border: '1px solid #e2e8f0'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>
-                Create New User
-              </h3>
-              <button
-                onClick={() => setShowCreateUserModal(false)}
-                style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateUser}>
-              <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-                  Email Address *
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="user@example.com"
-                  value={newUserData.email}
-                  onChange={(e) => setNewUserData({ ...newUserData, email: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem 1rem',
-                    borderRadius: '12px',
-                    border: '1.5px solid #e2e8f0',
-                    fontSize: '0.9rem',
-                    boxSizing: 'border-box',
-                    outline: 'none'
-                  }}
-                />
-              </div>
-
-              <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-                  Full Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="John Doe"
-                  value={newUserData.name}
-                  onChange={(e) => setNewUserData({ ...newUserData, name: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem 1rem',
-                    borderRadius: '12px',
-                    border: '1.5px solid #e2e8f0',
-                    fontSize: '0.9rem',
-                    boxSizing: 'border-box',
-                    outline: 'none'
-                  }}
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-                    Role
-                  </label>
-                  <select
-                    value={newUserData.role}
-                    onChange={(e) => setNewUserData({ ...newUserData, role: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem 1rem',
-                      borderRadius: '12px',
-                      border: '1.5px solid #e2e8f0',
-                      fontSize: '0.9rem',
-                      boxSizing: 'border-box',
-                      background: '#ffffff'
-                    }}
-                  >
-                    <option value="user">Standard User</option>
-                    <option value="vip">VIP User</option>
-                    <option value="moderator">Moderator</option>
-                    <option value="admin">Full Admin</option>
-                    {isSuperAdmin && <option value="super_admin">Super Admin</option>}
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-                    Storage Quota (GB)
-                  </label>
-                  <input
-                    type="number"
-                    value={newUserData.storageQuotaGb}
-                    onChange={(e) => setNewUserData({ ...newUserData, storageQuotaGb: parseInt(e.target.value) || 25 })}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem 1rem',
-                      borderRadius: '12px',
-                      border: '1.5px solid #e2e8f0',
-                      fontSize: '0.9rem',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1.5rem', padding: '10px 14px', borderRadius: '12px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                <input
-                  type="checkbox"
-                  id="req2fa"
-                  checked={newUserData.totpRequired}
-                  onChange={(e) => setNewUserData({ ...newUserData, totpRequired: e.target.checked })}
-                  style={{ width: '18px', height: '18px', accentColor: '#059669', cursor: 'pointer' }}
-                />
-                <label htmlFor="req2fa" style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
-                  Require Two-Factor Authentication (2FA) on login
-                </label>
-              </div>
-
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateUserModal(false)}
-                  style={{
-                    flex: 1,
-                    padding: '0.75rem',
-                    borderRadius: '12px',
-                    border: '1px solid #e2e8f0',
-                    background: '#ffffff',
-                    color: '#64748b',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={creatingUser}
-                  style={{
-                    flex: 1,
-                    padding: '0.75rem',
-                    borderRadius: '12px',
-                    border: 'none',
-                    background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-                    color: 'white',
-                    fontWeight: 700,
-                    cursor: creatingUser ? 'not-allowed' : 'pointer',
-                    boxShadow: '0 4px 14px rgba(16, 185, 129, 0.25)'
-                  }}
-                >
-                  {creatingUser ? 'Creating...' : 'Create Account'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Logs Modal */}
-      {showLogs && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.8)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
-          <div style={{ background: '#1e1e1e', width: '100%', maxWidth: '800px', height: '80vh', borderRadius: '12px', display: 'flex', flexDirection: 'column', border: '1px solid #333', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
-            <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #333', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Terminal size={18} /> Server Logs (Last 200 events)</h3>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button onClick={fetchLogs} style={{ padding: '0.4rem 0.8rem', background: 'transparent', color: 'white', border: '1px solid #555', borderRadius: '4px', cursor: 'pointer' }}>Refresh</button>
-                <button onClick={() => setShowLogs(false)} style={{ background: 'transparent', color: 'white', border: 'none', cursor: 'pointer' }}><X size={24} /></button>
-              </div>
-            </div>
-            <div style={{ flex: 1, overflowY: 'auto', padding: '1rem', fontFamily: 'monospace', fontSize: '0.9rem', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              {logs.length === 0 ? <span style={{ color: '#888' }}>No logs available.</span> : logs.map((log, i) => (
-                <div key={i} style={{ color: log.type === 'error' ? '#ef4444' : log.type === 'warn' ? '#eab308' : '#a3a3a3' }}>
-                  <span style={{ color: '#666', marginRight: '8px' }}>[{new Date(log.timestamp).toLocaleTimeString()}]</span>
-                  {log.message}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-    </div>
+    </>
   );
 }
