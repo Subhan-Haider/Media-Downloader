@@ -101,7 +101,7 @@ export async function POST(request: Request) {
         email,
         name: body.name || undefined,
         role: assignedRole,
-        totpRequired: body.totpRequired ?? true,
+        totpRequired: body.totpRequired ?? false,
         storageQuotaGb: storageQuotaGb ?? 25,
         status: 'active',
         createdAt: Date.now(),
@@ -145,17 +145,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, message: `Role updated to ${role}` });
     }
 
-    // 3. Reset 2FA (for locked out users)
+    // 3. Reset / Disable 2FA (for locked out or disabling users)
     if (action === 'reset_2fa') {
       saveUser({
         email,
         totpEnabled: false,
+        totpRequired: false,
         totpSecret: undefined,
         backupCodes: [],
         emailOtpCode: undefined,
         emailOtpExpires: undefined,
       });
-      return NextResponse.json({ success: true, message: `2FA reset for ${email}. User can now configure it anew.` });
+      return NextResponse.json({ success: true, message: `2FA disabled/reset for ${email}.` });
     }
 
     // 4. Toggle 2FA requirement

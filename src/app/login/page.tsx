@@ -280,6 +280,39 @@ export default function LoginPage() {
     }
   };
 
+  // Skip 2FA / Disable 2FA setup
+  const handleSkip2FA = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const payload: any = {
+        skip2FA: true,
+      };
+      if (idToken) {
+        payload.idToken = idToken;
+      } else if (authenticatedEmail) {
+        payload.email = authenticatedEmail;
+      }
+
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.location.href = data.redirectUrl || '/';
+      } else {
+        setError(data.error || 'Failed to complete sign in without 2FA');
+      }
+    } catch (e) {
+      setError('Connection error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Send 2FA Email Code (if user chooses email 2FA)
   const handleSend2FAEmailOtp = async () => {
     if (resendCooldown > 0) return;
@@ -1179,6 +1212,33 @@ export default function LoginPage() {
             >
               {loading ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
               <span>Verify & Activate 2FA</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSkip2FA}
+              disabled={loading}
+              style={{
+                width: '100%',
+                marginTop: '0.75rem',
+                padding: '0.75rem',
+                borderRadius: '14px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                color: '#64748b',
+                fontWeight: 600,
+                fontSize: '0.88rem',
+                cursor: loading ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                transition: 'all 0.15s'
+              }}
+              onMouseEnter={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.color = '#0f172a'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = '#64748b'; }}
+            >
+              <span>Skip for now (I don&apos;t need 2FA)</span>
             </button>
           </div>
         ) : (

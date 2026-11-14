@@ -129,7 +129,7 @@ export async function verifySession(sessionCookie?: string | null): Promise<Auth
       email: resolvedEmail,
       role: isDefaultSuper ? 'super_admin' : 'user',
       totpEnabled: false,
-      totpRequired: isDefaultSuper,
+      totpRequired: false,
       createdAt: Date.now(),
       lastLoginAt: Date.now(),
       status: 'active',

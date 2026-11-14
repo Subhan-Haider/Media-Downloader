@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/firebaseAdmin';
 import { getUserByEmail, saveUser, UserRecord } from '@/lib/db';
-import { 
-  signSessionToken, 
-  generateTotpSecret, 
-  generateTotpQrCode, 
-  verifyTotpToken, 
+import {
+  signSessionToken,
+  generateTotpSecret,
+  generateTotpQrCode,
+  verifyTotpToken,
   generateBackupCodes,
   SESSION_MAX_AGE_SEC,
-  SESSION_COOKIE_NAME 
+  SESSION_COOKIE_NAME
 } from '@/lib/auth';
 
 export async function POST(request: Request) {
@@ -19,7 +19,8 @@ export async function POST(request: Request) {
       email: inputEmail, 
       emailOtpCode, 
       totpCode, 
-      authMethod = 'totp' 
+      authMethod = 'totp',
+      skip2FA,
     } = body;
 
     let userEmail: string | null = null;
@@ -90,16 +91,24 @@ export async function POST(request: Request) {
 
     const isHttps = request.headers.get('x-forwarded-proto') === 'https' || request.url.startsWith('https:');
 
+    // Option: User chooses to disable / skip 2FA setup
+    if (skip2FA) {
+      user = saveUser({
+        email: userEmail,
+        totpEnabled: false,
+        totpRequired: false,
+      });
+    }
     // 3. Two-Factor Authentication Check
     // Case A: 2FA is active and enabled
-    if (user.totpEnabled) {
+    else if (user.totpEnabled) {
       // If code was not supplied yet, ask for it
       if (!totpCode) {
-        return NextResponse.json({ 
-          requires2FA: true, 
+        return NextResponse.json({
+          requires2FA: true,
           preferredMethod: user.preferred2FA || 'totp',
           hasEmailOtp: true,
-          email: user.email 
+          email: user.email
         }, { status: 200 });
       }
 
@@ -136,7 +145,7 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: 'Invalid 6-digit Authenticator code. Ensure phone time is synced.' }, { status: 400 });
         }
       }
-    } 
+    }
     // Case B: 2FA is required by policy but not yet configured
     else if (user.totpRequired && !user.totpEnabled) {
       if (!totpCode) {
@@ -184,11 +193,11 @@ export async function POST(request: Request) {
       });
 
       const redirectUrl = (user.role === 'super_admin' || user.role === 'admin' || user.role === 'moderator') ? '/admin' : '/';
-      const response = NextResponse.json({ 
-        success: true, 
+      const response = NextResponse.json({
+        success: true,
         user: { email: user.email, role: user.role },
         backupCodes,
-        redirectUrl 
+        redirectUrl
       }, { status: 200 });
 
       response.cookies.set(SESSION_COOKIE_NAME, sessionToken, {

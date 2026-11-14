@@ -94,11 +94,6 @@ export async function POST(request: Request) {
   }
 
   if (action === 'disable') {
-    // If user is super admin and 2FA is strictly enforced, prevent disabling unless code is provided
-    if (user.role === 'super_admin' && !code) {
-      return NextResponse.json({ error: 'Enter your 6-digit authenticator code to confirm disabling 2FA' }, { status: 400 });
-    }
-
     if (code && user.totpSecret) {
       const isValid = await verifyTotpToken(user.totpSecret, code);
       if (!isValid) {
@@ -109,6 +104,7 @@ export async function POST(request: Request) {
     saveUser({
       email: user.email,
       totpEnabled: false,
+      totpRequired: false,
       totpSecret: undefined,
       backupCodes: [],
     });

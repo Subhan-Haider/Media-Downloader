@@ -209,7 +209,7 @@ export default function AdminDashboard() {
   // User Actions
   const handleUserAction = async (action: string, email: string, extraData?: any) => {
     if (action === 'delete_user' && !confirm(`Permanently delete user ${email}?`)) return;
-    if (action === 'reset_2fa' && !confirm(`Reset 2FA for ${email}? This will remove their authenticator secret so they can set up anew.`)) return;
+    if (action === 'reset_2fa' && !confirm(`Disable 2FA for ${email}? This will turn off two-factor authentication on their account.`)) return;
 
     let role = undefined;
     let storageQuotaGb = undefined;
@@ -1250,9 +1250,9 @@ export default function AdminDashboard() {
                                     type="button"
                                     onClick={() => handleUserAction('reset_2fa', u.email)}
                                     className="btn-outline-sm"
-                                    title="Reset 2FA"
+                                    title="Disable 2FA"
                                   >
-                                    Reset 2FA
+                                    Disable 2FA
                                   </button>
                                 )}
                                 <button
@@ -1328,7 +1328,7 @@ export default function AdminDashboard() {
                               className="btn-outline-sm"
                               style={{ flex: 1, justifyContent: 'center' }}
                             >
-                              Reset 2FA
+                              Disable 2FA
                             </button>
                           )}
                           <button

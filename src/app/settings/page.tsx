@@ -116,7 +116,7 @@ export default function SettingsPage() {
   };
 
   const handleDisable2FA = async () => {
-    if (!confirm('Are you sure you want to disable two-factor authentication? Your account will be less secure.')) return;
+    if (!confirm('Disable two-factor authentication? You will be able to sign in directly without an authenticator app.')) return;
     setTwoFactorLoading(true);
     setSetupError(null);
     try {
@@ -128,8 +128,8 @@ export default function SettingsPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setSetupSuccess('Two-factor authentication has been disabled.');
-        fetch2FA();
-        fetchUser();
+        await fetch2FA();
+        await fetchUser();
       } else {
         setSetupError(data.error || 'Failed to disable 2FA');
       }
@@ -218,7 +218,7 @@ export default function SettingsPage() {
     }
   };
 
-  const isTotpEnabled = twoFactorData?.enabled || currentUser?.totpEnabled;
+  const isTotpEnabled = !!(twoFactorData?.totpEnabled !== undefined ? twoFactorData.totpEnabled : (twoFactorData?.enabled || currentUser?.totpEnabled));
 
   return (
     <>
@@ -852,11 +852,11 @@ export default function SettingsPage() {
               <span className={`badge-2fa ${isTotpEnabled ? 'active' : 'inactive'}`}>
                 {isTotpEnabled ? (
                   <>
-                    <CheckCircle2 size={14} /> 2FA Enabled
+                    <CheckCircle2 size={14} /> 2FA Active
                   </>
                 ) : (
                   <>
-                    <ShieldAlert size={14} /> Not Configured
+                    <ShieldAlert size={14} /> Disabled (Optional)
                   </>
                 )}
               </span>
