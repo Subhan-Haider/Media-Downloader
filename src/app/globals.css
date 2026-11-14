@@ -31,12 +31,12 @@
 
 body {
   font-family: 'Outfit', sans-serif;
-  background-color: var(--background);
+  background-color: #ffffff;
   color: var(--foreground);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f7f7f5;
+  background: #ffffff;
   overflow-x: hidden;
 }
 
