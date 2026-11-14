@@ -678,7 +678,7 @@ export default function LoginPage() {
             {error && (
               <div style={{
                 display: 'flex',
-                alignItems: 'center',
+                alignItems: 'flex-start',
                 gap: '8px',
                 padding: '0.75rem 1rem',
                 borderRadius: '12px',
@@ -689,8 +689,22 @@ export default function LoginPage() {
                 marginBottom: '1.25rem',
                 textAlign: 'left'
               }}>
-                <AlertCircle size={16} style={{ flexShrink: 0 }} />
-                <span>{error}</span>
+                <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div style={{ flex: 1 }}>
+                  <div>{error}</div>
+                  {error.toLowerCase().includes('authorized') && (
+                    <div style={{ marginTop: '6px' }}>
+                      <a 
+                        href="https://support.subhanh.com/" 
+                        target="_blank" 
+                        rel="noopener noreferrer" 
+                        style={{ color: '#b91c1c', fontWeight: 700, textDecoration: 'underline', fontSize: '0.8rem' }}
+                      >
+                        Request access via Support &rarr;
+                      </a>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -902,6 +916,51 @@ export default function LoginPage() {
                 )}
               </div>
             )}
+
+            {/* Access Key & Support Portal Links */}
+            <div style={{
+              marginTop: '1.75rem',
+              paddingTop: '1.25rem',
+              borderTop: '1px solid #f1f5f9',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.65rem',
+              textAlign: 'center'
+            }}>
+              <div style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                Have an Access Key or Private Space?{' '}
+                <Link
+                  href="/private"
+                  style={{
+                    color: '#059669',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}
+                >
+                  <KeyRound size={13} />
+                  <span>Enter Private Portal &rarr;</span>
+                </Link>
+              </div>
+
+              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+                Need account authorization?{' '}
+                <a
+                  href="https://support.subhanh.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    color: '#4f46e5',
+                    fontWeight: 600,
+                    textDecoration: 'none'
+                  }}
+                >
+                  Contact Support &rarr;
+                </a>
+              </div>
+            </div>
           </div>
         ) : step === 'verify_2fa' ? (
           /* STEP 2: VERIFY 2FA */
