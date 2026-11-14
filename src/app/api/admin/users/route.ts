@@ -1,166 +1,254 @@
 import { NextResponse } from 'next/server';
-import { readDB, writeDB, getAdmins } from '@/lib/db';
 import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { 
+  getUsers, 
+  getUserByEmail, 
+  saveUser, 
+  deleteUserRecord, 
+  readDB, 
+  writeDB, 
+  UserRole 
+} from '@/lib/db';
 
-export async function GET() {
+export async function GET(request: Request) {
   const cookieStore = await cookies();
-  const session = cookieStore.get('session')?.value;
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
 
-  try {
-    const decodedToken = await adminAuth.verifySessionCookie(session);
-    const callerEmail = decodedToken.email?.trim().toLowerCase();
-    const admins = getAdmins();
-    const isSuperAdmin = admins.find(a => a.email.toLowerCase() === callerEmail)?.role === 'super';
-    
-    // Only super and full admins can view/manage users
-    const userAdmin = admins.find(a => a.email.toLowerCase() === callerEmail);
-    if (!userAdmin || userAdmin.role === 'limited') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-    }
-
-    const db = readDB();
-    const users = db.users || [];
-    
-    const combinedUsers = users.map(u => {
-      const uEmail = u.email.toLowerCase();
-      const adminData = admins.find(a => a.email.toLowerCase() === uEmail);
-      const isClaimedKey = db.accessKeys?.some(k => k.ownerEmail?.toLowerCase() === uEmail);
-      return {
-        email: u.email,
-        totpEnabled: u.totpEnabled,
-        totpRequired: u.totpRequired !== false,
-        role: adminData ? adminData.role : (isClaimedKey ? 'regular' : 'unknown')
-      };
-    });
-
-    admins.forEach(admin => {
-      if (!combinedUsers.find(u => u.email.toLowerCase() === admin.email.toLowerCase())) {
-        combinedUsers.push({
-          email: admin.email,
-          totpEnabled: false,
-          totpRequired: true,
-          role: admin.role
-        });
-      }
-    });
-
-    return NextResponse.json({ users: combinedUsers });
-  } catch (error) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!auth.authenticated || !auth.isStaff) {
+    return NextResponse.json({ error: 'Unauthorized: Staff access required' }, { status: 403 });
   }
+
+  const { searchParams } = new URL(request.url);
+  const query = searchParams.get('q')?.toLowerCase()?.trim() || '';
+  const filterRole = searchParams.get('role')?.toLowerCase()?.trim() || 'all';
+
+  let allUsers = getUsers();
+
+  // Compute stats
+  const stats = {
+    totalUsers: allUsers.length,
+    superAdmins: allUsers.filter(u => u.role === 'super_admin').length,
+    admins: allUsers.filter(u => u.role === 'admin').length,
+    moderators: allUsers.filter(u => u.role === 'moderator').length,
+    vipUsers: allUsers.filter(u => u.role === 'vip').length,
+    regularUsers: allUsers.filter(u => u.role === 'user').length,
+    totpActive: allUsers.filter(u => u.totpEnabled).length,
+    totpRequired: allUsers.filter(u => u.totpRequired).length,
+    suspended: allUsers.filter(u => u.status === 'suspended').length,
+  };
+
+  // Filter if query or role specified
+  if (query) {
+    allUsers = allUsers.filter(u => 
+      u.email.toLowerCase().includes(query) || 
+      (u.name && u.name.toLowerCase().includes(query))
+    );
+  }
+
+  if (filterRole && filterRole !== 'all') {
+    allUsers = allUsers.filter(u => u.role === filterRole);
+  }
+
+  return NextResponse.json({
+    users: allUsers,
+    stats,
+    caller: {
+      email: auth.email,
+      role: auth.role,
+      isSuperAdmin: auth.isSuperAdmin,
+      isAdmin: auth.isAdmin,
+    }
+  });
 }
 
 export async function POST(request: Request) {
   const cookieStore = await cookies();
-  const session = cookieStore.get('session')?.value;
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
+
+  if (!auth.authenticated || !auth.isAdmin) {
+    return NextResponse.json({ error: 'Unauthorized: Admin privileges required' }, { status: 403 });
+  }
 
   try {
-    const decodedToken = await adminAuth.verifySessionCookie(session);
-    const callerEmail = decodedToken.email?.trim().toLowerCase();
-    const admins = getAdmins();
-    const userAdmin = admins.find(a => a.email.toLowerCase() === callerEmail);
-    if (!userAdmin || userAdmin.role === 'limited') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-    }
-    const isSuperAdmin = userAdmin.role === 'super';
+    const body = await request.json();
+    const { action, email: rawEmail, role, newEmail, storageQuotaGb } = body;
+    const email = rawEmail?.trim()?.toLowerCase();
 
-    const { action, email, newEmail } = await request.json();
-    const db = readDB();
-    
-    if (action === 'disable_2fa') {
-      const targetAdmin = admins.find(a => a.email === email);
-      if (targetAdmin?.role === 'super' && !isSuperAdmin) {
-         return NextResponse.json({ error: 'Cannot modify Super Admin' }, { status: 403 });
-      }
-      
-      const user = db.users?.find(u => u.email === email);
-      if (user) {
-        user.totpEnabled = false;
-        user.totpSecret = undefined;
-        user.totpRequired = false;
-        writeDB(db);
-      }
-      return NextResponse.json({ success: true });
+    if (!action) {
+      return NextResponse.json({ error: 'Missing action parameter' }, { status: 400 });
     }
 
-    if (action === 'toggle_2fa_requirement') {
-      const targetAdmin = admins.find(a => a.email === email);
-      if (targetAdmin?.role === 'super' && !isSuperAdmin) {
-         return NextResponse.json({ error: 'Cannot modify Super Admin' }, { status: 403 });
+    // 1. Create a new user
+    if (action === 'create_user') {
+      if (!email || !email.includes('@')) {
+        return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });
       }
-      
-      db.users = db.users || [];
-      let user = db.users.find(u => u.email === email);
-      if (!user) {
-        user = { email, totpEnabled: false };
-        db.users.push(user);
+
+      const existing = getUserByEmail(email);
+      if (existing) {
+        return NextResponse.json({ error: 'User with this email already exists' }, { status: 400 });
       }
-      
-      user.totpRequired = user.totpRequired === false ? true : false;
-      writeDB(db);
-      
-      return NextResponse.json({ success: true });
+
+      const assignedRole: UserRole = role || 'user';
+      if (assignedRole === 'super_admin' && !auth.isSuperAdmin) {
+        return NextResponse.json({ error: 'Only Super Admins can assign the Super Admin role' }, { status: 403 });
+      }
+
+      const created = saveUser({
+        email,
+        name: body.name || undefined,
+        role: assignedRole,
+        totpRequired: body.totpRequired ?? true,
+        storageQuotaGb: storageQuotaGb ?? 25,
+        status: 'active',
+        createdAt: Date.now(),
+      });
+
+      return NextResponse.json({ success: true, message: `User ${email} created successfully`, user: created });
     }
-    
+
+    if (!email) {
+      return NextResponse.json({ error: 'Email parameter is required' }, { status: 400 });
+    }
+
+    const targetUser = getUserByEmail(email);
+    if (!targetUser) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    // Hierarchy protections:
+    // A regular admin cannot modify a super admin
+    if (targetUser.role === 'super_admin' && !auth.isSuperAdmin) {
+      return NextResponse.json({ error: 'Cannot modify a Super Admin account' }, { status: 403 });
+    }
+
+    // 2. Update Role
+    if (action === 'update_role') {
+      const validRoles: UserRole[] = ['super_admin', 'admin', 'moderator', 'vip', 'user'];
+      if (!validRoles.includes(role)) {
+        return NextResponse.json({ error: 'Invalid role specified' }, { status: 400 });
+      }
+
+      if (role === 'super_admin' && !auth.isSuperAdmin) {
+        return NextResponse.json({ error: 'Only Super Admins can promote someone to Super Admin' }, { status: 403 });
+      }
+
+      // Prevent demoting oneself from super admin
+      if (email === auth.email && role !== 'super_admin') {
+        return NextResponse.json({ error: 'You cannot demote yourself from Super Admin' }, { status: 400 });
+      }
+
+      saveUser({ email, role });
+      return NextResponse.json({ success: true, message: `Role updated to ${role}` });
+    }
+
+    // 3. Reset 2FA (for locked out users)
+    if (action === 'reset_2fa') {
+      saveUser({
+        email,
+        totpEnabled: false,
+        totpSecret: undefined,
+        backupCodes: [],
+        emailOtpCode: undefined,
+        emailOtpExpires: undefined,
+      });
+      return NextResponse.json({ success: true, message: `2FA reset for ${email}. User can now configure it anew.` });
+    }
+
+    // 4. Toggle 2FA requirement
+    if (action === 'toggle_2fa_required') {
+      const nextRequired = !targetUser.totpRequired;
+      saveUser({ email, totpRequired: nextRequired });
+      return NextResponse.json({ 
+        success: true, 
+        message: nextRequired ? `2FA is now mandatory for ${email}` : `2FA is now optional for ${email}` 
+      });
+    }
+
+    // 5. Change Email
     if (action === 'change_email') {
-      if (!newEmail || newEmail === email) return NextResponse.json({ error: 'Invalid new email' }, { status: 400 });
-      
-      const targetAdmin = admins.find(a => a.email === email);
-      if (targetAdmin?.role === 'super' && !isSuperAdmin) {
-         return NextResponse.json({ error: 'Cannot modify Super Admin' }, { status: 403 });
+      const cleanNew = newEmail?.trim()?.toLowerCase();
+      if (!cleanNew || !cleanNew.includes('@') || cleanNew === email) {
+        return NextResponse.json({ error: 'Invalid new email address' }, { status: 400 });
+      }
+
+      const duplicate = getUserByEmail(cleanNew);
+      if (duplicate) {
+        return NextResponse.json({ error: 'An account with that email already exists' }, { status: 400 });
+      }
+
+      const db = readDB();
+
+      // Update in users
+      if (db.users) {
+        const u = db.users.find(x => x.email.toLowerCase() === email);
+        if (u) u.email = cleanNew;
       }
 
       // Update in admins
-      const adminIdx = db.admins.findIndex((a: any) => (a.email || a) === email);
-      if (adminIdx !== -1) {
-        if (typeof db.admins[adminIdx] === 'string') {
-          db.admins[adminIdx] = newEmail;
-        } else {
-          db.admins[adminIdx].email = newEmail;
-        }
+      if (db.admins) {
+        db.admins.forEach((a: any) => {
+          if (typeof a === 'string' && a.toLowerCase() === email) a = cleanNew;
+          else if (a && a.email && a.email.toLowerCase() === email) a.email = cleanNew;
+        });
       }
 
       // Update in accessKeys
       if (db.accessKeys) {
         db.accessKeys.forEach(k => {
-          if (k.ownerEmail === email) {
-            k.ownerEmail = newEmail;
-          }
+          if (k.ownerEmail?.toLowerCase() === email) k.ownerEmail = cleanNew;
         });
       }
 
-      // Update in users
-      if (db.users) {
-        const user = db.users.find(u => u.email === email);
-        if (user) {
-          user.email = newEmail;
-        }
-      }
-
       writeDB(db);
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ success: true, message: `Email updated from ${email} to ${cleanNew}` });
     }
 
-    if (action === 'delete') {
-      const targetAdmin = admins.find(a => a.email === email);
-      if (targetAdmin?.role === 'super') {
-         return NextResponse.json({ error: 'Cannot delete Super Admin' }, { status: 403 });
+    // 6. Toggle Status (Suspend / Activate)
+    if (action === 'toggle_status') {
+      if (email === auth.email) {
+        return NextResponse.json({ error: 'You cannot suspend your own account' }, { status: 400 });
       }
 
-      // Remove from users
-      if (db.users) {
-        db.users = db.users.filter(u => u.email !== email);
-      }
-      
-      writeDB(db);
-      return NextResponse.json({ success: true });
+      const nextStatus = targetUser.status === 'suspended' ? 'active' : 'suspended';
+      saveUser({ email, status: nextStatus });
+      return NextResponse.json({ 
+        success: true, 
+        message: nextStatus === 'suspended' ? `Account ${email} suspended` : `Account ${email} activated` 
+      });
     }
 
-    return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed' }, { status: 500 });
+    // 7. Update Storage Quota
+    if (action === 'update_quota') {
+      const quota = parseInt(storageQuotaGb);
+      if (isNaN(quota)) {
+        return NextResponse.json({ error: 'Invalid storage quota' }, { status: 400 });
+      }
+      saveUser({ email, storageQuotaGb: quota });
+      return NextResponse.json({ success: true, message: `Quota updated to ${quota < 0 ? 'Unlimited' : quota + ' GB'}` });
+    }
+
+    // 8. Delete User
+    if (action === 'delete_user') {
+      if (email === auth.email) {
+        return NextResponse.json({ error: 'You cannot delete your own account' }, { status: 400 });
+      }
+
+      const deleted = deleteUserRecord(email);
+      if (!deleted) {
+        return NextResponse.json({ error: 'Cannot delete protected Super Admin account' }, { status: 403 });
+      }
+
+      return NextResponse.json({ success: true, message: `User ${email} deleted successfully` });
+    }
+
+    return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
+
+  } catch (error: any) {
+    console.error('Admin users API error:', error);
+    return NextResponse.json({ error: error.message || 'Operation failed' }, { status: 500 });
   }
 }

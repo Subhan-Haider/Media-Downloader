@@ -17,41 +17,71 @@ import {
   Lock,
   ArrowRight,
   Shield,
-  RefreshCw
+  RefreshCw,
+  Zap,
+  CheckCircle2,
+  Download
 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(true);
-  const [currentUser, setCurrentUser] = useState<{ email: string | null; isAdmin: boolean } | null>(null);
+  const router = useRouter();
 
+  // Initial Auth Check
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [currentUser, setCurrentUser] = useState<{
+    email: string | null;
+    role: string | null;
+    isAdmin: boolean;
+    isSuperAdmin: boolean;
+  } | null>(null);
+
+  // Form State
+  const [activeTab, setActiveTab] = useState<'google' | 'email'>('google');
+  const [emailInput, setEmailInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+
+  // Email OTP Flow
+  const [emailSent, setEmailSent] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  // 2FA Flow
   const [idToken, setIdToken] = useState<string | null>(null);
-  const [totpState, setTotpState] = useState<'none' | 'setup' | 'verify'>('none');
+  const [authenticatedEmail, setAuthenticatedEmail] = useState<string | null>(null);
+  const [step, setStep] = useState<'login' | 'verify_2fa' | 'setup_2fa' | 'show_backup_codes'>('login');
+  const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [authMethod, setAuthMethod] = useState<'totp' | 'email' | 'backup'>('totp');
+  const [backupCodeInput, setBackupCodeInput] = useState('');
+
+  // 2FA Setup Data
   const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
   const [secretKey, setSecretKey] = useState<string | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
-  const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
-  const [authMethod, setAuthMethod] = useState<'totp' | 'email'>('totp');
-  const [emailCountdown, setEmailCountdown] = useState(0);
+  const [backupCodes, setBackupCodes] = useState<string[]>([]);
+  const [copiedBackupCodes, setCopiedBackupCodes] = useState(false);
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const router = useRouter();
 
-  // Check if already authenticated
+  // Check if session is already active
   useEffect(() => {
     async function checkAuth() {
       try {
         const res = await fetch('/api/auth/me');
         if (res.ok) {
           const data = await res.json();
-          if (data.isAdmin) {
-            setCurrentUser({ email: data.email, isAdmin: true });
+          if (data.authenticated && data.email) {
+            setCurrentUser({
+              email: data.email,
+              role: data.role,
+              isAdmin: data.isAdmin,
+              isSuperAdmin: data.isSuperAdmin,
+            });
           }
         }
       } catch (e) {
-        console.error(e);
+        console.error('Session check error', e);
       } finally {
         setCheckingSession(false);
       }
@@ -59,21 +89,25 @@ export default function LoginPage() {
     checkAuth();
   }, []);
 
-  // Email resend countdown timer
+  // Resend cooldown timer
   useEffect(() => {
-    if (emailCountdown > 0) {
-      const timer = setTimeout(() => setEmailCountdown(c => c - 1), 1000);
+    if (resendCooldown > 0) {
+      const timer = setTimeout(() => setResendCooldown(c => c - 1), 1000);
       return () => clearTimeout(timer);
     }
-  }, [emailCountdown]);
+  }, [resendCooldown]);
 
-  const handleLogin = async () => {
+  // Google Sign-In Handler
+  const handleGoogleLogin = async () => {
     setLoading(true);
     setError(null);
+    setInfoMessage(null);
+
     try {
       const user = await signInWithGoogle();
       const token = await user.getIdToken();
       setIdToken(token);
+      setAuthenticatedEmail(user.email || null);
 
       const res = await fetch('/api/auth/session', {
         method: 'POST',
@@ -84,96 +118,220 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (res.ok) {
-        if (data.setupTotp) {
+        if (data.setup2FA) {
           setQrCodeUrl(data.qrCode);
           setSecretKey(data.secret);
-          setTotpState('setup');
+          setStep('setup_2fa');
           setTimeout(() => inputRefs.current[0]?.focus(), 150);
-        } else if (data.requiresTotp) {
-          setTotpState('verify');
+        } else if (data.requires2FA) {
+          setStep('verify_2fa');
+          setAuthMethod(data.preferredMethod || 'totp');
           setTimeout(() => inputRefs.current[0]?.focus(), 150);
         } else if (data.success) {
-          window.location.href = '/admin';
+          window.location.href = data.redirectUrl || '/';
         }
       } else {
         setError(data.error || 'Failed to authenticate');
       }
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'An error occurred during sign in');
+      setError(err.message || 'Google sign in was cancelled or encountered an error.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleVerifyTotp = async (codeOverride?: string) => {
+  // Send Email OTP Code
+  const handleSendEmailOtp = async () => {
+    if (!emailInput || !emailInput.includes('@')) {
+      setError('Please enter a valid email address');
+      return;
+    }
+    if (resendCooldown > 0) return;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailInput.trim(), purpose: 'login' }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        setEmailSent(true);
+        setAuthenticatedEmail(emailInput.trim());
+        setResendCooldown(60);
+        setInfoMessage(data.message || `Verification code sent to ${emailInput.trim()}`);
+        setDigits(['', '', '', '', '', '']);
+        setTimeout(() => inputRefs.current[0]?.focus(), 150);
+      } else {
+        setError(data.error || 'Could not send verification email');
+      }
+    } catch (e) {
+      setError('Network error while requesting verification code');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Verify Email Login Code
+  const handleVerifyEmailLogin = async (codeOverride?: string) => {
     const code = codeOverride || digits.join('');
     if (!code || code.length !== 6) {
       setError('Please enter all 6 digits');
       return;
     }
+
     setLoading(true);
     setError(null);
+
     try {
       const res = await fetch('/api/auth/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken, totpCode: code, authMethod }),
+        body: JSON.stringify({
+          email: authenticatedEmail || emailInput.trim(),
+          emailOtpCode: code,
+        }),
       });
+
       const data = await res.json();
-      if (res.ok && data.success) {
-        window.location.href = '/admin';
+
+      if (res.ok) {
+        if (data.setup2FA) {
+          setQrCodeUrl(data.qrCode);
+          setSecretKey(data.secret);
+          setStep('setup_2fa');
+          setDigits(['', '', '', '', '', '']);
+          setTimeout(() => inputRefs.current[0]?.focus(), 150);
+        } else if (data.requires2FA) {
+          setStep('verify_2fa');
+          setAuthMethod(data.preferredMethod || 'totp');
+          setDigits(['', '', '', '', '', '']);
+          setTimeout(() => inputRefs.current[0]?.focus(), 150);
+        } else if (data.success) {
+          window.location.href = data.redirectUrl || '/';
+        }
       } else {
-        setError(data.error || 'Invalid 2FA code');
-        // Clear digits on error
+        setError(data.error || 'Invalid verification code');
         setDigits(['', '', '', '', '', '']);
         setTimeout(() => inputRefs.current[0]?.focus(), 100);
       }
-    } catch (err: any) {
-      setError('Failed to verify code');
+    } catch (e) {
+      setError('Failed to verify code. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSendEmailOtp = async () => {
-    if (emailCountdown > 0) return;
+  // Verify 2FA (TOTP / Email / Backup)
+  const handleVerify2FA = async (codeOverride?: string) => {
+    const code = authMethod === 'backup' ? backupCodeInput.trim() : (codeOverride || digits.join(''));
+    if (!code) {
+      setError('Please enter your authentication code');
+      return;
+    }
+
     setLoading(true);
     setError(null);
+
     try {
+      const payload: any = {
+        totpCode: code,
+        authMethod,
+      };
+
+      if (idToken) {
+        payload.idToken = idToken;
+      } else if (authenticatedEmail) {
+        payload.email = authenticatedEmail;
+      }
+
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        if (data.backupCodes && data.backupCodes.length > 0) {
+          setBackupCodes(data.backupCodes);
+          setStep('show_backup_codes');
+        } else {
+          window.location.href = data.redirectUrl || '/';
+        }
+      } else {
+        setError(data.error || 'Invalid 2FA code. Please try again.');
+        if (authMethod !== 'backup') {
+          setDigits(['', '', '', '', '', '']);
+          setTimeout(() => inputRefs.current[0]?.focus(), 100);
+        }
+      }
+    } catch (e) {
+      setError('Verification error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Send 2FA Email Code (if user chooses email 2FA)
+  const handleSend2FAEmailOtp = async () => {
+    if (resendCooldown > 0) return;
+    setLoading(true);
+    setError(null);
+
+    try {
+      const payload: any = { purpose: '2fa' };
+      if (idToken) payload.idToken = idToken;
+      else if (authenticatedEmail) payload.email = authenticatedEmail;
+
       const res = await fetch('/api/auth/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken }),
+        body: JSON.stringify(payload),
       });
+
+      const data = await res.json();
       if (res.ok) {
         setAuthMethod('email');
-        setTotpState('verify');
-        setEmailCountdown(60);
+        setResendCooldown(60);
+        setInfoMessage(data.message || 'Verification code sent to your email.');
         setDigits(['', '', '', '', '', '']);
-        setTimeout(() => inputRefs.current[0]?.focus(), 150);
+        setTimeout(() => inputRefs.current[0]?.focus(), 100);
       } else {
-        const data = await res.json();
-        setError(data.error || 'Failed to send email verification');
+        setError(data.error || 'Failed to send 2FA email');
       }
-    } catch (err: any) {
-      setError('An error occurred while sending email');
+    } catch (e) {
+      setError('Network error');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDigitChange = (index: number, value: string) => {
-    // Handle paste of 6 digits
-    const cleaned = value.replace(/\D/g, '');
+  // Digit Input Handlers (auto-advance, backspace, paste)
+  const handleDigitChange = (index: number, val: string) => {
+    const cleaned = val.replace(/\D/g, '');
+
+    // Handle full paste
     if (cleaned.length > 1) {
       const nextDigits = [...digits];
       for (let i = 0; i < 6; i++) {
         nextDigits[i] = cleaned[i] || '';
       }
       setDigits(nextDigits);
+
       if (cleaned.length === 6) {
-        handleVerifyTotp(cleaned);
+        if (step === 'login' && emailSent) {
+          handleVerifyEmailLogin(cleaned);
+        } else if (step === 'verify_2fa' || step === 'setup_2fa') {
+          handleVerify2FA(cleaned);
+        }
       } else {
         const nextIdx = Math.min(cleaned.length, 5);
         inputRefs.current[nextIdx]?.focus();
@@ -191,7 +349,11 @@ export default function LoginPage() {
 
     const fullCode = nextDigits.join('');
     if (fullCode.length === 6 && !nextDigits.includes('')) {
-      handleVerifyTotp(fullCode);
+      if (step === 'login' && emailSent) {
+        handleVerifyEmailLogin(fullCode);
+      } else if (step === 'verify_2fa' || step === 'setup_2fa') {
+        handleVerify2FA(fullCode);
+      }
     }
   };
 
@@ -200,7 +362,10 @@ export default function LoginPage() {
       inputRefs.current[index - 1]?.focus();
     } else if (e.key === 'Enter') {
       const code = digits.join('');
-      if (code.length === 6) handleVerifyTotp(code);
+      if (code.length === 6) {
+        if (step === 'login' && emailSent) handleVerifyEmailLogin(code);
+        else handleVerify2FA(code);
+      }
     }
   };
 
@@ -212,13 +377,12 @@ export default function LoginPage() {
     }
   };
 
-  const resetToStart = () => {
-    setTotpState('none');
-    setError(null);
-    setDigits(['', '', '', '', '', '']);
-    setQrCodeUrl(null);
-    setSecretKey(null);
-    setAuthMethod('totp');
+  const handleCopyBackupCodes = () => {
+    if (backupCodes.length > 0) {
+      navigator.clipboard.writeText(backupCodes.join('\n'));
+      setCopiedBackupCodes(true);
+      setTimeout(() => setCopiedBackupCodes(false), 2000);
+    }
   };
 
   const handleLogout = async () => {
@@ -231,6 +395,26 @@ export default function LoginPage() {
     }
   };
 
+  const resetAll = () => {
+    setStep('login');
+    setEmailSent(false);
+    setError(null);
+    setInfoMessage(null);
+    setDigits(['', '', '', '', '', '']);
+    setIdToken(null);
+    setAuthenticatedEmail(null);
+    setAuthMethod('totp');
+    setBackupCodeInput('');
+  };
+
+  if (checkingSession) {
+    return (
+      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Loader2 size={32} className="animate-spin text-emerald-600" style={{ animation: 'spin 1s linear infinite' }} />
+      </div>
+    );
+  }
+
   return (
     <div style={{
       minHeight: 'calc(100vh - 120px)',
@@ -238,19 +422,20 @@ export default function LoginPage() {
       alignItems: 'center',
       justifyContent: 'center',
       padding: '2rem 1rem',
-      position: 'relative',
-      overflow: 'hidden'
+      background: '#ffffff',
+      fontFamily: 'inherit',
+      position: 'relative'
     }}>
-      {/* Dynamic Aura Orbs */}
+      
+      {/* Background ambient light */}
       <div style={{
         position: 'absolute',
-        top: '20%',
+        top: '15%',
         left: '50%',
         transform: 'translateX(-50%)',
-        width: '500px',
+        width: '600px',
         height: '400px',
-        background: 'radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, rgba(244, 63, 94, 0.12) 50%, transparent 80%)',
-        filter: 'blur(50px)',
+        background: 'radial-gradient(circle, rgba(16, 185, 129, 0.08) 0%, rgba(5, 150, 105, 0.03) 50%, transparent 80%)',
         pointerEvents: 'none',
         zIndex: 0
       }} />
@@ -260,484 +445,837 @@ export default function LoginPage() {
         zIndex: 1,
         width: '100%',
         maxWidth: '460px',
-        background: 'rgba(255, 255, 255, 0.85)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
+        background: '#ffffff',
         borderRadius: '28px',
-        border: '1px solid rgba(255, 255, 255, 0.6)',
-        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(99, 102, 241, 0.08), 0 8px 24px -4px rgba(0, 0, 0, 0.04)',
-        padding: '2.75rem 2.25rem',
+        border: '1px solid #e5e7eb',
+        boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(16, 185, 129, 0.05)',
+        padding: '2.5rem 2rem',
         textAlign: 'center',
         transition: 'all 0.3s ease'
       }}>
-        
-        {/* Top Badge */}
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '6px 14px',
-          borderRadius: '9999px',
-          background: 'rgba(99, 102, 241, 0.1)',
-          color: '#4f46e5',
-          fontSize: '0.825rem',
-          fontWeight: 600,
-          marginBottom: '1.25rem',
-          letterSpacing: '0.02em'
-        }}>
-          <Shield size={14} />
-          <span>Admin Security Portal</span>
-        </div>
 
-        {/* Icon & Heading */}
-        <div style={{ marginBottom: '1.5rem' }}>
+        {/* Brand Header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '1.25rem' }}>
           <div style={{
-            width: '68px',
-            height: '68px',
-            margin: '0 auto 1.25rem auto',
-            borderRadius: '22px',
-            background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
-            color: 'white',
+            width: '42px',
+            height: '42px',
+            borderRadius: '12px',
+            background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 12px 24px -6px rgba(79, 70, 229, 0.4)'
+            boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
           }}>
-            {totpState === 'none' ? <Lock size={32} /> : <ShieldCheck size={32} />}
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
           </div>
-
-          <h1 style={{
-            fontSize: '1.75rem',
-            fontWeight: 800,
-            letterSpacing: '-0.03em',
-            color: '#0f172a',
-            margin: '0 0 0.5rem 0',
-            lineHeight: 1.2
-          }}>
-            {totpState === 'none' ? 'Admin Access' : 'Two-Step Verification'}
-          </h1>
-          
-          <p style={{
-            fontSize: '0.925rem',
-            color: '#64748b',
-            lineHeight: '1.5',
-            margin: 0
-          }}>
-            {totpState === 'none'
-              ? 'Sign in with your authorized Google administrator account'
-              : totpState === 'setup'
-                ? 'Scan the QR code with your Authenticator app and enter the 6-digit code'
-                : authMethod === 'email'
-                  ? 'Enter the 6-digit code sent to your email inbox'
-                  : 'Enter the 6-digit code from your Authenticator app'}
-          </p>
+          <span style={{ fontSize: '1.5rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#0f172a' }}>
+            Media<span style={{ color: '#059669' }}>Load</span>
+          </span>
         </div>
 
-        {/* Error Alert */}
-        {error && (
-          <div style={{
-            background: '#fef2f2',
-            border: '1px solid #fee2e2',
-            color: '#dc2626',
-            padding: '0.85rem 1rem',
-            borderRadius: '14px',
-            marginBottom: '1.5rem',
-            fontSize: '0.875rem',
-            fontWeight: 500,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            textAlign: 'left'
-          }}>
-            <AlertCircle size={18} style={{ flexShrink: 0 }} />
-            <span>{error}</span>
-          </div>
-        )}
+        {/* ALREADY LOGGED IN VIEW */}
+        {currentUser ? (
+          <div>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 14px',
+              borderRadius: '9999px',
+              background: '#ecfdf5',
+              color: '#059669',
+              fontSize: '0.85rem',
+              fontWeight: 700,
+              marginBottom: '1.25rem'
+            }}>
+              <CheckCircle2 size={16} />
+              <span>Signed In</span>
+            </div>
 
-        {/* Already logged in check */}
-        {checkingSession ? (
-          <div style={{ padding: '2rem 0', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-            <Loader2 className="animate-spin" size={18} />
-            <span style={{ fontSize: '0.9rem' }}>Verifying session...</span>
-          </div>
-        ) : currentUser?.isAdmin && totpState === 'none' ? (
-          <div style={{
-            background: 'rgba(99, 102, 241, 0.05)',
-            border: '1px solid rgba(99, 102, 241, 0.15)',
-            borderRadius: '18px',
-            padding: '1.5rem',
-            marginBottom: '1.5rem',
-            textAlign: 'left'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontWeight: 600, fontSize: '0.85rem', marginBottom: '0.5rem' }}>
-              <Check size={16} /> Active Session Detected
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem 0' }}>
+              Welcome Back
+            </h1>
+            <p style={{ fontSize: '0.95rem', color: '#64748b', margin: '0 0 1.5rem 0', wordBreak: 'break-all' }}>
+              {currentUser.email}
+            </p>
+
+            <div style={{ display: 'inline-block', padding: '4px 12px', borderRadius: '8px', background: '#f1f5f9', color: '#334155', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '2rem' }}>
+              Role: {currentUser.role?.replace('_', ' ') || 'User'}
             </div>
-            <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#1e293b', marginBottom: '1rem', wordBreak: 'break-all' }}>
-              {currentUser.email || 'Admin User'}
-            </div>
-            
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <Link
-                href="/admin"
-                style={{
-                  flex: 1,
-                  background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
-                  color: 'white',
-                  padding: '0.75rem',
-                  borderRadius: '12px',
-                  fontWeight: 600,
-                  fontSize: '0.9rem',
-                  textAlign: 'center',
-                  textDecoration: 'none',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)'
-                }}
-              >
-                Dashboard <ArrowRight size={15} />
-              </Link>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {currentUser.isAdmin ? (
+                <Link
+                  href="/admin"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    padding: '0.85rem',
+                    borderRadius: '14px',
+                    background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                    color: 'white',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    boxShadow: '0 8px 18px rgba(16, 185, 129, 0.25)'
+                  }}
+                >
+                  <Shield size={18} />
+                  Open Admin Dashboard
+                </Link>
+              ) : (
+                <Link
+                  href="/"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    padding: '0.85rem',
+                    borderRadius: '14px',
+                    background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                    color: 'white',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    boxShadow: '0 8px 18px rgba(16, 185, 129, 0.25)'
+                  }}
+                >
+                  <Download size={18} />
+                  Go to Downloader
+                </Link>
+              )}
+
               <button
                 onClick={handleLogout}
                 style={{
-                  background: '#f1f5f9',
-                  color: '#475569',
-                  border: 'none',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '12px',
+                  padding: '0.8rem',
+                  borderRadius: '14px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  color: '#ef4444',
                   fontWeight: 600,
-                  fontSize: '0.9rem',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
                 }}
               >
                 Sign Out
               </button>
             </div>
           </div>
-        ) : totpState === 'none' ? (
-          <>
-            <button
-              onClick={handleLogin}
-              disabled={loading}
-              style={{
-                background: '#ffffff',
-                color: '#1e293b',
-                border: '1px solid #e2e8f0',
-                padding: '0.95rem 1.5rem',
-                borderRadius: '16px',
-                fontSize: '1rem',
-                fontWeight: 600,
-                cursor: loading ? 'not-allowed' : 'pointer',
-                opacity: loading ? 0.75 : 1,
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '12px',
-                boxShadow: '0 2px 6px rgba(0, 0, 0, 0.04), 0 10px 15px -3px rgba(0, 0, 0, 0.02)',
-                transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
-              }}
-              onMouseEnter={(e) => {
-                if (!loading) {
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                  e.currentTarget.style.boxShadow = '0 6px 16px rgba(0, 0, 0, 0.08)';
-                  e.currentTarget.style.borderColor = '#cbd5e1';
-                }
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.04)';
-                e.currentTarget.style.borderColor = '#e2e8f0';
-              }}
-            >
-              {loading ? (
-                <Loader2 size={20} className="animate-spin" color="#4f46e5" />
-              ) : (
-                <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                </svg>
-              )}
-              <span>{loading ? 'Authenticating with Google...' : 'Continue with Google'}</span>
-            </button>
+        ) : step === 'login' ? (
+          /* STEP 1: LOGIN (GOOGLE OR EMAIL) */
+          <div>
+            <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.4rem 0', letterSpacing: '-0.02em' }}>
+              Sign in to your account
+            </h1>
+            <p style={{ fontSize: '0.9rem', color: '#64748b', margin: '0 0 1.5rem 0' }}>
+              Access your downloads, high-speed queue, and private vault.
+            </p>
 
-            {/* Portal Navigation Options */}
+            {/* Login Tabs */}
             <div style={{
-              marginTop: '2rem',
-              paddingTop: '1.5rem',
-              borderTop: '1px solid rgba(0, 0, 0, 0.06)',
               display: 'flex',
-              flexDirection: 'column',
-              gap: '0.75rem'
+              background: '#f1f5f9',
+              padding: '4px',
+              borderRadius: '14px',
+              marginBottom: '1.5rem',
+              gap: '4px'
             }}>
-              <Link 
-                href="/private"
+              <button
+                type="button"
+                onClick={() => { setActiveTab('google'); setError(null); setEmailSent(false); }}
                 style={{
-                  color: '#64748b',
-                  fontSize: '0.875rem',
-                  textDecoration: 'none',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  transition: 'color 0.2s'
+                  flex: 1,
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: activeTab === 'google' ? '#ffffff' : 'transparent',
+                  color: activeTab === 'google' ? '#0f172a' : '#64748b',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                  boxShadow: activeTab === 'google' ? '0 2px 6px rgba(0,0,0,0.06)' : 'none',
+                  transition: 'all 0.2s'
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#4f46e5')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
               >
-                <span>Have an invite key? Go to User Portal</span>
-                <ArrowRight size={14} />
-              </Link>
+                Google 1-Tap
+              </button>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('email'); setError(null); }}
+                style={{
+                  flex: 1,
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: activeTab === 'email' ? '#ffffff' : 'transparent',
+                  color: activeTab === 'email' ? '#0f172a' : '#64748b',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                  boxShadow: activeTab === 'email' ? '0 2px 6px rgba(0,0,0,0.06)' : 'none',
+                  transition: 'all 0.2s'
+                }}
+              >
+                Email Code
+              </button>
             </div>
-          </>
-        ) : (
-          /* 2FA Setup / Verification View */
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.25rem', width: '100%' }}>
-            
-            {totpState === 'setup' && qrCodeUrl && authMethod === 'totp' && (
-              <div style={{
-                background: '#ffffff',
-                padding: '1.25rem',
-                borderRadius: '20px',
-                border: '1px solid #e2e8f0',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.03)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                width: '100%'
-              }}>
-                <div style={{
-                  padding: '8px',
-                  background: '#ffffff',
-                  borderRadius: '16px',
-                  border: '1px solid #f1f5f9',
-                  marginBottom: '1rem',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.02)'
-                }}>
-                  <img 
-                    src={qrCodeUrl} 
-                    alt="Authenticator QR Code" 
-                    style={{ width: '175px', height: '175px', display: 'block', borderRadius: '8px' }} 
-                  />
-                </div>
 
-                {secretKey && (
-                  <div style={{ width: '100%' }}>
-                    <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600, marginBottom: '4px' }}>
-                      Manual Setup Key
+            {/* Error & Info Alerts */}
+            {error && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '0.75rem 1rem',
+                borderRadius: '12px',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#b91c1c',
+                fontSize: '0.85rem',
+                marginBottom: '1.25rem',
+                textAlign: 'left'
+              }}>
+                <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {infoMessage && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '0.75rem 1rem',
+                borderRadius: '12px',
+                background: '#f0fdf4',
+                border: '1px solid #bbf7d0',
+                color: '#15803d',
+                fontSize: '0.85rem',
+                marginBottom: '1.25rem',
+                textAlign: 'left'
+              }}>
+                <CheckCircle2 size={16} style={{ flexShrink: 0 }} />
+                <span>{infoMessage}</span>
+              </div>
+            )}
+
+            {activeTab === 'google' ? (
+              /* Google Sign In Button */
+              <div>
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  disabled={loading}
+                  style={{
+                    width: '100%',
+                    padding: '0.9rem 1.25rem',
+                    borderRadius: '16px',
+                    border: '1.5px solid #e2e8f0',
+                    background: '#ffffff',
+                    color: '#0f172a',
+                    fontWeight: 700,
+                    fontSize: '0.95rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '12px',
+                    cursor: loading ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.04)',
+                    transition: 'all 0.2s',
+                    opacity: loading ? 0.7 : 1
+                  }}
+                >
+                  {loading ? (
+                    <Loader2 size={20} className="animate-spin text-emerald-600" />
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24Z"/>
+                      <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15Z"/>
+                      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"/>
+                    </svg>
+                  )}
+                  <span>Continue with Google</span>
+                </button>
+
+                <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center', color: '#94a3b8', fontSize: '0.8rem' }}>
+                  <ShieldCheck size={14} color="#10b981" />
+                  <span>Instant 1-click verification & 2FA protection</span>
+                </div>
+              </div>
+            ) : (
+              /* Email OTP Sign In Form */
+              <div>
+                {!emailSent ? (
+                  <form onSubmit={(e) => { e.preventDefault(); handleSendEmailOtp(); }}>
+                    <div style={{ marginBottom: '1rem', textAlign: 'left' }}>
+                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                        Email Address
+                      </label>
+                      <div style={{ position: 'relative' }}>
+                        <Mail size={18} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+                        <input
+                          type="email"
+                          placeholder="you@example.com"
+                          value={emailInput}
+                          onChange={(e) => setEmailInput(e.target.value)}
+                          required
+                          style={{
+                            width: '100%',
+                            padding: '0.85rem 1rem 0.85rem 2.6rem',
+                            borderRadius: '14px',
+                            border: '1.5px solid #e2e8f0',
+                            fontSize: '0.95rem',
+                            outline: 'none',
+                            color: '#0f172a',
+                            boxSizing: 'border-box'
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      padding: '8px 12px',
-                      borderRadius: '10px',
-                      fontSize: '0.825rem',
-                      color: '#334155'
-                    }}>
-                      <span style={{ fontFamily: 'monospace', fontWeight: 700, letterSpacing: '0.05em', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {secretKey}
-                      </span>
+
+                    <button
+                      type="submit"
+                      disabled={loading || !emailInput}
+                      style={{
+                        width: '100%',
+                        padding: '0.85rem',
+                        borderRadius: '14px',
+                        background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                        color: 'white',
+                        fontWeight: 700,
+                        fontSize: '0.95rem',
+                        border: 'none',
+                        cursor: loading ? 'not-allowed' : 'pointer',
+                        boxShadow: '0 8px 18px rgba(16, 185, 129, 0.25)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        opacity: loading ? 0.7 : 1
+                      }}
+                    >
+                      {loading ? <Loader2 size={18} className="animate-spin" /> : <Zap size={18} />}
+                      <span>Send Verification Code</span>
+                    </button>
+                  </form>
+                ) : (
+                  <div>
+                    <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.25rem' }}>
+                      Enter the 6-digit code sent to <strong>{authenticatedEmail}</strong>
+                    </p>
+
+                    {/* 6 Digit Input Boxes */}
+                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginBottom: '1.5rem' }}>
+                      {digits.map((digit, i) => (
+                        <input
+                          key={i}
+                          ref={(el) => { inputRefs.current[i] = el; }}
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={digit}
+                          onChange={(e) => handleDigitChange(i, e.target.value)}
+                          onKeyDown={(e) => handleKeyDown(i, e)}
+                          style={{
+                            width: '46px',
+                            height: '52px',
+                            borderRadius: '12px',
+                            border: digit ? '2px solid #059669' : '1.5px solid #e2e8f0',
+                            textAlign: 'center',
+                            fontSize: '1.35rem',
+                            fontWeight: 800,
+                            color: '#0f172a',
+                            background: digit ? '#f0fdf4' : '#ffffff',
+                            outline: 'none',
+                            boxShadow: digit ? '0 2px 8px rgba(16, 185, 129, 0.15)' : 'none',
+                            transition: 'all 0.15s'
+                          }}
+                        />
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleVerifyEmailLogin()}
+                      disabled={loading || digits.join('').length !== 6}
+                      style={{
+                        width: '100%',
+                        padding: '0.85rem',
+                        borderRadius: '14px',
+                        background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                        color: 'white',
+                        fontWeight: 700,
+                        fontSize: '0.95rem',
+                        border: 'none',
+                        cursor: loading ? 'not-allowed' : 'pointer',
+                        boxShadow: '0 8px 18px rgba(16, 185, 129, 0.25)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        marginBottom: '1rem'
+                      }}
+                    >
+                      {loading ? <Loader2 size={18} className="animate-spin" /> : <ArrowRight size={18} />}
+                      <span>Verify & Continue</span>
+                    </button>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.825rem' }}>
                       <button
-                        onClick={handleCopySecret}
+                        type="button"
+                        onClick={() => setEmailSent(false)}
+                        style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}
+                      >
+                        Change Email
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSendEmailOtp}
+                        disabled={resendCooldown > 0}
                         style={{
-                          background: copiedSecret ? '#ecfdf5' : '#eef2ff',
-                          color: copiedSecret ? '#059669' : '#4f46e5',
+                          background: 'transparent',
                           border: 'none',
-                          padding: '4px 8px',
-                          borderRadius: '6px',
-                          fontSize: '0.75rem',
+                          color: resendCooldown > 0 ? '#94a3b8' : '#059669',
                           fontWeight: 600,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          transition: 'all 0.15s'
+                          cursor: resendCooldown > 0 ? 'default' : 'pointer'
                         }}
                       >
-                        {copiedSecret ? <Check size={12} /> : <Copy size={12} />}
-                        <span>{copiedSecret ? 'Copied' : 'Copy'}</span>
+                        {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
                       </button>
                     </div>
                   </div>
                 )}
               </div>
             )}
+          </div>
+        ) : step === 'verify_2fa' ? (
+          /* STEP 2: VERIFY 2FA */
+          <div>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 14px',
+              borderRadius: '9999px',
+              background: '#ecfdf5',
+              color: '#059669',
+              fontSize: '0.825rem',
+              fontWeight: 700,
+              marginBottom: '1.25rem'
+            }}>
+              <Shield size={14} />
+              <span>Two-Factor Authentication</span>
+            </div>
 
-            {authMethod === 'email' && (
+            <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.4rem 0' }}>
+              Security Verification
+            </h1>
+            <p style={{ fontSize: '0.9rem', color: '#64748b', margin: '0 0 1.5rem 0' }}>
+              {authMethod === 'backup'
+                ? 'Enter one of your 8-character emergency backup recovery codes.'
+                : authMethod === 'email'
+                ? `Enter the 6-digit code sent to ${authenticatedEmail}.`
+                : 'Open your Authenticator app (Google Authenticator, Authy, or 1Password) and enter the 6-digit code.'}
+            </p>
+
+            {error && (
               <div style={{
-                background: '#ecfdf5',
-                border: '1px solid #d1fae5',
-                color: '#065f46',
-                padding: '0.9rem',
-                borderRadius: '14px',
-                width: '100%',
-                fontSize: '0.875rem',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px'
+                gap: '8px',
+                padding: '0.75rem 1rem',
+                borderRadius: '12px',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#b91c1c',
+                fontSize: '0.85rem',
+                marginBottom: '1.25rem',
+                textAlign: 'left'
               }}>
-                <Mail size={16} />
-                <span>Verification code sent to your Google email.</span>
+                <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                <span>{error}</span>
               </div>
             )}
 
-            {/* 6-Box PIN Code Input */}
-            <div style={{ width: '100%' }}>
+            {infoMessage && (
               <div style={{
                 display: 'flex',
-                justifyContent: 'center',
+                alignItems: 'center',
                 gap: '8px',
-                marginBottom: '1.25rem'
+                padding: '0.75rem 1rem',
+                borderRadius: '12px',
+                background: '#f0fdf4',
+                border: '1px solid #bbf7d0',
+                color: '#15803d',
+                fontSize: '0.85rem',
+                marginBottom: '1.25rem',
+                textAlign: 'left'
               }}>
-                {digits.map((digit, idx) => (
+                <CheckCircle2 size={16} style={{ flexShrink: 0 }} />
+                <span>{infoMessage}</span>
+              </div>
+            )}
+
+            {authMethod === 'backup' ? (
+              <div style={{ marginBottom: '1.5rem' }}>
+                <input
+                  type="text"
+                  placeholder="e.g. a1b2-c3d4"
+                  value={backupCodeInput}
+                  onChange={(e) => setBackupCodeInput(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '0.85rem 1rem',
+                    borderRadius: '14px',
+                    border: '1.5px solid #e2e8f0',
+                    fontSize: '1.1rem',
+                    fontWeight: 700,
+                    textAlign: 'center',
+                    letterSpacing: '0.1em',
+                    outline: 'none',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+            ) : (
+              /* 6-Digit Verification Boxes */
+              <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginBottom: '1.5rem' }}>
+                {digits.map((digit, i) => (
                   <input
-                    key={idx}
-                    ref={(el) => { inputRefs.current[idx] = el; }}
+                    key={i}
+                    ref={(el) => { inputRefs.current[i] = el; }}
                     type="text"
                     inputMode="numeric"
-                    maxLength={idx === 0 ? 6 : 1}
+                    maxLength={6}
                     value={digit}
-                    onChange={(e) => handleDigitChange(idx, e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(idx, e)}
+                    onChange={(e) => handleDigitChange(i, e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(i, e)}
                     style={{
                       width: '46px',
-                      height: '56px',
-                      fontSize: '1.5rem',
-                      fontWeight: 700,
+                      height: '52px',
+                      borderRadius: '12px',
+                      border: digit ? '2px solid #059669' : '1.5px solid #e2e8f0',
                       textAlign: 'center',
-                      borderRadius: '14px',
-                      border: digit ? '2px solid #6366f1' : '1px solid #cbd5e1',
-                      background: digit ? '#f5f3ff' : '#f8fafc',
-                      color: '#1e293b',
+                      fontSize: '1.35rem',
+                      fontWeight: 800,
+                      color: '#0f172a',
+                      background: digit ? '#f0fdf4' : '#ffffff',
                       outline: 'none',
-                      boxShadow: digit ? '0 0 0 3px rgba(99, 102, 241, 0.15)' : 'none',
-                      transition: 'all 0.15s ease'
-                    }}
-                    onFocus={(e) => {
-                      e.target.style.borderColor = '#6366f1';
-                      e.target.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.2)';
-                    }}
-                    onBlur={(e) => {
-                      if (!digit) {
-                        e.target.style.borderColor = '#cbd5e1';
-                        e.target.style.boxShadow = 'none';
-                      }
+                      transition: 'all 0.15s'
                     }}
                   />
                 ))}
               </div>
+            )}
 
-              <button
-                onClick={() => handleVerifyTotp()}
-                disabled={loading || digits.join('').length !== 6}
-                style={{
-                  background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
-                  color: 'white',
-                  border: 'none',
-                  padding: '0.95rem',
-                  borderRadius: '16px',
-                  fontSize: '1rem',
-                  fontWeight: 600,
-                  cursor: (loading || digits.join('').length !== 6) ? 'not-allowed' : 'pointer',
-                  opacity: (loading || digits.join('').length !== 6) ? 0.6 : 1,
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  boxShadow: '0 10px 20px -5px rgba(79, 70, 229, 0.4)',
-                  transition: 'all 0.2s'
-                }}
-              >
-                {loading ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />}
-                <span>{loading ? 'Verifying...' : 'Verify Code'}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => handleVerify2FA()}
+              disabled={loading || (authMethod === 'backup' ? !backupCodeInput : digits.join('').length !== 6)}
+              style={{
+                width: '100%',
+                padding: '0.85rem',
+                borderRadius: '14px',
+                background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                color: 'white',
+                fontWeight: 700,
+                fontSize: '0.95rem',
+                border: 'none',
+                cursor: loading ? 'not-allowed' : 'pointer',
+                boxShadow: '0 8px 18px rgba(16, 185, 129, 0.25)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                marginBottom: '1.25rem'
+              }}
+            >
+              {loading ? <Loader2 size={18} className="animate-spin" /> : <Lock size={18} />}
+              <span>Verify Code</span>
+            </button>
 
-            {/* Methods Switch & Back Button */}
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.65rem',
-              width: '100%',
-              marginTop: '0.5rem'
-            }}>
-              {authMethod === 'totp' ? (
+            {/* Alternative 2FA options */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.85rem' }}>
+              {authMethod === 'totp' && (
                 <button
-                  onClick={handleSendEmailOtp}
-                  disabled={loading || emailCountdown > 0}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: emailCountdown > 0 ? '#94a3b8' : '#4f46e5',
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                    cursor: (loading || emailCountdown > 0) ? 'not-allowed' : 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    padding: '0.35rem'
-                  }}
+                  type="button"
+                  onClick={handleSend2FAEmailOtp}
+                  style={{ background: 'transparent', border: 'none', color: '#059669', fontWeight: 600, cursor: 'pointer' }}
                 >
-                  <Mail size={15} />
-                  <span>
-                    {emailCountdown > 0 ? `Resend email code in ${emailCountdown}s` : 'Send verification code via email'}
-                  </span>
+                  Send code to email instead
+                </button>
+              )}
+
+              {authMethod !== 'backup' ? (
+                <button
+                  type="button"
+                  onClick={() => { setAuthMethod('backup'); setError(null); }}
+                  style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}
+                >
+                  Use emergency backup recovery code
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={() => { setAuthMethod('totp'); setError(null); }}
-                  disabled={loading}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#4f46e5',
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                    cursor: loading ? 'not-allowed' : 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    padding: '0.35rem'
-                  }}
+                  style={{ background: 'transparent', border: 'none', color: '#059669', fontWeight: 600, cursor: 'pointer' }}
                 >
-                  <Smartphone size={15} />
-                  <span>Use Authenticator App instead</span>
+                  Use Authenticator app code instead
                 </button>
               )}
 
               <button
-                onClick={resetToStart}
-                disabled={loading}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#64748b',
-                  fontSize: '0.85rem',
-                  fontWeight: 500,
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
-                  padding: '0.35rem'
-                }}
+                type="button"
+                onClick={resetAll}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', marginTop: '4px' }}
               >
-                <ArrowLeft size={14} />
-                <span>Back to Sign In</span>
+                Back to Sign In
               </button>
             </div>
           </div>
+        ) : step === 'setup_2fa' ? (
+          /* STEP 3: SETUP 2FA (FIRST TIME SETUP) */
+          <div>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 14px',
+              borderRadius: '9999px',
+              background: '#ecfdf5',
+              color: '#059669',
+              fontSize: '0.825rem',
+              fontWeight: 700,
+              marginBottom: '1rem'
+            }}>
+              <Shield size={14} />
+              <span>2FA Setup Required</span>
+            </div>
+
+            <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.35rem 0' }}>
+              Set up Authenticator App
+            </h1>
+            <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0 1.25rem 0' }}>
+              Scan the QR code below using Google Authenticator, Authy, or Apple Passwords.
+            </p>
+
+            {/* QR Code Frame */}
+            {qrCodeUrl && (
+              <div style={{
+                display: 'inline-block',
+                padding: '12px',
+                borderRadius: '16px',
+                background: '#ffffff',
+                border: '1.5px solid #e2e8f0',
+                boxShadow: '0 4px 14px rgba(0,0,0,0.06)',
+                marginBottom: '1rem'
+              }}>
+                <img src={qrCodeUrl} alt="2FA QR Code" width={180} height={180} style={{ display: 'block', borderRadius: '8px' }} />
+              </div>
+            )}
+
+            {/* Manual Secret Key */}
+            {secretKey && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '8px 12px',
+                borderRadius: '10px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                marginBottom: '1.25rem',
+                fontSize: '0.8rem',
+                fontFamily: 'monospace'
+              }}>
+                <span style={{ color: '#334155', letterSpacing: '0.05em' }}>{secretKey}</span>
+                <button
+                  type="button"
+                  onClick={handleCopySecret}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    background: copiedSecret ? '#ecfdf5' : 'transparent',
+                    border: 'none',
+                    color: copiedSecret ? '#059669' : '#64748b',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: '4px 8px',
+                    borderRadius: '6px'
+                  }}
+                >
+                  {copiedSecret ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{copiedSecret ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+            )}
+
+            <p style={{ fontSize: '0.85rem', color: '#0f172a', fontWeight: 600, marginBottom: '0.75rem' }}>
+              Enter the 6-digit code from your app to activate:
+            </p>
+
+            {/* 6 Digit Input Boxes */}
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginBottom: '1.25rem' }}>
+              {digits.map((digit, i) => (
+                <input
+                  key={i}
+                  ref={(el) => { inputRefs.current[i] = el; }}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={digit}
+                  onChange={(e) => handleDigitChange(i, e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(i, e)}
+                  style={{
+                    width: '44px',
+                    height: '50px',
+                    borderRadius: '12px',
+                    border: digit ? '2px solid #059669' : '1.5px solid #e2e8f0',
+                    textAlign: 'center',
+                    fontSize: '1.35rem',
+                    fontWeight: 800,
+                    color: '#0f172a',
+                    outline: 'none',
+                    transition: 'all 0.15s'
+                  }}
+                />
+              ))}
+            </div>
+
+            {error && (
+              <div style={{ color: '#ef4444', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                {error}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => handleVerify2FA()}
+              disabled={loading || digits.join('').length !== 6}
+              style={{
+                width: '100%',
+                padding: '0.85rem',
+                borderRadius: '14px',
+                background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                color: 'white',
+                fontWeight: 700,
+                fontSize: '0.95rem',
+                border: 'none',
+                cursor: loading ? 'not-allowed' : 'pointer',
+                boxShadow: '0 8px 18px rgba(16, 185, 129, 0.25)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
+            >
+              {loading ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
+              <span>Verify & Activate 2FA</span>
+            </button>
+          </div>
+        ) : (
+          /* STEP 4: BACKUP CODES DISPLAY (SAVED SAFELY) */
+          <div>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 14px',
+              borderRadius: '9999px',
+              background: '#ecfdf5',
+              color: '#059669',
+              fontSize: '0.85rem',
+              fontWeight: 700,
+              marginBottom: '1rem'
+            }}>
+              <CheckCircle2 size={16} />
+              <span>2FA Activated!</span>
+            </div>
+
+            <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.4rem 0' }}>
+              Save Your Backup Codes
+            </h1>
+            <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0 1.25rem 0' }}>
+              Save these one-time codes in a safe place. If you ever lose access to your authenticator app, each code can be used once to log in.
+            </p>
+
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '8px',
+              padding: '1rem',
+              borderRadius: '16px',
+              background: '#f8fafc',
+              border: '1.5px solid #e2e8f0',
+              fontFamily: 'monospace',
+              fontSize: '0.9rem',
+              fontWeight: 700,
+              color: '#0f172a',
+              marginBottom: '1.25rem'
+            }}>
+              {backupCodes.map((code, idx) => (
+                <div key={idx} style={{ padding: '4px', background: '#ffffff', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                  {code}
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '1.5rem' }}>
+              <button
+                type="button"
+                onClick={handleCopyBackupCodes}
+                style={{
+                  flex: 1,
+                  padding: '0.75rem',
+                  borderRadius: '12px',
+                  background: copiedBackupCodes ? '#ecfdf5' : '#ffffff',
+                  border: '1.5px solid ' + (copiedBackupCodes ? '#10b981' : '#e2e8f0'),
+                  color: copiedBackupCodes ? '#059669' : '#0f172a',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  cursor: 'pointer'
+                }}
+              >
+                {copiedBackupCodes ? <Check size={16} /> : <Copy size={16} />}
+                <span>{copiedBackupCodes ? 'Copied to Clipboard' : 'Copy All Codes'}</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => { window.location.href = '/'; }}
+              style={{
+                width: '100%',
+                padding: '0.85rem',
+                borderRadius: '14px',
+                background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                color: 'white',
+                fontWeight: 700,
+                fontSize: '0.95rem',
+                border: 'none',
+                cursor: 'pointer',
+                boxShadow: '0 8px 18px rgba(16, 185, 129, 0.25)'
+              }}
+            >
+              Continue to Application
+            </button>
+          </div>
         )}
+
       </div>
+
     </div>
   );
 }

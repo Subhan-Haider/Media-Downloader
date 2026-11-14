@@ -35,7 +35,28 @@ export interface AccessKey {
   isActive?: boolean;
 }
 
-export interface UserSettings {
+export type UserRole = 'super_admin' | 'admin' | 'moderator' | 'vip' | 'user';
+
+export interface UserRecord {
+  id: string;
+  email: string;
+  name?: string;
+  role: UserRole;
+  totpSecret?: string;
+  totpEnabled?: boolean;
+  totpRequired?: boolean;
+  preferred2FA?: 'totp' | 'email';
+  backupCodes?: string[];
+  emailOtpCode?: string;
+  emailOtpExpires?: number;
+  createdAt: number;
+  lastLoginAt?: number;
+  status?: 'active' | 'suspended';
+  storageQuotaGb?: number; // -1 for unlimited, 10, 50, etc.
+  spaceKey?: string;
+}
+
+export interface UserSettings extends Partial<UserRecord> {
   email: string;
   totpSecret?: string;
   totpEnabled?: boolean;
@@ -84,7 +105,7 @@ export interface DatabaseSchema {
   admins: any[];
   whitelist?: any[];
   accessKeys?: AccessKey[];
-  users?: UserSettings[];
+  users?: UserRecord[];
 }
 
 const defaultSchema: DatabaseSchema = {
@@ -308,6 +329,157 @@ export function setAdmins(admins: AdminUser[]) {
   const db = readDB();
   db.admins = admins;
   writeDB(db);
+}
+
+export function getUsers(): UserRecord[] {
+  const db = readDB();
+  const admins = getAdmins();
+  const users: UserRecord[] = [];
+  const existingUsers = (db.users || []) as any[];
+
+  // Normalize existing users
+  for (const u of existingUsers) {
+    if (!u || !u.email) continue;
+    const lowerEmail = u.email.trim().toLowerCase();
+    const adminMatch = admins.find(a => a.email.toLowerCase() === lowerEmail);
+    
+    let resolvedRole: UserRole = u.role || 'user';
+    if (adminMatch) {
+      if (adminMatch.role === 'super') resolvedRole = 'super_admin';
+      else if (adminMatch.role === 'full') resolvedRole = 'admin';
+      else if (adminMatch.role === 'limited') resolvedRole = 'moderator';
+    }
+
+    users.push({
+      id: u.id || ('usr_' + Math.random().toString(36).substring(2, 10)),
+      email: lowerEmail,
+      name: u.name,
+      role: resolvedRole,
+      totpSecret: u.totpSecret,
+      totpEnabled: !!u.totpEnabled,
+      totpRequired: u.totpRequired !== false,
+      preferred2FA: u.preferred2FA || 'totp',
+      backupCodes: u.backupCodes || [],
+      emailOtpCode: u.emailOtpCode,
+      emailOtpExpires: u.emailOtpExpires,
+      createdAt: u.createdAt || Date.now(),
+      lastLoginAt: u.lastLoginAt,
+      status: u.status || 'active',
+      storageQuotaGb: u.storageQuotaGb ?? (resolvedRole === 'super_admin' || resolvedRole === 'admin' ? -1 : 25),
+      spaceKey: u.spaceKey,
+    });
+  }
+
+  // Ensure all admins are in the users list
+  for (const admin of admins) {
+    const lowerEmail = admin.email.toLowerCase();
+    if (!users.some(u => u.email === lowerEmail)) {
+      const resolvedRole: UserRole = admin.role === 'super' ? 'super_admin' : admin.role === 'full' ? 'admin' : 'moderator';
+      users.push({
+        id: 'usr_' + Math.random().toString(36).substring(2, 10),
+        email: lowerEmail,
+        role: resolvedRole,
+        totpEnabled: false,
+        totpRequired: true,
+        preferred2FA: 'totp',
+        backupCodes: [],
+        createdAt: Date.now(),
+        status: 'active',
+        storageQuotaGb: -1,
+      });
+    }
+  }
+
+  return users;
+}
+
+export function getUserByEmail(email: string): UserRecord | null {
+  if (!email) return null;
+  const users = getUsers();
+  const lower = email.trim().toLowerCase();
+  return users.find(u => u.email === lower) || null;
+}
+
+export function saveUser(userData: Partial<UserRecord> & { email: string }): UserRecord {
+  const db = readDB();
+  db.users = (db.users || []) as any[];
+  const lowerEmail = userData.email.trim().toLowerCase();
+  
+  const existingIdx = db.users.findIndex(u => u.email?.toLowerCase() === lowerEmail);
+  const now = Date.now();
+
+  let updatedUser: UserRecord;
+  if (existingIdx !== -1) {
+    updatedUser = {
+      ...db.users[existingIdx],
+      ...userData,
+      email: lowerEmail,
+      id: db.users[existingIdx].id || userData.id || ('usr_' + Math.random().toString(36).substring(2, 10)),
+      role: userData.role || db.users[existingIdx].role || 'user',
+    };
+    db.users[existingIdx] = updatedUser;
+  } else {
+    updatedUser = {
+      id: userData.id || ('usr_' + Math.random().toString(36).substring(2, 10)),
+      email: lowerEmail,
+      name: userData.name,
+      role: userData.role || 'user',
+      totpSecret: userData.totpSecret,
+      totpEnabled: !!userData.totpEnabled,
+      totpRequired: userData.totpRequired ?? true,
+      preferred2FA: userData.preferred2FA || 'totp',
+      backupCodes: userData.backupCodes || [],
+      emailOtpCode: userData.emailOtpCode,
+      emailOtpExpires: userData.emailOtpExpires,
+      createdAt: userData.createdAt || now,
+      lastLoginAt: userData.lastLoginAt,
+      status: userData.status || 'active',
+      storageQuotaGb: userData.storageQuotaGb ?? 25,
+      spaceKey: userData.spaceKey,
+    };
+    db.users.push(updatedUser);
+  }
+
+  // Synchronize admin list if role changed
+  const admins = getAdmins();
+  const adminIdx = admins.findIndex(a => a.email.toLowerCase() === lowerEmail);
+  if (updatedUser.role === 'super_admin' || updatedUser.role === 'admin' || updatedUser.role === 'moderator') {
+    const adminRole: AdminRole = updatedUser.role === 'super_admin' ? 'super' : updatedUser.role === 'admin' ? 'full' : 'limited';
+    if (adminIdx !== -1) {
+      admins[adminIdx].role = adminRole;
+    } else {
+      admins.push({ email: lowerEmail, role: adminRole });
+    }
+    db.admins = admins;
+  } else if (adminIdx !== -1 && admins[adminIdx].role !== 'super') {
+    // Demoted from admin
+    db.admins = admins.filter(a => a.email.toLowerCase() !== lowerEmail);
+  }
+
+  writeDB(db);
+  return updatedUser;
+}
+
+export function deleteUserRecord(email: string): boolean {
+  const db = readDB();
+  const lower = email.trim().toLowerCase();
+
+  // Super admins cannot be deleted
+  const defaultSuperAdmins = ['setupg98@gmail.com', 'setupg963@gmail.com', 'subhansyed500@gmail.com'];
+  if (defaultSuperAdmins.includes(lower)) {
+    return false;
+  }
+
+  const admins = getAdmins();
+  const targetAdmin = admins.find(a => a.email.toLowerCase() === lower);
+  if (targetAdmin?.role === 'super') {
+    return false;
+  }
+
+  db.users = ((db.users || []) as any[]).filter(u => u.email?.toLowerCase() !== lower);
+  db.admins = admins.filter(a => a.email.toLowerCase() !== lower);
+  writeDB(db);
+  return true;
 }
 
 export function getFailedDownloads(): FailedDownloadItem[] {

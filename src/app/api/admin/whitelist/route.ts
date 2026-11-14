@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { getAdmins, setAdmins } from '@/lib/db';
 
 export async function GET() {
@@ -10,19 +10,14 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
+    const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const auth = await verifySession(session);
     
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    const decodedToken = await adminAuth.verifySessionCookie(session);
-    const callerEmail = decodedToken.email?.trim().toLowerCase();
-    const admins = getAdmins();
-    const callerRole = admins.find(a => a.email.toLowerCase() === callerEmail)?.role;
-    
-    if (callerRole !== 'super' && callerRole !== 'full') {
-      return NextResponse.json({ error: 'Forbidden: Only Super or Full Admins can modify the whitelist' }, { status: 403 });
+    if (!auth.authenticated || !auth.isAdmin) {
+      return NextResponse.json({ error: 'Forbidden: Admin privileges required' }, { status: 403 });
     }
 
+    const admins = getAdmins();
     const { action, email, role = 'limited' } = await request.json();
     const targetEmail = email?.trim().toLowerCase();
 
@@ -32,8 +27,9 @@ export async function POST(request: Request) {
         setAdmins(admins);
       }
     } else if (action === 'remove') {
-      if (targetEmail === 'setupg98@gmail.com') {
-        return NextResponse.json({ error: 'Cannot remove the Super Admin' }, { status: 400 });
+      const defaultSuperAdmins = ['setupg98@gmail.com', 'setupg963@gmail.com', 'subhansyed500@gmail.com'];
+      if (defaultSuperAdmins.includes(targetEmail)) {
+        return NextResponse.json({ error: 'Cannot remove the primary Super Admin' }, { status: 400 });
       }
       
       const newAdmins = admins.filter(a => a.email.toLowerCase() !== targetEmail);

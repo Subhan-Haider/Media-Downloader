@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
 import { readDB, writeDB } from '@/lib/db';
 import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 
 export async function GET() {
   const cookieStore = await cookies();
-  const session = cookieStore.get('session')?.value;
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
+  if (!auth.authenticated || !auth.isStaff) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    await adminAuth.verifySessionCookie(session);
     const db = readDB();
     const keysWithStats = (db.accessKeys || []).map(k => {
       const downloadsCount = db.library.filter(m => m.ownerKey === k.key).length + 
@@ -24,11 +24,11 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const cookieStore = await cookies();
-  const session = cookieStore.get('session')?.value;
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
+  if (!auth.authenticated || !auth.isAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    await adminAuth.verifySessionCookie(session);
     const { action, keyData, keyId } = await request.json();
     const db = readDB();
 

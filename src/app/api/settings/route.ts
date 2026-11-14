@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAdmins, readDB, writeDB } from '@/lib/db';
 import { notifyDiscord } from '@/lib/discord';
 import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 
 export async function GET() {
   const db = readDB();
@@ -15,16 +15,9 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    const decodedToken = await adminAuth.verifySessionCookie(session);
-    const admins = getAdmins();
-    const callerRole = admins.find(a => a.email.toLowerCase() === decodedToken.email?.toLowerCase())?.role;
-
-    if (callerRole !== 'super' && callerRole !== 'full') {
-      return NextResponse.json({ error: 'Forbidden: You do not have permission to change settings' }, { status: 403 });
-    }
+    const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const auth = await verifySession(session);
+    if (!auth.authenticated || !auth.isAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { settings } = await req.json();
     const db = readDB();

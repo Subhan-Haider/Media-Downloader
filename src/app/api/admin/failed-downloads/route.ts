@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getFailedDownloads, removeFailedDownload, clearFailedDownloads, incrementFailedDownloadRetry, getAdmins, readDB, addToQueue } from '@/lib/db';
 import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { randomBytes } from 'crypto';
 
 export const dynamic = 'force-dynamic';
@@ -10,15 +10,10 @@ export const revalidate = 0;
 async function checkAdmin() {
   try {
     const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
+    const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!session) return false;
-
-    const decodedToken = await adminAuth.verifySessionCookie(session);
-    const email = decodedToken.email;
-    if (!email) return false;
-
-    const admins = getAdmins();
-    return admins.some(a => a.email.toLowerCase() === email.toLowerCase());
+    const auth = await verifySession(session);
+    return auth.authenticated && auth.isStaff;
   } catch (e) {
     return false;
   }

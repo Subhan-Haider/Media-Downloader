@@ -31,7 +31,14 @@ export async function POST(request: Request) {
 
     let user = db.users?.find(u => u.email === userEmail);
     if (!user) {
-      user = { email: userEmail, totpEnabled: false };
+      user = {
+        id: 'usr_' + Math.random().toString(36).substring(2, 10),
+        email: userEmail,
+        role: 'user',
+        totpEnabled: false,
+        createdAt: Date.now(),
+        status: 'active'
+      };
       db.users = db.users || [];
       db.users.push(user);
       writeDB(db);

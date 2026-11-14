@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ShieldAlert, Shield, Server, HardDrive, Cpu, Activity, Settings, RefreshCw, Terminal, Trash2, X, Users, UserPlus, UserMinus, Palette, Edit2, Check, Pause, Play, Unlock, Cookie, Upload, CheckCircle2, XCircle, AlertTriangle, RotateCcw, ExternalLink, Copy } from 'lucide-react';
+import { ShieldAlert, Shield, Server, HardDrive, Cpu, Activity, Settings, RefreshCw, Terminal, Trash2, X, Users, UserPlus, UserMinus, Palette, Edit2, Check, Pause, Play, Unlock, Cookie, Upload, CheckCircle2, XCircle, AlertTriangle, RotateCcw, ExternalLink, Copy, Search, Key, Ban, UserCheck, Lock, Plus, User } from 'lucide-react';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<any>(null);
@@ -36,6 +36,18 @@ export default function AdminDashboard() {
 
   // User Management
   const [users, setUsers] = useState<any[]>([]);
+  const [userStats, setUserStats] = useState<any>({ totalUsers: 0, superAdmins: 0, admins: 0, moderators: 0, totpActive: 0, totpRequired: 0, suspended: 0 });
+  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState('all');
+  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const [creatingUser, setCreatingUser] = useState(false);
+  const [newUserData, setNewUserData] = useState({
+    email: '',
+    name: '',
+    role: 'user',
+    totpRequired: true,
+    storageQuotaGb: 25,
+  });
 
   // Access Keys
   const [accessKeys, setAccessKeys] = useState<any[]>([]);
@@ -182,6 +194,7 @@ export default function AdminDashboard() {
       const res = await fetch('/api/admin/users');
       const data = await res.json();
       setUsers(data.users || []);
+      if (data.stats) setUserStats(data.stats);
     } catch (e) {}
   };
 
@@ -274,30 +287,75 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleUserAction = async (action: 'disable_2fa' | 'change_email' | 'delete' | 'toggle_2fa_requirement', email: string) => {
+  const handleUserAction = async (action: string, email: string, extraData?: any) => {
     let newEmail = undefined;
-    if (action === 'delete' && !confirm(`Are you sure you want to completely delete ${email}?`)) return;
-    if (action === 'disable_2fa' && !confirm(`Are you sure you want to disable 2FA for ${email}?`)) return;
+    let role = undefined;
+    let storageQuotaGb = undefined;
+
+    if (action === 'delete_user' && !confirm(`Are you sure you want to permanently delete user ${email}?`)) return;
+    if (action === 'reset_2fa' && !confirm(`Reset 2FA for ${email}? This will remove their authenticator secret and allow them to log in or re-configure.`)) return;
     if (action === 'change_email') {
-      newEmail = prompt(`Enter new email for ${email}:`);
-      if (!newEmail) return;
+      newEmail = prompt(`Enter new email address for ${email}:`);
+      if (!newEmail || !newEmail.includes('@')) return;
+    }
+    if (action === 'update_role') {
+      role = extraData;
+    }
+    if (action === 'update_quota') {
+      const q = prompt(`Enter storage quota in GB for ${email} (-1 for unlimited):`, String(extraData ?? 25));
+      if (q === null) return;
+      storageQuotaGb = parseInt(q);
     }
 
     try {
       const res = await fetch('/api/admin/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, email, newEmail })
+        body: JSON.stringify({ action, email, role, newEmail, storageQuotaGb })
       });
       const data = await res.json();
       if (data.error) alert(data.error);
       else {
         fetchUsers();
         fetchAdmins();
-        fetchKeys();
       }
     } catch (e) {
-      alert('Failed to manage user');
+      alert('Failed to perform user action');
+    }
+  };
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUserData.email || !newUserData.email.includes('@')) {
+      alert('Please enter a valid email address');
+      return;
+    }
+    setCreatingUser(true);
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create_user',
+          email: newUserData.email.trim(),
+          name: newUserData.name.trim(),
+          role: newUserData.role,
+          totpRequired: newUserData.totpRequired,
+          storageQuotaGb: Number(newUserData.storageQuotaGb),
+        })
+      });
+      const data = await res.json();
+      if (data.error) alert(data.error);
+      else {
+        setShowCreateUserModal(false);
+        setNewUserData({ email: '', name: '', role: 'user', totpRequired: true, storageQuotaGb: 25 });
+        fetchUsers();
+        fetchAdmins();
+      }
+    } catch (e) {
+      alert('Failed to create user');
+    } finally {
+      setCreatingUser(false);
     }
   };
 
@@ -1327,75 +1385,589 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* User Management */}
+      {/* User Management System */}
       {hasAdminAccess && (
-        <div style={{ marginTop: '2rem' }}>
-          <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>User Management</h2>
-          <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
-              <Users size={20} />
-              <h3 style={{ margin: 0 }}>Registered Users</h3>
+        <div style={{ marginTop: '2.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+            <div>
+              <h2 style={{ fontSize: '1.6rem', fontWeight: 800, margin: '0 0 0.35rem 0', color: 'var(--foreground)' }}>
+                User Management & Roles
+              </h2>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                Manage user permissions, assign roles, enforce Two-Factor Authentication, and oversee account access.
+              </p>
             </div>
-            <p style={{ margin: '0 0 1.5rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              Manage all registered accounts, change emails, and disable 2FA if users lose access.
-            </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {users.map(u => (
-                <div key={u.email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.8rem 1rem', background: '#ffffff', borderRadius: '8px', border: '1px solid var(--border)' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {u.email} 
-                      {u.role === 'super' && <span style={{ color: 'var(--primary)', fontSize: '0.7rem', fontWeight: 700 }}>(SUPER ADMIN)</span>}
-                      {u.role === 'full' && <span style={{ color: '#10b981', fontSize: '0.7rem', fontWeight: 700 }}>(FULL ADMIN)</span>}
-                      {u.role === 'limited' && <span style={{ color: '#f59e0b', fontSize: '0.7rem', fontWeight: 700 }}>(LIMITED ADMIN)</span>}
-                      {u.role === 'regular' && <span style={{ color: '#8b5cf6', fontSize: '0.7rem', fontWeight: 700 }}>(USER)</span>}
-                    </span>
-                    <span style={{ fontSize: '0.75rem', color: u.totpEnabled ? '#10b981' : (u.totpRequired ? '#ef4444' : '#9ca3af') }}>
-                      2FA: {u.totpEnabled ? 'Active' : (u.totpRequired ? 'Required (Pending Setup)' : 'Bypassed')}
-                    </span>
-                  </div>
-                  
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    {u.totpEnabled && (
-                      <button 
-                        onClick={() => handleUserAction('disable_2fa', u.email)}
-                        style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', color: '#f59e0b', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem' }}
-                        title="Disable 2FA"
-                      >
-                        Disable 2FA
-                      </button>
-                    )}
-                    <button 
-                      onClick={() => handleUserAction('toggle_2fa_requirement', u.email)}
-                      style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', color: u.totpRequired ? '#f59e0b' : '#10b981', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem' }}
-                      title={u.totpRequired ? "Make 2FA optional for this user" : "Force this user to set up 2FA"}
-                    >
-                      {u.totpRequired ? "Don't Require 2FA" : "Require 2FA"}
-                    </button>
-                    {u.role !== 'super' && (
-                      <button 
-                        onClick={() => handleUserAction('change_email', u.email)}
-                        style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--primary)', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem' }}
-                        title="Change Email"
-                      >
-                        Change Email
-                      </button>
-                    )}
-                    {u.role !== 'super' && (
-                      <button 
-                        onClick={() => handleUserAction('delete', u.email)}
-                        style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', color: '#ef4444', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem' }}
-                        title="Delete User"
-                      >
-                        Delete
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {users.length === 0 && <p style={{ color: 'var(--text-muted)' }}>No users found.</p>}
+            <button
+              onClick={() => setShowCreateUserModal(true)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '0.75rem 1.4rem',
+                borderRadius: '12px',
+                background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                color: 'white',
+                fontWeight: 700,
+                fontSize: '0.9rem',
+                border: 'none',
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(16, 185, 129, 0.25)'
+              }}
+            >
+              <Plus size={18} />
+              Create New User
+            </button>
+          </div>
+
+          {/* User Metrics Summary */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '1rem',
+            marginBottom: '1.5rem'
+          }}>
+            <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '16px', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                Total Accounts
+              </div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--foreground)' }}>
+                {userStats.totalUsers || users.length}
+              </div>
             </div>
+
+            <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '16px', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                Admins & Staff
+              </div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#059669' }}>
+                {(userStats.superAdmins || 0) + (userStats.admins || 0) + (userStats.moderators || 0)}
+              </div>
+            </div>
+
+            <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '16px', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#3b82f6', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                2FA Protected
+              </div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#3b82f6' }}>
+                {userStats.totpActive || users.filter(u => u.totpEnabled).length}
+              </div>
+            </div>
+
+            <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '16px', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: userStats.suspended > 0 ? '#ef4444' : 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                Suspended
+              </div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: userStats.suspended > 0 ? '#ef4444' : 'var(--foreground)' }}>
+                {userStats.suspended || users.filter(u => u.status === 'suspended').length}
+              </div>
+            </div>
+          </div>
+
+          {/* Search & Filter Toolbar */}
+          <div className="glass-panel" style={{ padding: '1.25rem 1.5rem', borderRadius: '18px', border: '1px solid var(--border)', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+              
+              {/* Search box */}
+              <div style={{ position: 'relative', flex: '1 1 280px', minWidth: '240px' }}>
+                <Search size={18} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                <input
+                  type="text"
+                  placeholder="Filter users by email or name..."
+                  value={userSearchQuery}
+                  onChange={(e) => setUserSearchQuery(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem 0.75rem 2.6rem',
+                    borderRadius: '12px',
+                    border: '1.5px solid var(--border)',
+                    background: '#ffffff',
+                    color: '#0f172a',
+                    fontSize: '0.9rem',
+                    outline: 'none',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              {/* Role filter chips */}
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', marginRight: '4px' }}>Role:</span>
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'super_admin', label: 'Super Admin' },
+                  { id: 'admin', label: 'Admin' },
+                  { id: 'moderator', label: 'Moderator' },
+                  { id: 'vip', label: 'VIP' },
+                  { id: 'user', label: 'User' },
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setUserRoleFilter(tab.id)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      border: userRoleFilter === tab.id ? '1.5px solid #059669' : '1px solid var(--border)',
+                      background: userRoleFilter === tab.id ? '#ecfdf5' : '#ffffff',
+                      color: userRoleFilter === tab.id ? '#059669' : 'var(--text-secondary)',
+                      fontWeight: userRoleFilter === tab.id ? 700 : 500,
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s'
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+            </div>
+          </div>
+
+          {/* User List */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            {users
+              .filter(u => {
+                const matchesQuery = !userSearchQuery || 
+                  u.email.toLowerCase().includes(userSearchQuery.toLowerCase()) || 
+                  (u.name && u.name.toLowerCase().includes(userSearchQuery.toLowerCase()));
+                const matchesRole = userRoleFilter === 'all' || u.role === userRoleFilter || (userRoleFilter === 'user' && !u.role);
+                return matchesQuery && matchesRole;
+              })
+              .map(u => {
+                const isSuper = u.role === 'super_admin' || u.role === 'super';
+                const isAdminRole = u.role === 'admin' || u.role === 'full';
+                const isMod = u.role === 'moderator' || u.role === 'limited';
+                const isVIP = u.role === 'vip';
+                const isSuspended = u.status === 'suspended';
+
+                return (
+                  <div
+                    key={u.email}
+                    className="glass-panel"
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '1.2rem 1.5rem',
+                      background: '#ffffff',
+                      borderRadius: '16px',
+                      border: isSuspended ? '1.5px solid #fecaca' : '1px solid var(--border)',
+                      flexWrap: 'wrap',
+                      gap: '1rem',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.02)'
+                    }}
+                  >
+                    {/* User Identity Column */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: '240px' }}>
+                      <div style={{
+                        width: '44px',
+                        height: '44px',
+                        borderRadius: '14px',
+                        background: isSuper ? 'linear-gradient(135deg, #059669 0%, #10b981 100%)' : isAdminRole ? '#3b82f6' : isMod ? '#f59e0b' : '#64748b',
+                        color: 'white',
+                        fontWeight: 800,
+                        fontSize: '1.1rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        position: 'relative',
+                        flexShrink: 0
+                      }}>
+                        {u.name ? u.name.charAt(0).toUpperCase() : u.email.charAt(0).toUpperCase()}
+                        {/* Status dot */}
+                        <div style={{
+                          position: 'absolute',
+                          bottom: '-2px',
+                          right: '-2px',
+                          width: '12px',
+                          height: '12px',
+                          borderRadius: '50%',
+                          background: isSuspended ? '#ef4444' : '#10b981',
+                          border: '2px solid #ffffff'
+                        }} title={isSuspended ? 'Suspended' : 'Active'} />
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 700, fontSize: '0.95rem', color: isSuspended ? '#94a3b8' : 'var(--foreground)' }}>
+                            {u.email}
+                          </span>
+                          {u.name && (
+                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>({u.name})</span>
+                          )}
+                          {isSuspended && (
+                            <span style={{ padding: '2px 8px', borderRadius: '6px', background: '#fee2e2', color: '#b91c1c', fontSize: '0.7rem', fontWeight: 800 }}>
+                              SUSPENDED
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Badges / Meta */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.75rem', color: 'var(--text-secondary)', flexWrap: 'wrap' }}>
+                          <span>
+                            Joined: {new Date(u.createdAt || Date.now()).toLocaleDateString()}
+                          </span>
+                          {u.lastLoginAt && (
+                            <span>• Last Login: {new Date(u.lastLoginAt).toLocaleDateString()}</span>
+                          )}
+                          <span>
+                            • Quota: {u.storageQuotaGb < 0 ? 'Unlimited' : `${u.storageQuotaGb || 25} GB`}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Role & 2FA Controls */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                      
+                      {/* Role Selector */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Role</span>
+                        <select
+                          value={u.role || 'user'}
+                          disabled={isSuper && !isSuperAdmin}
+                          onChange={(e) => handleUserAction('update_role', u.email, e.target.value)}
+                          style={{
+                            padding: '6px 10px',
+                            borderRadius: '8px',
+                            border: '1.5px solid var(--border)',
+                            background: '#ffffff',
+                            fontWeight: 700,
+                            fontSize: '0.8rem',
+                            color: isSuper ? '#059669' : isAdminRole ? '#2563eb' : isMod ? '#d97706' : '#334155',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <option value="super_admin">Super Admin</option>
+                          <option value="admin">Full Admin</option>
+                          <option value="moderator">Moderator</option>
+                          <option value="vip">VIP User</option>
+                          <option value="user">Standard User</option>
+                        </select>
+                      </div>
+
+                      {/* 2FA Badge & Actions */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Two-Factor (2FA)</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '4px 10px',
+                            borderRadius: '8px',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            background: u.totpEnabled ? '#ecfdf5' : u.totpRequired ? '#fffbeb' : '#f1f5f9',
+                            color: u.totpEnabled ? '#059669' : u.totpRequired ? '#d97706' : '#64748b',
+                            border: '1px solid ' + (u.totpEnabled ? '#a7f3d0' : u.totpRequired ? '#fde68a' : '#e2e8f0')
+                          }}>
+                            <Shield size={12} />
+                            {u.totpEnabled ? 'Active' : u.totpRequired ? 'Required' : 'Optional'}
+                          </span>
+
+                          {u.totpEnabled && (
+                            <button
+                              onClick={() => handleUserAction('reset_2fa', u.email)}
+                              style={{
+                                padding: '4px 8px',
+                                borderRadius: '6px',
+                                border: '1px solid #fde68a',
+                                background: '#fffbeb',
+                                color: '#d97706',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                cursor: 'pointer'
+                              }}
+                              title="Reset 2FA if user lost their phone/authenticator"
+                            >
+                              Reset 2FA
+                            </button>
+                          )}
+
+                          <button
+                            onClick={() => handleUserAction('toggle_2fa_required', u.email)}
+                            style={{
+                              padding: '4px 8px',
+                              borderRadius: '6px',
+                              border: '1px solid var(--border)',
+                              background: '#ffffff',
+                              color: u.totpRequired ? '#64748b' : '#059669',
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {u.totpRequired ? 'Make Optional' : 'Enforce 2FA'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Quota Button */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Storage</span>
+                        <button
+                          onClick={() => handleUserAction('update_quota', u.email, u.storageQuotaGb)}
+                          style={{
+                            padding: '5px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--border)',
+                            background: '#ffffff',
+                            color: 'var(--foreground)',
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                          title="Click to update storage quota"
+                        >
+                          {u.storageQuotaGb < 0 ? 'Unlimited' : `${u.storageQuotaGb || 25} GB`}
+                        </button>
+                      </div>
+
+                      {/* Other Account Operations */}
+                      {!isSuper && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '16px' }}>
+                          <button
+                            onClick={() => handleUserAction('toggle_status', u.email)}
+                            style={{
+                              padding: '6px 10px',
+                              borderRadius: '8px',
+                              border: '1px solid ' + (isSuspended ? '#10b981' : '#fecaca'),
+                              background: isSuspended ? '#ecfdf5' : '#fee2e2',
+                              color: isSuspended ? '#059669' : '#b91c1c',
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {isSuspended ? 'Activate' : 'Suspend'}
+                          </button>
+
+                          <button
+                            onClick={() => handleUserAction('change_email', u.email)}
+                            style={{
+                              padding: '6px 10px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--border)',
+                              background: '#ffffff',
+                              color: 'var(--text-secondary)',
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Email
+                          </button>
+
+                          <button
+                            onClick={() => handleUserAction('delete_user', u.email)}
+                            style={{
+                              padding: '6px 8px',
+                              borderRadius: '8px',
+                              border: 'none',
+                              background: 'transparent',
+                              color: '#ef4444',
+                              cursor: 'pointer'
+                            }}
+                            title="Delete User"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      )}
+
+                    </div>
+
+                  </div>
+                );
+              })}
+
+            {users.length === 0 && (
+              <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
+                No registered accounts found.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* CREATE USER MODAL */}
+      {showCreateUserModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          background: 'rgba(0, 0, 0, 0.6)',
+          backdropFilter: 'blur(4px)',
+          zIndex: 10000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '1rem'
+        }}>
+          <div style={{
+            background: '#ffffff',
+            borderRadius: '24px',
+            width: '100%',
+            maxWidth: '480px',
+            padding: '2rem',
+            boxShadow: '0 25px 60px rgba(0, 0, 0, 0.15)',
+            border: '1px solid #e2e8f0'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>
+                Create New User
+              </h3>
+              <button
+                onClick={() => setShowCreateUserModal(false)}
+                style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateUser}>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                  Email Address *
+                </label>
+                <input
+                  type="email"
+                  required
+                  placeholder="user@example.com"
+                  value={newUserData.email}
+                  onChange={(e) => setNewUserData({ ...newUserData, email: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem',
+                    borderRadius: '12px',
+                    border: '1.5px solid #e2e8f0',
+                    fontSize: '0.9rem',
+                    boxSizing: 'border-box',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                  Full Name (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="John Doe"
+                  value={newUserData.name}
+                  onChange={(e) => setNewUserData({ ...newUserData, name: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem',
+                    borderRadius: '12px',
+                    border: '1.5px solid #e2e8f0',
+                    fontSize: '0.9rem',
+                    boxSizing: 'border-box',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                    Role
+                  </label>
+                  <select
+                    value={newUserData.role}
+                    onChange={(e) => setNewUserData({ ...newUserData, role: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem 1rem',
+                      borderRadius: '12px',
+                      border: '1.5px solid #e2e8f0',
+                      fontSize: '0.9rem',
+                      boxSizing: 'border-box',
+                      background: '#ffffff'
+                    }}
+                  >
+                    <option value="user">Standard User</option>
+                    <option value="vip">VIP User</option>
+                    <option value="moderator">Moderator</option>
+                    <option value="admin">Full Admin</option>
+                    {isSuperAdmin && <option value="super_admin">Super Admin</option>}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                    Storage Quota (GB)
+                  </label>
+                  <input
+                    type="number"
+                    value={newUserData.storageQuotaGb}
+                    onChange={(e) => setNewUserData({ ...newUserData, storageQuotaGb: parseInt(e.target.value) || 25 })}
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem 1rem',
+                      borderRadius: '12px',
+                      border: '1.5px solid #e2e8f0',
+                      fontSize: '0.9rem',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1.5rem', padding: '10px 14px', borderRadius: '12px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                <input
+                  type="checkbox"
+                  id="req2fa"
+                  checked={newUserData.totpRequired}
+                  onChange={(e) => setNewUserData({ ...newUserData, totpRequired: e.target.checked })}
+                  style={{ width: '18px', height: '18px', accentColor: '#059669', cursor: 'pointer' }}
+                />
+                <label htmlFor="req2fa" style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
+                  Require Two-Factor Authentication (2FA) on login
+                </label>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateUserModal(false)}
+                  style={{
+                    flex: 1,
+                    padding: '0.75rem',
+                    borderRadius: '12px',
+                    border: '1px solid #e2e8f0',
+                    background: '#ffffff',
+                    color: '#64748b',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingUser}
+                  style={{
+                    flex: 1,
+                    padding: '0.75rem',
+                    borderRadius: '12px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                    color: 'white',
+                    fontWeight: 700,
+                    cursor: creatingUser ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 4px 14px rgba(16, 185, 129, 0.25)'
+                  }}
+                >
+                  {creatingUser ? 'Creating...' : 'Create Account'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

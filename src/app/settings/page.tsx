@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Bell, BellOff, Check, RotateCcw } from 'lucide-react';
+import { Bell, BellOff, Check, RotateCcw, Shield, ShieldCheck, Key, Copy, AlertCircle, Loader2 } from 'lucide-react';
 
 const NOTIFICATION_GROUPS = [
   {
@@ -98,6 +98,26 @@ export default function SettingsPage() {
   const [savingWatermark, setSavingWatermark] = useState(false);
   const [savingEnhance, setSavingEnhance] = useState(false);
 
+  // 2FA Security State
+  const [twoFactorData, setTwoFactorData] = useState<any>(null);
+  const [twoFactorLoading, setTwoFactorLoading] = useState(false);
+  const [setupCode, setSetupCode] = useState('');
+  const [setupError, setSetupError] = useState<string | null>(null);
+  const [setupSuccess, setSetupSuccess] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState(false);
+
+  const fetch2FA = () => {
+    fetch('/api/auth/2fa')
+      .then(async r => {
+        if (!r.ok) return null;
+        return r.json();
+      })
+      .then(d => {
+        if (d && !d.error) setTwoFactorData(d);
+      })
+      .catch(() => {});
+  };
+
   useEffect(() => {
     fetch('/api/notifications')
       .then(async r => {
@@ -111,7 +131,59 @@ export default function SettingsPage() {
         return r.json().catch(() => ({}));
       })
       .then((d: any) => setSystemSettings(d?.settings || { enableWatermark: true }));
+    fetch2FA();
   }, []);
+
+  const handleEnable2FA = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!setupCode.trim()) return;
+    setTwoFactorLoading(true);
+    setSetupError(null);
+    setSetupSuccess(null);
+    try {
+      const res = await fetch('/api/auth/2fa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify_and_enable', code: setupCode.trim() })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSetupSuccess('Two-factor authentication successfully enabled!');
+        setSetupCode('');
+        fetch2FA();
+      } else {
+        setSetupError(data.error || 'Failed to verify 2FA code');
+      }
+    } catch (e) {
+      setSetupError('Network error');
+    } finally {
+      setTwoFactorLoading(false);
+    }
+  };
+
+  const handleDisable2FA = async () => {
+    if (!confirm('Are you sure you want to disable two-factor authentication?')) return;
+    setTwoFactorLoading(true);
+    setSetupError(null);
+    try {
+      const res = await fetch('/api/auth/2fa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'disable' })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSetupSuccess('Two-factor authentication has been disabled.');
+        fetch2FA();
+      } else {
+        setSetupError(data.error || 'Failed to disable 2FA');
+      }
+    } catch (e) {
+      setSetupError('Network error');
+    } finally {
+      setTwoFactorLoading(false);
+    }
+  };
 
   const isEnabled = (event: string) => prefs[event] !== false; // default true
 
@@ -522,6 +594,154 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+
+        {/* Account Security & 2FA Section */}
+        {twoFactorData && (
+          <div className="notif-card" style={{ padding: '1.5rem', marginBottom: '2.5rem', borderRadius: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <ShieldCheck size={22} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>Account Security & Two-Factor (2FA)</h3>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                    Protect your MediaLoad account with Google Authenticator, Authy, or 1Password.
+                  </p>
+                </div>
+              </div>
+
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '9999px',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                background: twoFactorData.totpEnabled ? '#ecfdf5' : '#fffbeb',
+                color: twoFactorData.totpEnabled ? '#059669' : '#d97706',
+                border: '1px solid ' + (twoFactorData.totpEnabled ? '#a7f3d0' : '#fde68a')
+              }}>
+                <Shield size={14} />
+                {twoFactorData.totpEnabled ? '2FA Active' : '2FA Not Active'}
+              </span>
+            </div>
+
+            {setupError && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0.75rem 1rem', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                <AlertCircle size={16} />
+                <span>{setupError}</span>
+              </div>
+            )}
+
+            {setupSuccess && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0.75rem 1rem', borderRadius: '10px', background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#15803d', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                <Check size={16} />
+                <span>{setupSuccess}</span>
+              </div>
+            )}
+
+            {twoFactorData.totpEnabled ? (
+              <div>
+                <p style={{ fontSize: '0.9rem', color: 'var(--foreground)', marginBottom: '1rem' }}>
+                  Your account is protected by an Authenticator app. You will be prompted for a 6-digit code whenever you sign in from a new device.
+                </p>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    onClick={handleDisable2FA}
+                    disabled={twoFactorLoading}
+                    style={{
+                      padding: '0.65rem 1.25rem',
+                      borderRadius: '10px',
+                      border: '1px solid #fecaca',
+                      background: '#fff5f5',
+                      color: '#dc2626',
+                      fontWeight: 700,
+                      fontSize: '0.85rem',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {twoFactorLoading ? 'Disabling...' : 'Disable 2FA'}
+                  </button>
+                </div>
+              </div>
+            ) : twoFactorData.setupData ? (
+              <div style={{ background: '#f8fafc', padding: '1.25rem', borderRadius: '14px', border: '1px solid var(--border)' }}>
+                <p style={{ fontSize: '0.85rem', color: 'var(--foreground)', fontWeight: 600, margin: '0 0 1rem 0' }}>
+                  Step 1: Scan this QR code in your Authenticator app (Google Authenticator, Authy, or 1Password):
+                </p>
+
+                <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1rem' }}>
+                  <div style={{ padding: '8px', background: '#ffffff', borderRadius: '12px', border: '1px solid var(--border)' }}>
+                    <img src={twoFactorData.setupData.qrCode} alt="2FA QR Code" width={140} height={140} style={{ display: 'block' }} />
+                  </div>
+
+                  <div style={{ flex: 1, minWidth: '220px' }}>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>Can&apos;t scan? Enter this key manually:</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 10px', background: '#ffffff', border: '1px solid var(--border)', borderRadius: '8px', fontFamily: 'monospace', fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
+                      <span style={{ flex: 1 }}>{twoFactorData.setupData.secret}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(twoFactorData.setupData.secret);
+                          setCopiedKey(true);
+                          setTimeout(() => setCopiedKey(false), 2000);
+                        }}
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedKey ? '#059669' : '#64748b' }}
+                      >
+                        {copiedKey ? <Check size={14} /> : <Copy size={14} />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <p style={{ fontSize: '0.85rem', color: 'var(--foreground)', fontWeight: 600, margin: '0 0 0.5rem 0' }}>
+                  Step 2: Enter the 6-digit code generated by your app:
+                </p>
+
+                <form onSubmit={handleEnable2FA} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={setupCode}
+                    onChange={(e) => setSetupCode(e.target.value)}
+                    style={{
+                      width: '140px',
+                      padding: '0.65rem 1rem',
+                      borderRadius: '10px',
+                      border: '1.5px solid var(--border)',
+                      fontSize: '1rem',
+                      fontWeight: 700,
+                      textAlign: 'center',
+                      letterSpacing: '0.1em',
+                      outline: 'none',
+                      background: '#ffffff'
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={twoFactorLoading || setupCode.length !== 6}
+                    style={{
+                      padding: '0.65rem 1.25rem',
+                      borderRadius: '10px',
+                      background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                      color: 'white',
+                      fontWeight: 700,
+                      fontSize: '0.85rem',
+                      border: 'none',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)'
+                    }}
+                  >
+                    {twoFactorLoading ? 'Activating...' : 'Activate 2FA'}
+                  </button>
+                </form>
+              </div>
+            ) : null}
+          </div>
+        )}
 
         <div className="notif-header-actions" style={{ marginBottom: '1rem' }}>
           <span style={{ fontSize: '1.1rem', fontWeight: 700 }}>Notifications</span>

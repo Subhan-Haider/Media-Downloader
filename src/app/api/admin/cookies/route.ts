@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { join } from 'path';
 import fs from 'fs';
 import { cookies } from 'next/headers';
+import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 
 const DATA_DIR = join(process.cwd(), 'data');
 
@@ -14,7 +15,9 @@ const ALLOWED_COOKIE_FILES: Record<string, string> = {
 
 async function isAuthorized() {
   const cookieStore = await cookies();
-  return !!cookieStore.get('session')?.value;
+  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const auth = await verifySession(session);
+  return auth.authenticated && auth.isAdmin;
 }
 
 // GET: returns status of each cookie file (exists / size)
