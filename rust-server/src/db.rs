@@ -61,6 +61,17 @@ impl DbManager {
         self.state.read().await.clone()
     }
 
+    pub async fn reload(&self) {
+        if self.db_path.exists() {
+            if let Ok(content) = tokio::fs::read_to_string(&self.db_path).await {
+                if let Ok(s) = serde_json::from_str::<DatabaseSchema>(&content) {
+                    let mut schema = self.state.write().await;
+                    *schema = s;
+                }
+            }
+        }
+    }
+
     pub async fn save(&self) -> Result<(), std::io::Error> {
         let schema = self.state.read().await;
         let json = serde_json::to_string_pretty(&*schema)

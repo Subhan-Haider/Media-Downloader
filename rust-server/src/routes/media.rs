@@ -29,12 +29,53 @@ pub async fn get_media(
     headers: HeaderMap,
 ) -> Response {
     let schema = state.db.get_schema().await;
-    let item = match schema.library.iter().find(|i| i.id == id) {
-        Some(i) => i.clone(),
+    let maybe_item = schema.library.iter().find(|i| i.id == id)
+        .or_else(|| schema.queue.iter().find(|i| i.id == id))
+        .cloned();
+
+    let item = match maybe_item {
+        Some(i) => i,
         None => {
-            match schema.queue.iter().find(|i| i.id == id) {
-                Some(i) => i.clone(),
-                None => return (StatusCode::NOT_FOUND, "File not found").into_response(),
+            // Reload DB from disk in case Next.js updated db.json
+            state.db.reload().await;
+            let refreshed = state.db.get_schema().await;
+            let refreshed_item = refreshed.library.iter().find(|i| i.id == id)
+                .or_else(|| refreshed.queue.iter().find(|i| i.id == id))
+                .cloned();
+
+            match refreshed_item {
+                Some(i) => i,
+                None => {
+                    // Check disk directly in library directory
+                    let mut found_file: Option<String> = None;
+                    if let Ok(mut entries) = tokio::fs::read_dir(state.db.library_dir()).await {
+                        while let Ok(Some(entry)) = entries.next_entry().await {
+                            let name = entry.file_name().to_string_lossy().to_string();
+                            if name.starts_with(&id) {
+                                found_file = Some(name);
+                                break;
+                            }
+                        }
+                    }
+
+                    match found_file {
+                        Some(fname) => crate::models::MediaItem {
+                            id: id.clone(),
+                            title: fname.clone(),
+                            url: String::new(),
+                            filename: fname,
+                            status: "completed".to_string(),
+                            progress: None,
+                            thumbnail: None,
+                            duration: None,
+                            error: None,
+                            added_at: 0,
+                            is_private: None,
+                            owner_key: None,
+                        },
+                        None => return (StatusCode::NOT_FOUND, "File not found").into_response(),
+                    }
+                }
             }
         }
     };

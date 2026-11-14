@@ -164,7 +164,7 @@ a.secondary {
   position: relative;
 }
 
-.eyebrow, .stepLabel {
+.eyebrow {
   display: inline-flex;
   align-items: center;
   gap: .5rem;
@@ -336,4 +336,190 @@ a.secondary {
   .privacy { margin-top: .3rem; font-size: .7rem; }
   .urlInput { height: 60px; font-size: .9rem !important; }
   .downloader :global(.download-buttons) { gap: .55rem; }
+}
+
+/* Light landing page */
+.home {
+  padding: clamp(3rem, 6vw, 5rem) 1.25rem 4rem;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(223, 233, 255, .48), transparent 34rem),
+    #f7f8fa;
+}
+
+.hero { max-width: 900px; margin-bottom: 2.6rem; z-index: 1; }
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .52rem .85rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .8);
+  color: #52647f;
+  font-size: .78rem;
+  font-weight: 650;
+  letter-spacing: .01em;
+  box-shadow: 0 4px 16px rgba(24, 40, 67, .04);
+}
+.eyebrow svg { color: #5578c5; }
+.title { font-size: clamp(3.35rem, 7vw, 5.65rem); line-height: .98; letter-spacing: -.075em; }
+.title span { color: #657083; }
+.subtitle { max-width: 600px; margin-top: 1.35rem; color: #687589; font-size: clamp(1.02rem, 1.6vw, 1.16rem); line-height: 1.75; }
+.heroMeta { display: flex; justify-content: center; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 1.4rem; color: #66748a; font-size: .82rem; font-weight: 550; }
+.heroMeta span { display: inline-flex; align-items: center; gap: .48rem; }
+.heroMeta i { width: 6px; height: 6px; display: inline-block; border-radius: 50%; background: #6a8acb; }
+.downloader { max-width: 740px; gap: 1rem; border-radius: 24px !important; padding: clamp(1.4rem, 4vw, 2.25rem) !important; box-shadow: 0 28px 80px rgba(39, 54, 79, .1), 0 3px 12px rgba(39, 54, 79, .035), inset 0 1px 0 white !important; z-index: 1; }
+.formHeading { align-items: center; padding-bottom: .25rem; }
+.formHeading h2 { margin: 0; font-size: 1.2rem; }
+.formHeading p { margin: .35rem 0 0; color: #7d899b; font-size: .86rem; }
+.privacy { padding: .45rem .65rem; border-radius: 999px; background: #f1f6f2; font-size: .74rem; }
+.urlInput { height: 62px; border-radius: 13px !important; background: #fbfcfe !important; }
+.linkIcon { left: 1.15rem; }
+.addUrl { min-height: 46px; }
+.downloader :global(.select-premium) { min-width: 145px; height: 52px; border-radius: 12px; }
+.downloader :global(.btn) { height: 52px; border-radius: 12px; }
+.downloader :global(.btn-primary) { background: #4265a5 !important; }
+
+.hero { margin-bottom: 2rem; }
+@media (max-width: 540px) {
+  .home { padding: 2.75rem .85rem 3rem; }
+  .title { font-size: clamp(2.8rem, 12vw, 3.8rem); }
+  .subtitle { font-size: .96rem; }
+  .heroMeta { gap: .55rem .9rem; font-size: .72rem; }
+  .formHeading { gap: .5rem; }
+  .privacy { padding: .35rem .48rem; font-size: .66rem; }
+  .downloader { border-radius: 20px !important; }
+}
+
+/* A brighter, playful color treatment that keeps the page light. */
+.home {
+  background:
+    radial-gradient(ellipse at 15% 8%, rgba(185, 230, 197, .42), transparent 29rem),
+    radial-gradient(ellipse at 88% 17%, rgba(218, 241, 220, .48), transparent 27rem),
+    radial-gradient(ellipse at 50% 56%, rgba(232, 246, 234, .34), transparent 32rem),
+    #fbfcfb;
+}
+.heroGlow {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: 30rem;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 24% 30%, rgba(36, 128, 64, .07), transparent 20rem),
+    radial-gradient(ellipse at 78% 32%, rgba(89, 159, 91, .07), transparent 19rem);
+}
+.hero { z-index: 1; }
+.eyebrow {
+  color: #28613b;
+  border-color: rgba(49, 112, 65, .18);
+  background: linear-gradient(110deg, rgba(255,255,255,.98), rgba(239,248,240,.94));
+  box-shadow: 0 6px 20px rgba(43, 100, 56, .07);
+}
+.eyebrow svg { color: #32864b; }
+.title span {
+  background: linear-gradient(100deg, #176334 4%, #258344 52%, #5b9d45 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.subtitle { color: #64718a; }
+.heroMeta span:nth-child(1) i { background: #176334; }
+.heroMeta span:nth-child(2) i { background: #258344; }
+.heroMeta span:nth-child(3) i { background: #5b9d45; }
+.downloader {
+  border-color: rgba(48, 112, 61, .16) !important;
+  box-shadow: 0 30px 88px rgba(34, 81, 43, .1), 0 6px 22px rgba(51, 115, 64, .05), inset 0 1px 0 white !important;
+}
+.downloader::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 8%;
+  width: 84%;
+  height: 3px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, #155d32, #268545 52%, #77ad4f);
+}
+.formHeading h2 { color: #1c2820; }
+.privacy {
+  color: #32816e;
+  background: #eaf8f3;
+}
+.urlInput {
+  border-color: #dfe8dc !important;
+  background: linear-gradient(110deg, #fff, #f8fcf8) !important;
+}
+.urlInput:focus {
+  border-color: #55a36b !important;
+  box-shadow: 0 0 0 4px rgba(65, 150, 83, .13), 0 8px 22px rgba(49, 123, 64, .07) !important;
+}
+.urlInput::placeholder { color: #9ca99e; }
+.linkIcon { color: #458652; }
+.addUrl {
+  border-color: rgba(49, 123, 64, .3) !important;
+  color: #397248 !important;
+  background: linear-gradient(100deg, #f5faf5, #f8fcf7) !important;
+}
+.addUrl:hover {
+  border-color: #4b945a !important;
+  color: #246336 !important;
+  background: linear-gradient(100deg, #edf7ee, #f5fbf2) !important;
+}
+.downloader :global(.select-premium) { border-color: #dce5dc; color: #34443a; }
+.downloader :global(.btn-primary) {
+  background: linear-gradient(115deg, #176334, #278547) !important;
+  box-shadow: 0 8px 20px rgba(31, 111, 54, .22) !important;
+}
+.downloader :global(.btn-primary:hover:not(:disabled)) {
+  background: linear-gradient(115deg, #12572c, #20763d) !important;
+  box-shadow: 0 11px 25px rgba(31, 111, 54, .28) !important;
+}
+.downloader :global(.btn-accent) {
+  background: linear-gradient(115deg, #242a25, #454d46) !important;
+  box-shadow: 0 8px 20px rgba(22, 32, 24, .16) !important;
+}
+.downloader :global(.btn-accent:hover:not(:disabled)) {
+  background: linear-gradient(115deg, #171d18, #343c35) !important;
+  box-shadow: 0 11px 25px rgba(22, 32, 24, .23) !important;
+}
+.downloader :global(.btn-success) {
+  background: linear-gradient(115deg, #438c37, #69a845) !important;
+  box-shadow: 0 8px 20px rgba(65, 131, 52, .2) !important;
+}
+.downloader :global(.btn-success:hover:not(:disabled)) {
+  background: linear-gradient(115deg, #37792f, #58943a) !important;
+  box-shadow: 0 11px 25px rgba(65, 131, 52, .26) !important;
+}
+
+.featureStrip {
+  width: min(100%, 1000px);
+  margin-top: clamp(2.75rem, 5vw, 4rem);
+  padding: 1.5rem 1.7rem 1.6rem;
+  border: 1px solid #e4ece3;
+  border-radius: 22px;
+  background: linear-gradient(110deg, rgba(255,255,255,.96), rgba(244,250,244,.96));
+  box-shadow: 0 16px 44px rgba(31, 76, 39, .055);
+}
+.featureIntro { margin-bottom: 1.2rem; text-align: center; }
+.featureIntro > span { color: #39804a; font-size: .66rem; font-weight: 750; letter-spacing: .15em; }
+.featureIntro h2 { margin: .4rem 0 0; color: #202a22; font-size: clamp(1.15rem, 2.4vw, 1.55rem); letter-spacing: -.04em; }
+.featureItems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.featureItem { display: flex; align-items: flex-start; gap: .75rem; padding: .8rem .85rem; border: 1px solid #e9f0e8; border-radius: 14px; background: rgba(255,255,255,.78); }
+.featureNumber { display: grid; place-items: center; flex: 0 0 31px; height: 31px; border-radius: 10px; color: #26713a; background: #eaf5ea; font-size: .67rem; font-weight: 750; }
+.featureItem h3 { margin: .05rem 0 .25rem; color: #26342a; font-size: .82rem; letter-spacing: -.015em; }
+.featureItem p { margin: 0; color: #778278; font-size: .74rem; line-height: 1.45; }
+@media (max-width: 700px) {
+  .featureItems { grid-template-columns: 1fr; }
+  .featureItem { align-items: center; }
+}
+@media (max-width: 540px) {
+  .featureStrip { margin-top: 2.5rem; padding: 1.2rem; border-radius: 18px; }
+  .featureIntro { margin-bottom: .9rem; }
+  .featureIntro h2 { line-height: 1.25; }
+  .featureItems { gap: .55rem; }
+  .featureItem { padding: .7rem; }
 }

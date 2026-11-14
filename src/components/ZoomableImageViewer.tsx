@@ -22,7 +22,6 @@ export default function ZoomableImageViewer({
 }: ZoomableImageViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -35,6 +34,7 @@ export default function ZoomableImageViewer({
   const [userEnhanceActive, setUserEnhanceActive] = useState(true);
   const [isEnhancedLoaded, setIsEnhancedLoaded] = useState(false);
   const [enhancedSrc, setEnhancedSrc] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
 
   // Fetch admin setting for smart image zoom enhancer
   useEffect(() => {
@@ -53,64 +53,16 @@ export default function ZoomableImageViewer({
     if (adminEnhanceEnabled && userEnhanceActive && scale > 1.25 && mediaId && !enhancedSrc && !isEnhancedLoaded) {
       const hdUrl = `/api/media/${mediaId}?enhance=true`;
       const img = new Image();
-      img.src = hdUrl;
       img.onload = () => {
         setEnhancedSrc(hdUrl);
         setIsEnhancedLoaded(true);
       };
+      img.onerror = () => {
+        setIsEnhancedLoaded(false);
+      };
+      img.src = hdUrl;
     }
   }, [adminEnhanceEnabled, userEnhanceActive, scale, mediaId, enhancedSrc, isEnhancedLoaded]);
-
-  // Real-time Canvas Adaptive De-Blur filter
-  const applyCanvasDeblur = useCallback(() => {
-    if (!adminEnhanceEnabled || !userEnhanceActive || scale <= 1.05) return;
-    const canvas = canvasRef.current;
-    const img = imageRef.current;
-    if (!canvas || !img || !img.complete || img.naturalWidth === 0) return;
-
-    try {
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) return;
-
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      ctx.drawImage(img, 0, 0);
-
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const data = imageData.data;
-      const w = canvas.width;
-      const h = canvas.height;
-
-      // Adaptive unsharp-mask kernel based on zoom factor
-      // Boosts edge contrasts and high-frequency textures without halo artifacts
-      const intensity = Math.min(0.6, (scale - 1) * 0.15);
-      const buff = new Uint8ClampedArray(data);
-
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const idx = (y * w + x) * 4;
-          for (let c = 0; c < 3; c++) {
-            const current = buff[idx + c];
-            const up = buff[((y - 1) * w + x) * 4 + c];
-            const down = buff[((y + 1) * w + x) * 4 + c];
-            const left = buff[(y * w + (x - 1)) * 4 + c];
-            const right = buff[(y * w + (x + 1)) * 4 + c];
-
-            const laplacian = 4 * current - (up + down + left + right);
-            data[idx + c] = Math.min(255, Math.max(0, current + laplacian * intensity));
-          }
-        }
-      }
-
-      ctx.putImageData(imageData, 0, 0);
-    } catch (_) {}
-  }, [adminEnhanceEnabled, userEnhanceActive, scale]);
-
-  useEffect(() => {
-    if (scale > 1.05) {
-      applyCanvasDeblur();
-    }
-  }, [scale, enhancedSrc, applyCanvasDeblur]);
 
   // Zoom manipulation handlers
   const handleZoomIn = () => {
@@ -258,29 +210,37 @@ export default function ZoomableImageViewer({
         ...style
       }}
     >
-      {/* Hidden Offscreen Canvas for Real-Time Convolution Deblur Calculation */}
-      <canvas ref={canvasRef} style={{ display: 'none' }} />
-
       {/* Main Image with Zoom, Pan, and Adaptive Deblur Filtering */}
-      <img
-        ref={imageRef}
-        src={isEnhanceActive && enhancedSrc ? enhancedSrc : src}
-        alt={alt}
-        draggable={false}
-        onDoubleClick={handleDoubleClick}
-        style={{
-          display: 'block',
-          maxWidth: '100%',
-          maxHeight: isFullscreen ? '100vh' : maxHeight,
-          objectFit: 'contain',
-          transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
-          transformOrigin: 'center center',
-          transition: isDragging ? 'none' : 'transform 0.15s ease-out',
-          imageRendering: dynamicImageRendering,
-          filter: dynamicFilter,
-          pointerEvents: 'auto'
-        }}
-      />
+      {hasError ? (
+        <div style={{
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          padding: '3rem', color: 'var(--text-muted)', gap: '1rem', minHeight: '300px'
+        }}>
+          <div style={{ fontSize: '2.5rem' }}>🖼️</div>
+          <p style={{ margin: 0, fontSize: '0.95rem' }}>Image could not be loaded or is unavailable</p>
+        </div>
+      ) : (
+        <img
+          ref={imageRef}
+          src={isEnhanceActive && enhancedSrc ? enhancedSrc : src}
+          alt={alt}
+          draggable={false}
+          onError={() => setHasError(true)}
+          onDoubleClick={handleDoubleClick}
+          style={{
+            display: 'block',
+            maxWidth: '100%',
+            maxHeight: isFullscreen ? '100vh' : maxHeight,
+            objectFit: 'contain',
+            transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
+            transformOrigin: 'center center',
+            transition: isDragging ? 'none' : 'transform 0.15s ease-out',
+            imageRendering: dynamicImageRendering,
+            filter: dynamicFilter,
+            pointerEvents: 'auto'
+          }}
+        />
+      )}
 
       {/* Floating Smart Enhancement Badge */}
       {showDeblurBadge && (

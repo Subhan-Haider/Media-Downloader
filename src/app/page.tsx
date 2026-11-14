@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Download, Music, Loader2, ShieldCheck, CloudOff, Image as ImageIcon, Link2, X, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { blogs } from '../data/blogs';
 import styles from './page.module.css';
 
 export default function Home() {
@@ -176,13 +175,11 @@ export default function Home() {
     <div className={styles.home}>
       <div className={styles.heroGlow} aria-hidden="true" />
       <div className={styles.hero}>
-
-
         <h1 className={styles.title}>
           Your media, <span>beautifully saved.</span>
         </h1>
         <p className={styles.subtitle}>
-          Bring videos, music, and moments together in one simple place. Paste a link to get started.
+          Bring videos, music, and moments together in one thoughtful library. Paste a link and you’re on your way.
         </p>
       </div>
 
@@ -218,7 +215,7 @@ export default function Home() {
         </div>
       ) : (
         <div className={`glass-panel ${styles.downloader}`}>
-          <div className={styles.formHeading}><div><span className={styles.stepLabel}></span><h2>Start with a URL</h2></div><span className={styles.privacy}><ShieldCheck size={15} /> Private by design</span></div>
+          <div className={styles.formHeading}><div><h2>Start with a URL</h2><p>Paste a public link to get started</p></div><span className={styles.privacy}><ShieldCheck size={15} /> Private by design</span></div>
 
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -417,195 +414,26 @@ export default function Home() {
         </div>
       )}
 
-      <section style={{ marginTop: '8rem', maxWidth: '800px', width: '100%', padding: '0 1rem' }}>
-        <h2 style={{ fontSize: '2.5rem', fontWeight: 800, textAlign: 'center', marginBottom: '1rem' }}>Simple by Design</h2>
-        <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '1.2rem', marginBottom: '4rem', lineHeight: 1.6 }}>
-          Three quick steps in any browser. No extensions, no accounts, no bloat. <br /> Works exactly the same on Windows, Mac, iPhone, and Android.
-        </p>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          <div className="glass-panel" style={{ padding: '2rem', borderRadius: '16px', display: 'flex', gap: '2rem', alignItems: 'flex-start' }}>
-            <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: 700, flexShrink: 0 }}>1</div>
-            <div>
-              <h3 style={{ fontSize: '1.4rem', marginBottom: '0.5rem' }}>Copy the URL</h3>
-              <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>Find any public video on YouTube, TikTok, Twitter/X, SoundCloud, Vimeo, Twitch, Streamable, Tubi TV, or Dailymotion and copy the link from your address bar or the Share button.</p>
-            </div>
-          </div>
-
-          <div className="glass-panel" style={{ padding: '2rem', borderRadius: '16px', display: 'flex', gap: '2rem', alignItems: 'flex-start' }}>
-            <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--accent)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: 700, flexShrink: 0 }}>2</div>
-            <div>
-              <h3 style={{ fontSize: '1.4rem', marginBottom: '0.5rem' }}>Paste & pick format</h3>
-              <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>Paste the URL into the box above. Our server automatically detects the highest available quality—up to true 4K (2160p) HDR—or you can choose audio-only MP3.</p>
-            </div>
-          </div>
-
-          <div className="glass-panel" style={{ padding: '2rem', borderRadius: '16px', display: 'flex', gap: '2rem', alignItems: 'flex-start' }}>
-            <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#10b981', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: 700, flexShrink: 0 }}>3</div>
-            <div>
-              <h3 style={{ fontSize: '1.4rem', marginBottom: '0.5rem' }}>Download instantly</h3>
-              <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>Your file processes locally and saves directly to your Media Library. No waiting in line, no fake download buttons, and absolutely no malware.</p>
-            </div>
-          </div>
+      <section className={styles.featureStrip} aria-labelledby="features-title">
+        <div className={styles.featureIntro}>
+          <h2 id="features-title">From link to library, without the clutter.</h2>
+        </div>
+        <div className={styles.featureItems}>
+          <article className={styles.featureItem}>
+            <span className={styles.featureNumber}>01</span>
+            <div><h3>Choose your format</h3><p>Save video, audio, or images in one place.</p></div>
+          </article>
+          <article className={styles.featureItem}>
+            <span className={styles.featureNumber}>02</span>
+            <div><h3>Set your quality</h3><p>Pick the option that works for you.</p></div>
+          </article>
+          <article className={styles.featureItem}>
+            <span className={styles.featureNumber}>03</span>
+            <div><h3>Find it in your library</h3><p>Come back to your saved media anytime.</p></div>
+          </article>
         </div>
       </section>
 
-      <section style={{ marginTop: '8rem', maxWidth: '800px', width: '100%', padding: '0 1rem' }}>
-        <h2 style={{ fontSize: '2.5rem', fontWeight: 800, textAlign: 'center', marginBottom: '1rem' }}>Formats & Quality</h2>
-        <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '1.2rem', marginBottom: '3rem', lineHeight: 1.6 }}>
-          We support every common video and audio format.<br />Always original source quality, no compression or re-encoding.
-        </p>
-
-        <div className="glass-panel" style={{ borderRadius: '16px', overflow: 'hidden', padding: 0 }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ background: 'rgba(0,0,0,0.05)' }}>
-                <th style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>Format</th>
-                <th style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>Best for</th>
-                <th style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>Quality</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)', fontWeight: 600 }}>MP4 4K (2160p)</td>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>Largest screens, archival, editing</td>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>
-                  <span style={{ background: 'var(--primary)', color: 'white', padding: '0.3rem 0.6rem', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700 }}>Ultra HD</span>
-                </td>
-              </tr>
-              <tr>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)', fontWeight: 600 }}>MP4 1440p (2K)</td>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>High-refresh monitors, sharp editing</td>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>Quad HD</td>
-              </tr>
-              <tr>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)', fontWeight: 600 }}>MP4 1080p</td>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>Most desktops, TVs, modern phones</td>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>Full HD</td>
-              </tr>
-              <tr>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)', fontWeight: 600 }}>MP4 720p</td>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>Tablets, slower connections</td>
-                <td style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>HD</td>
-              </tr>
-              <tr>
-                <td style={{ padding: '1.5rem', fontWeight: 600 }}>MP3 Audio</td>
-                <td style={{ padding: '1.5rem', color: 'var(--text-muted)' }}>Music, podcasts, lectures</td>
-                <td style={{ padding: '1.5rem' }}>Up to 320 kbps</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section style={{ marginTop: '8rem', maxWidth: '800px', width: '100%', padding: '0 1rem' }}>
-        <h2 style={{ fontSize: '2.5rem', fontWeight: 800, textAlign: 'center', marginBottom: '1rem' }}>Why Media Server?</h2>
-        <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '1.2rem', marginBottom: '4rem', lineHeight: 1.6 }}>
-          A video downloader that actually respects your time. <br /> No ads, no fake buttons, no bundled malware.
-        </p>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
-          <div className="glass-panel" style={{ padding: '2rem', borderRadius: '16px' }}>
-            <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', color: 'var(--primary)' }}>No fake buttons or pop-ups</h3>
-            <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>No misleading "Download" buttons that open junk tabs. No forced redirects. The buttons on this page are the only ones you'll ever click.</p>
-          </div>
-          <div className="glass-panel" style={{ padding: '2rem', borderRadius: '16px' }}>
-            <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', color: 'var(--accent)' }}>Real 4K, real HD, no watermark</h3>
-            <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>Other tools claim 4K but ship 720p re-encoded. We pull the highest-quality master stream each platform offers and save it untouched.</p>
-          </div>
-          <div className="glass-panel" style={{ padding: '2rem', borderRadius: '16px' }}>
-            <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', color: '#10b981' }}>Fast, predictable downloads</h3>
-            <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>Direct fetch with no waiting room and no "analyzing video" spinners. Most clips finish in seconds.</p>
-          </div>
-          <div className="glass-panel" style={{ padding: '2rem', borderRadius: '16px' }}>
-            <h3 style={{ fontSize: '1.3rem', marginBottom: '0.8rem', color: '#f59e0b' }}>Complete Privacy</h3>
-            <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>Files stream directly to your local machine. We don’t log your history and we don’t track your IPs.</p>
-          </div>
-        </div>
-      </section>
-
-      <section style={{ marginTop: '8rem', maxWidth: '800px', width: '100%', padding: '0 1rem' }}>
-        <h2 style={{ fontSize: '2.5rem', fontWeight: 800, textAlign: 'center', marginBottom: '1rem' }}>One Downloader. Endless Platforms.</h2>
-        <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '1.2rem', marginBottom: '3rem', lineHeight: 1.6 }}>
-          Paste any supported URL into the box. We pick the right extractor automatically.
-        </p>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '1rem' }}>
-          {['YouTube', 'TikTok', 'Twitter / X', 'SoundCloud', 'Vimeo', 'Dailymotion', 'Bandcamp', 'Mixcloud', 'Twitch', 'Streamable', 'Reddit', 'Instagram'].map(platform => (
-            <div key={platform} style={{ padding: '0.8rem 1.5rem', background: 'rgba(0,0,0,0.03)', border: '1px solid var(--border)', borderRadius: '100px', fontWeight: 600, color: 'var(--foreground)' }}>
-              {platform}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section style={{ marginTop: '8rem', maxWidth: '800px', width: '100%', padding: '0 1rem' }}>
-        <h2 style={{ fontSize: '2.5rem', fontWeight: 800, textAlign: 'center', marginBottom: '3rem' }}>Frequently Asked Questions</h2>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>Do I need to create an account?</h3>
-            <p style={{ color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>No. This tool is completely free and requires zero signup. Just paste a link and go.</p>
-          </div>
-          <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>Is there a length limit on the videos I can download?</h3>
-            <p style={{ color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>No. You can download a 10-second meme or a 10-hour podcast. Your only limit is your hard drive space.</p>
-          </div>
-          <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>Can I download TikTok videos without a watermark?</h3>
-            <p style={{ color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>Yes. When you download a TikTok video through this server, it fetches the clean, un-watermarked source file straight from their CDN.</p>
-          </div>
-          <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>Where do the files go?</h3>
-            <p style={{ color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>Everything downloads straight to the Library tab, and the raw files are saved directly onto your physical hard drive in the `data/library` folder.</p>
-          </div>
-        </div>
-      </section>
-
-      <section style={{ marginTop: '8rem', maxWidth: '1000px', width: '100%', padding: '0 1rem' }}>
-        <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '1rem' }}>Guides and deep dives</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1.2rem', lineHeight: 1.6 }}>
-            Long-form coverage of downloading, formats, legality, and tricks.<br /> Updated constantly as platforms change.
-          </p>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
-          {blogs.map(blog => (
-            <a key={blog.id} href={`/blog/${blog.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-              <div className="glass-panel" style={{ borderRadius: '20px', height: '100%', display: 'flex', flexDirection: 'column', transition: 'all 0.3s ease', overflow: 'hidden' }} onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-8px) scale(1.02)'; e.currentTarget.style.boxShadow = `0 20px 40px rgba(0,0,0,0.1), 0 0 20px ${blog.color}20`; e.currentTarget.style.borderColor = `${blog.color}80`; }} onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0) scale(1)'; e.currentTarget.style.boxShadow = ''; e.currentTarget.style.borderColor = ''; }}>
-                <div style={{ width: '100%', height: '200px', flexShrink: 0, background: 'var(--secondary)' }}>
-                  <img src={blog.imageUrl} alt={blog.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-                <div style={{ padding: '2rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 600, color: blog.color, marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{blog.readTime}</div>
-                  <h3 style={{ fontSize: '1.5rem', marginBottom: '1rem', fontWeight: 700, lineHeight: 1.3 }}>{blog.title}</h3>
-                  <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, flex: 1, margin: 0 }}>{blog.description}</p>
-                </div>
-              </div>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section style={{ marginTop: '8rem', marginBottom: '4rem', maxWidth: '800px', width: '100%', padding: '0 1rem', textAlign: 'center' }}>
-        <h2 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '1rem' }}>Ready to download?</h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: '1.2rem', marginBottom: '2rem' }}>
-          Free forever. No account required. Zero limits.
-        </p>
-        <button
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          style={{
-            padding: '1.2rem 3rem', fontSize: '1.2rem', borderRadius: '100px',
-            background: 'var(--foreground)', color: 'var(--background)', border: 'none',
-            cursor: 'pointer', fontWeight: 700, transition: 'transform 0.2s',
-            boxShadow: '0 10px 25px rgba(0,0,0,0.1)'
-          }}
-          onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-3px)'}
-          onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
-        >
-          Scroll up to start
-        </button>
-      </section>
     </div>
   );
 }

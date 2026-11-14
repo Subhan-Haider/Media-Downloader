@@ -500,8 +500,16 @@ export default function LibraryPage() {
             }
 
             return (
-              <div style={{ width: '100%', background: '#050505', display: 'flex', justifyContent: 'center', position: 'relative' }}>
-                <video src={`/api/media/${playingId}`} poster={library.find(i => i.id === playingId)?.thumbnail} controls autoPlay preload="auto" playsInline style={{ width: '100%', maxHeight: '70vh' }} />
+              <div style={{ width: '100%', background: '#050505', display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative' }}>
+                <video
+                  src={`/api/media/${playingId}`}
+                  poster={library.find(i => i.id === playingId)?.thumbnail}
+                  controls
+                  autoPlay
+                  preload="metadata"
+                  playsInline
+                  style={{ maxWidth: '100%', maxHeight: '70vh', width: 'auto', display: 'block' }}
+                />
               </div>
             );
           })()}
@@ -657,7 +665,14 @@ export default function LibraryPage() {
                   const isVideoFile = isPartFile || ['.mp4', '.webm', '.mkv', '.mov'].some(ext => fname.endsWith(ext));
 
                   if (isImageFile) {
-                    return <img src={`/api/media/${item.id}`} alt={item.title} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} />;
+                    return (
+                      <img
+                        src={`/api/media/${item.id}`}
+                        alt={item.title}
+                        loading="lazy"
+                        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    );
                   }
 
                   if (isVideoFile) {
