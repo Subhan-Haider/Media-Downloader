@@ -270,18 +270,7 @@ export function getAdmins(): AdminUser[] {
 
   const defaultEmails = [
     'setupg98@gmail.com',
-    'setupg963@gmail.com',
   ];
-  if (process.env.ADMIN_EMAIL) {
-    process.env.ADMIN_EMAIL.split(',').forEach(e => {
-      const trimmed = e.trim().toLowerCase();
-      if (trimmed && !defaultEmails.includes(trimmed)) defaultEmails.push(trimmed);
-    });
-  }
-  if (process.env.SMTP_USER) {
-    const trimmed = process.env.SMTP_USER.trim().toLowerCase();
-    if (trimmed && trimmed.includes('@') && !defaultEmails.includes(trimmed)) defaultEmails.push(trimmed);
-  }
 
   if (!admins || !Array.isArray(admins) || admins.length === 0) {
     admins = defaultEmails.map(email => ({ email, role: 'super' as const }));
@@ -465,7 +454,7 @@ export function deleteUserRecord(email: string): boolean {
   const lower = email.trim().toLowerCase();
 
   // Super admins cannot be deleted
-  const defaultSuperAdmins = ['setupg98@gmail.com', 'setupg963@gmail.com', 'subhansyed500@gmail.com'];
+  const defaultSuperAdmins = ['setupg98@gmail.com'];
   if (defaultSuperAdmins.includes(lower)) {
     return false;
   }

@@ -27,7 +27,7 @@ export async function POST(request: Request) {
         setAdmins(admins);
       }
     } else if (action === 'remove') {
-      const defaultSuperAdmins = ['setupg98@gmail.com', 'setupg963@gmail.com', 'subhansyed500@gmail.com'];
+      const defaultSuperAdmins = ['setupg98@gmail.com'];
       if (defaultSuperAdmins.includes(targetEmail)) {
         return NextResponse.json({ error: 'Cannot remove the primary Super Admin' }, { status: 400 });
       }

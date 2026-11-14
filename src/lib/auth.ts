@@ -118,19 +118,7 @@ export async function verifySession(sessionCookie?: string | null): Promise<Auth
   // Check if email belongs to hardcoded/env default super admins
   const defaultSuperAdmins = [
     'setupg98@gmail.com',
-    'setupg963@gmail.com',
-    'subhansyed500@gmail.com',
   ];
-  if (process.env.ADMIN_EMAIL) {
-    process.env.ADMIN_EMAIL.split(',').forEach(e => {
-      const t = e.trim().toLowerCase();
-      if (t && !defaultSuperAdmins.includes(t)) defaultSuperAdmins.push(t);
-    });
-  }
-  if (process.env.SMTP_USER) {
-    const t = process.env.SMTP_USER.trim().toLowerCase();
-    if (t && t.includes('@') && !defaultSuperAdmins.includes(t)) defaultSuperAdmins.push(t);
-  }
 
   const isDefaultSuper = defaultSuperAdmins.some(a => a.toLowerCase() === resolvedEmail);
 
