@@ -190,13 +190,12 @@ export default function LibraryPage() {
 
   const filteredLibrary = library.filter(item => {
     const isOwner = userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase();
-    if (!isAdmin && !isOwner) {
+    // Strictly only show items downloaded by the current authenticated user (excluding private space items)
+    if (!isOwner || item.ownerKey) {
       return false;
     }
-    if (isAdmin) {
-      if (privacyFilter === 'public' && item.isPrivate) return false;
-      if (privacyFilter === 'private' && !item.isPrivate) return false;
-    }
+    if (privacyFilter === 'public' && item.isPrivate) return false;
+    if (privacyFilter === 'private' && !item.isPrivate) return false;
     if (filter === 'All') return true;
     if (!item.filename) return false;
     const ext = item.filename.toLowerCase();

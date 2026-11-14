@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Download, ShieldAlert, CheckCircle2, Loader2, Database, ShieldCheck, Copy, Check, ArrowLeft, KeyRound, Mail, Smartphone, Users } from 'lucide-react';
+import { Download, ShieldAlert, CheckCircle2, Loader2, Database, ShieldCheck, Copy, Check, ArrowLeft, KeyRound, Mail, Smartphone, Users, AlertCircle, X } from 'lucide-react';
 import Link from 'next/link';
 import { signInWithGoogle } from '@/lib/firebase';
 
@@ -99,11 +99,20 @@ export default function PersonalSpacePage() {
     try {
       const qRes = await fetch(`/api/queue?accessKey=${accessKey}`);
       const qData = await qRes.json();
-      setQueue(qData.queue || []);
+      const rawQueue = qData.queue || [];
+      // Only keep non-completed items in active queue
+      setQueue(rawQueue.filter((item: any) => item.status !== 'completed'));
 
       const lRes = await fetch(`/api/library?accessKey=${accessKey}`);
       const lData = await lRes.json();
       setLibrary(lData.library || []);
+    } catch (e) {}
+  };
+
+  const handleCancelDownload = async (id: string) => {
+    try {
+      await fetch(`/api/queue?id=${id}`, { method: 'DELETE' });
+      setQueue(prev => prev.filter(i => i.id !== id));
     } catch (e) {}
   };
 
@@ -748,22 +757,55 @@ export default function PersonalSpacePage() {
         
         {/* Active Queue */}
         <div>
-          <h3 style={{ margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>Active Downloads <span style={{ background: 'var(--primary)', color: 'white', padding: '0.1rem 0.6rem', borderRadius: '100px', fontSize: '0.8rem' }}>{queue.length}</span></h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {queue.length === 0 ? (
-              <div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', borderRadius: '12px' }}>No active downloads.</div>
-            ) : queue.map(item => (
-              <div key={item.id} className="glass-panel" style={{ padding: '1rem', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ width: '48px', height: '48px', background: 'rgba(0,0,0,0.05)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Loader2 className="animate-spin" size={24} color="var(--primary)" />
+          {(() => {
+            const activeQueue = queue.filter(item => item.status !== 'completed');
+            return (
+              <>
+                <h3 style={{ margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  Active Downloads <span style={{ background: 'var(--primary)', color: 'white', padding: '0.1rem 0.6rem', borderRadius: '100px', fontSize: '0.8rem' }}>{activeQueue.length}</span>
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  {activeQueue.length === 0 ? (
+                    <div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', borderRadius: '12px' }}>No active downloads.</div>
+                  ) : activeQueue.map(item => (
+                    <div key={item.id} className="glass-panel" style={{ padding: '1rem', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <div style={{ width: '48px', height: '48px', background: item.status === 'error' ? '#fef2f2' : 'rgba(0,0,0,0.05)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        {item.status === 'error' ? (
+                          <AlertCircle size={24} color="#ef4444" />
+                        ) : (
+                          <Loader2 className="animate-spin" size={24} color="var(--primary)" />
+                        )}
+                      </div>
+                      <div style={{ flex: 1, overflow: 'hidden' }}>
+                        <div style={{ fontWeight: 600, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{item.title}</div>
+                        <div style={{ fontSize: '0.85rem', color: item.status === 'error' ? '#ef4444' : 'var(--primary)', marginTop: '0.2rem' }}>
+                          {item.error || item.progress || 'Downloading...'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCancelDownload(item.id)}
+                        title="Cancel or clear download"
+                        style={{
+                          background: 'rgba(0,0,0,0.04)',
+                          border: 'none',
+                          borderRadius: '8px',
+                          padding: '6px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: 'var(--text-muted)'
+                        }}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ))}
                 </div>
-                <div style={{ flex: 1, overflow: 'hidden' }}>
-                  <div style={{ fontWeight: 600, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{item.title}</div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--primary)', marginTop: '0.2rem' }}>{item.progress || 'Starting...'}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* Library */}

@@ -26,26 +26,28 @@ export async function GET(request: Request) {
   } catch (e) {}
 
   let filteredLibrary = db.library;
-  if (!isAdmin) {
-    if (accessKey) {
-      const keyObj = db.accessKeys?.find(k => k.key === accessKey);
-      // Secure it: if claimed, verify the userEmail matches
-      if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail.toLowerCase() !== userEmail?.toLowerCase()) {
-        const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
-        if (!isAllowed) {
-          return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-        }
+  if (accessKey) {
+    const keyObj = db.accessKeys?.find(k => k.key === accessKey);
+    // Secure it: if claimed, verify the userEmail matches
+    if (!isAdmin && keyObj && keyObj.ownerEmail && keyObj.ownerEmail.toLowerCase() !== userEmail?.toLowerCase()) {
+      const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
+      if (!isAllowed) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
       }
-      filteredLibrary = db.library.filter(q => q.ownerKey === accessKey && !q.isPrivate);
-    } else {
-      // Library for non-admin: strictly only items downloaded by this user
-      filteredLibrary = db.library.filter(item => {
-        if (userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase()) {
-          return true;
-        }
-        return false;
-      });
     }
+    // Items belonging to this specific accessKey space
+    filteredLibrary = db.library.filter(q => q.ownerKey === accessKey);
+  } else {
+    // When viewing general library: strictly show only items downloaded by this authenticated user!
+    // Exclude items downloaded inside private accessKey spaces.
+    // Even for super admins, do not show other users' files or private space files in the general library.
+    filteredLibrary = db.library.filter(item => {
+      if (item.ownerKey) return false;
+      if (userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase()) {
+        return true;
+      }
+      return false;
+    });
   }
 
   return NextResponse.json({ library: filteredLibrary, isAdmin, userEmail });

@@ -216,26 +216,27 @@ export async function GET(request: Request) {
   } catch (e) { }
 
   let filteredQueue = db.queue;
-  if (!isAdmin) {
-    if (accessKey) {
-      const keyObj = db.accessKeys?.find(k => k.key === accessKey);
-      // Secure it: if claimed, verify the userEmail matches
-      if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail.toLowerCase() !== userEmail?.toLowerCase()) {
-        const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
-        if (!isAllowed) {
-          return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-        }
+  if (accessKey) {
+    const keyObj = db.accessKeys?.find(k => k.key === accessKey);
+    // Secure it: if claimed, verify the userEmail matches
+    if (!isAdmin && keyObj && keyObj.ownerEmail && keyObj.ownerEmail.toLowerCase() !== userEmail?.toLowerCase()) {
+      const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
+      if (!isAllowed) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
       }
-      filteredQueue = db.queue.filter(q => q.ownerKey === accessKey);
-    } else {
-      // Queue items visible to non-admin: strictly only items queued by this user
-      filteredQueue = db.queue.filter(item => {
-        if (userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase()) {
-          return true;
-        }
-        return false;
-      });
     }
+    // In accessKey spaces, only active (non-completed) items belong in the queue
+    filteredQueue = db.queue.filter(q => q.ownerKey === accessKey && q.status !== 'completed');
+  } else {
+    // When viewing general queue: strictly show only items queued by this user that are not from an access key space
+    // Even for super admins, do not show other users' files or private space files in their personal queue
+    filteredQueue = db.queue.filter(item => {
+      if (item.ownerKey) return false;
+      if (userEmail && item.userEmail?.toLowerCase() === userEmail.toLowerCase()) {
+        return true;
+      }
+      return false;
+    });
   }
 
   return NextResponse.json({ queue: filteredQueue });

@@ -193,6 +193,11 @@ export function moveToLibrary(id: string) {
       db.failedDownloads = db.failedDownloads.filter(f => f.id !== id && f.url !== item.url);
     }
 
+    // For space downloads, remove from queue immediately so it does not stay in Active Downloads
+    if (item.ownerKey) {
+      db.queue = db.queue.filter(i => i.id !== id);
+    }
+
     // Save successful link
     try {
       if (item.url) {
