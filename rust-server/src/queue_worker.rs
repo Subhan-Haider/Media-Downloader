@@ -178,6 +178,7 @@ impl WorkerContext {
                             added_at: now,
                             is_private: item.is_private,
                             owner_key: item.owner_key.clone(),
+                            user_email: item.user_email.clone(),
                             progress: Some("Completed".to_string()),
                             error: None,
                         };

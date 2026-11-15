@@ -22,9 +22,7 @@ function applyWatermarkPromise(filePath: string, id: string): Promise<void> {
     }
 
     const isVideo = filePath.endsWith('.mp4') || filePath.endsWith('.mkv') || filePath.endsWith('.webm');
-    const isImage = filePath.endsWith('.jpg') || filePath.endsWith('.jpeg') || filePath.endsWith('.png') || filePath.endsWith('.webp');
-
-    if (!isVideo && !isImage) return resolve();
+    if (!isVideo) return resolve(); // Watermark is only applicable to video clips, never slow down photos
 
     const logoPath = join(process.cwd(), 'public', 'watermark.png');
     if (!fs.existsSync(logoPath) || !fs.existsSync(ffmpegPathGlobal)) return resolve();
@@ -39,7 +37,7 @@ function applyWatermarkPromise(filePath: string, id: string): Promise<void> {
     else if (position === 'top-left') overlayCoord = '(W*0.03):(H*0.03)';
     else if (position === 'center') overlayCoord = '(W-w)/2:(H-h)/2';
 
-    updateQueueItem(id, { progress: 'Applying Watermark (this takes time)...' });
+    updateQueueItem(id, { progress: 'Applying Watermark...' });
     const ext = filePath.split('.').pop();
     const watermarkTemp = filePath.replace(`.${ext}`, `.watermark.${ext}`);
 
@@ -47,7 +45,7 @@ function applyWatermarkPromise(filePath: string, id: string): Promise<void> {
       '-i', filePath,
       '-i', logoPath,
       '-filter_complex', `[1:v]scale=-1:${size},format=rgba,colorchannelmixer=aa=${opacity}[logo];[0:v][logo]overlay=${overlayCoord}`,
-      ...(isVideo ? ['-c:a', 'copy', '-c:v', 'libx264', '-preset', 'fast'] : ['-frames:v', '1', '-update', '1']),
+      '-c:a', 'copy', '-c:v', 'libx264', '-preset', 'ultrafast',
       '-y',
       watermarkTemp
     ];

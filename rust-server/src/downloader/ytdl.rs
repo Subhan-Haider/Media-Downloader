@@ -43,6 +43,7 @@ pub async fn run_ytdlp(
     cmd.arg("-o").arg(&options.output_path);
     cmd.arg("--no-warnings");
     cmd.arg("--no-check-certificates");
+    cmd.arg("--concurrent-fragments").arg("4");
 
     if let Some(ffmpeg) = ffmpeg_bin {
         cmd.arg("--ffmpeg-location").arg(ffmpeg);

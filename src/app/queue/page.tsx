@@ -73,7 +73,7 @@ export default function QueuePage() {
   const filteredQueue = queue;
 
   return (
-    <div style={{ maxWidth: '860px', margin: '0 auto', padding: '2.75rem 1.25rem 5rem', boxSizing: 'border-box' }}>
+    <div style={{ maxWidth: '860px', margin: '0 auto', padding: '3.75rem 1.5rem 5rem', boxSizing: 'border-box' }}>
       <div className="page-header">
         <h1 className="page-title">Downloads Queue</h1>
         <div style={{ display: 'flex', gap: '0.5rem' }}>

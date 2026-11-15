@@ -77,6 +77,7 @@ pub async fn post_queue(
         added_at: chrono::Utc::now().timestamp_millis(),
         is_private: payload.is_private,
         owner_key: payload.access_key,
+        user_email: payload.user_email,
     };
 
     state.db.add_to_queue(item).await;

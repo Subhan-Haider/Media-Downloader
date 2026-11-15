@@ -9,6 +9,7 @@ import Script from 'next/script';
 const inter = Inter({ subsets: ["latin"] });
 
 import { readDB } from '@/lib/db';
+import { verifySession } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +42,15 @@ export default async function RootLayout({
 }>) {
   const cookieStore = await cookies();
   const session = cookieStore.get('session')?.value;
-  const isAdmin = !!session;
+  let isAdmin = false;
+  if (session) {
+    try {
+      const auth = await verifySession(session);
+      isAdmin = !!auth.isAdmin;
+    } catch (e) {
+      isAdmin = false;
+    }
+  }
   
   const db = readDB();
   const themeColor = db.settings?.themeColor || '#0070f3';

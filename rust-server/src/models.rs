@@ -29,6 +29,8 @@ pub struct MediaItem {
     pub is_private: bool,
     #[serde(rename = "ownerKey", skip_serializing_if = "Option::is_none")]
     pub owner_key: Option<String>,
+    #[serde(rename = "userEmail", skip_serializing_if = "Option::is_none")]
+    pub user_email: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -77,6 +79,8 @@ pub struct FailedDownloadItem {
     pub is_private: bool,
     #[serde(rename = "ownerKey", skip_serializing_if = "Option::is_none")]
     pub owner_key: Option<String>,
+    #[serde(rename = "userEmail", skip_serializing_if = "Option::is_none")]
+    pub user_email: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -172,6 +176,8 @@ pub struct AddQueueRequest {
     pub is_private: bool,
     #[serde(rename = "accessKey")]
     pub access_key: Option<String>,
+    #[serde(rename = "userEmail")]
+    pub user_email: Option<String>,
     #[serde(rename = "hlsHeaders")]
     pub hls_headers: Option<std::collections::HashMap<String, String>>,
     #[serde(rename = "hlsReferer")]

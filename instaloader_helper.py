@@ -279,6 +279,24 @@ def try_ytdlp(shortcode, cookies_path):
                     "is_video": False,
                     "method": "ytdlp"
                 }
+
+        # Check stderr for multi-item carousel shortcodes parsed by yt-dlp
+        if p.stderr:
+            child_codes = re.findall(r'\[Instagram\]\s+([A-Za-z0-9_-]+):', p.stderr)
+            unique_codes = []
+            for c in child_codes:
+                if c not in unique_codes and c != shortcode:
+                    unique_codes.append(c)
+            if unique_codes:
+                carousel_images = [f"https://www.instagram.com/p/{c}/media/?size=l" for c in unique_codes]
+                return {
+                    "success": True,
+                    "title": f"Instagram Carousel {shortcode}",
+                    "images": carousel_images,
+                    "thumbnail": carousel_images[0],
+                    "is_video": False,
+                    "method": "ytdlp-sidecar-shortcodes"
+                }
     except Exception as e:
         sys.stderr.write(f"yt-dlp extraction failed: {e}\n")
     return None
@@ -382,6 +400,27 @@ def main():
     # 5. Embed Sidecar Fallback (handles all public single posts & carousels)
     if not res:
         res = try_embed_sidecar(shortcode)
+
+    # 6. Direct media endpoint fallback (instant full-res image for single posts)
+    if not res:
+        try:
+            import urllib.request
+            req = urllib.request.Request(
+                f"https://www.instagram.com/p/{shortcode}/media/?size=l",
+                headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status == 200 and 'image' in resp.headers.get('content-type', ''):
+                    res = {
+                        "success": True,
+                        "title": f"Instagram Post {shortcode}",
+                        "images": [f"https://www.instagram.com/p/{shortcode}/media/?size=l"],
+                        "thumbnail": f"https://www.instagram.com/p/{shortcode}/media/?size=l",
+                        "is_video": False,
+                        "method": "direct_media_size"
+                    }
+        except Exception:
+            pass
 
     if res:
         print(json.dumps(res))

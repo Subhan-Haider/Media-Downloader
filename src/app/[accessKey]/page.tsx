@@ -101,7 +101,11 @@ export default function PersonalSpacePage() {
       const qData = await qRes.json();
       const rawQueue = qData.queue || [];
       // Only keep non-completed items in active queue
-      setQueue(rawQueue.filter((item: any) => item.status !== 'completed' && item.progress !== 'Completed'));
+      setQueue(rawQueue.filter((item: any) => {
+        const s = (item.status || '').toLowerCase();
+        const p = (item.progress || '').toLowerCase();
+        return s !== 'completed' && p !== 'completed' && !p.startsWith('completed');
+      }));
 
       const lRes = await fetch(`/api/library?accessKey=${accessKey}`);
       const lData = await lRes.json();
@@ -701,7 +705,7 @@ export default function PersonalSpacePage() {
   const usagePercent = Math.min((stats!.usedGb / stats!.maxGb) * 100, 100);
 
   return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '2rem 1rem' }}>
+    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '3.75rem 1.5rem 5rem' }}>
       
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
@@ -758,7 +762,11 @@ export default function PersonalSpacePage() {
         {/* Active Queue */}
         <div>
           {(() => {
-            const activeQueue = queue.filter(item => item.status !== 'completed' && item.progress !== 'Completed');
+            const activeQueue = queue.filter(item => {
+              const s = (item.status || '').toLowerCase();
+              const p = (item.progress || '').toLowerCase();
+              return s !== 'completed' && p !== 'completed' && !p.startsWith('completed');
+            });
             return (
               <>
                 <h3 style={{ margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -772,6 +780,8 @@ export default function PersonalSpacePage() {
                       <div style={{ width: '48px', height: '48px', background: item.status === 'error' ? '#fef2f2' : 'rgba(0,0,0,0.05)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {item.status === 'error' ? (
                           <AlertCircle size={24} color="#ef4444" />
+                        ) : (item.status || '').toLowerCase() === 'completed' || (item.progress || '').toLowerCase().startsWith('completed') ? (
+                          <CheckCircle2 size={24} color="#059669" />
                         ) : (
                           <Loader2 className="animate-spin" size={24} color="var(--primary)" />
                         )}
