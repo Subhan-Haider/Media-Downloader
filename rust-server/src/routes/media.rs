@@ -72,6 +72,7 @@ pub async fn get_media(
                             added_at: 0,
                             is_private: false,
                             owner_key: None,
+                            user_email: None,
                         },
                         None => return (StatusCode::NOT_FOUND, "File not found").into_response(),
                     }
