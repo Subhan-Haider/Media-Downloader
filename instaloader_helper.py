@@ -283,6 +283,64 @@ def try_ytdlp(shortcode, cookies_path):
         sys.stderr.write(f"yt-dlp extraction failed: {e}\n")
     return None
 
+def try_embed_sidecar(shortcode):
+    """Fallback to public Instagram embed page to extract sidecar/carousel and single media."""
+    try:
+        import urllib.request
+        embed_url = f"https://www.instagram.com/p/{shortcode}/embed/"
+        req = urllib.request.Request(
+            embed_url,
+            headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'}
+        )
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            html = resp.read().decode('utf-8', errors='ignore')
+
+        unescaped = html.replace('\\\\"', '"').replace('\\"', '"').replace('\\\\/', '/').replace('\\/', '/')
+        media_urls = []
+
+        # Check for sidecar carousel
+        pos = unescaped.find('edge_sidecar_to_children')
+        if pos != -1:
+            chunk = unescaped[pos:pos+40000]
+            nodes = re.split(r'\{\s*"node"\s*:', chunk)[1:]
+            for n in nodes:
+                v = re.search(r'"video_url"\s*:\s*"([^"]+)"', n)
+                d = re.search(r'"display_url"\s*:\s*"([^"]+)"', n)
+                if v:
+                    media_urls.append(v.group(1).encode('utf-8').decode('unicode_escape', errors='ignore'))
+                elif d:
+                    media_urls.append(d.group(1).encode('utf-8').decode('unicode_escape', errors='ignore'))
+
+        # Single media fallback
+        if not media_urls:
+            v = re.search(r'"video_url"\s*:\s*"([^"]+)"', unescaped)
+            d = re.search(r'"display_url"\s*:\s*"([^"]+)"', unescaped)
+            if v:
+                media_urls.append(v.group(1).encode('utf-8').decode('unicode_escape', errors='ignore'))
+            elif d:
+                media_urls.append(d.group(1).encode('utf-8').decode('unicode_escape', errors='ignore'))
+            else:
+                m = re.search(r'class="EmbeddedMediaImage"[^>]+src="([^"]+)"', html)
+                if m:
+                    media_urls.append(m.group(1).replace('&amp;', '&'))
+
+        if media_urls:
+            caption_m = re.search(r'<div class="Caption"[^>]*>(.*?)</div>', html, re.DOTALL)
+            caption = ""
+            if caption_m:
+                caption = re.sub(r'<[^>]+>', '', caption_m.group(1)).strip()
+            return {
+                "success": True,
+                "title": caption[:100] if caption else f"Instagram Post {shortcode}",
+                "images": media_urls,
+                "thumbnail": media_urls[0],
+                "is_video": False,
+                "method": "embed_sidecar"
+            }
+    except Exception as e:
+        sys.stderr.write(f"Embed sidecar extraction failed: {e}\n")
+    return None
+
 def main():
     if len(sys.argv) < 2:
         print(json.dumps({"success": False, "error": "Usage: instaloader_helper.py <shortcode|url> [cookies_path]"}))
@@ -320,6 +378,10 @@ def main():
     # 4. yt-dlp fallback
     if not res:
         res = try_ytdlp(shortcode, cookies_path)
+
+    # 5. Embed Sidecar Fallback (handles all public single posts & carousels)
+    if not res:
+        res = try_embed_sidecar(shortcode)
 
     if res:
         print(json.dumps(res))

@@ -226,7 +226,7 @@ export async function GET(request: Request) {
       }
     }
     // In accessKey spaces, only active (non-completed) items belong in the queue
-    filteredQueue = db.queue.filter(q => q.ownerKey === accessKey && q.status !== 'completed');
+    filteredQueue = db.queue.filter(q => q.ownerKey === accessKey && q.status !== 'completed' && q.progress !== 'Completed');
   } else {
     // When viewing general queue:
     // If admin: show own queue items, system queue items, or non-private items
@@ -477,7 +477,7 @@ export async function POST(request: Request) {
     }
 
     // Kick off background download
-    startDownload(id, url, type, quality, embedSubs, browserAuth, matchedKey, isAdmin ? null : db.settings?.maxFileSizeMB, !!isPrivate, hlsHeaders, hlsReferer, hlsUserAgent).catch(err => {
+    startDownload(id, url, type, quality, embedSubs, browserAuth, matchedKey, isAdmin ? null : db.settings?.maxFileSizeMB, !!isPrivate, hlsHeaders, hlsReferer, hlsUserAgent, userEmail).catch(err => {
       console.error('Background download failed:', err);
     });
 
@@ -527,7 +527,7 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
 
     await applyWatermarkPromise(finalPath, id);
 
-    updateQueueItem(id, { filename: `${id}.${ext}` });
+    updateQueueItem(id, { filename: `${id}.${ext}`, status: 'completed', progress: 'Completed' });
     moveToLibrary(id);
   } catch (err: any) {
     console.error(`Failed to download image ${imageUrl}:`, err);
@@ -547,7 +547,8 @@ async function startDownload(
   isPrivate: boolean = false,
   hlsHeaders?: Record<string, string>,
   hlsReferer?: string,
-  hlsUserAgent?: string
+  hlsUserAgent?: string,
+  userEmail?: string | null
 ) {
   let isAudio = type === 'audio';
   let isImage = type === 'image';
@@ -577,7 +578,8 @@ async function startDownload(
       type,
       quality,
       isPrivate: !!isPrivate,
-      ownerKey: matchedKey
+      ownerKey: matchedKey,
+      userEmail: userEmail || undefined
     });
   };
 
@@ -756,6 +758,7 @@ async function startDownload(
                 addedAt: Date.now(),
                 isPrivate: !!isPrivate,
                 ownerKey: matchedKey,
+                userEmail: userEmail || undefined,
                 progress: `Downloading photo ${i + 1}/${totalPhotos}...`,
               });
               await downloadImageUrl(extraId, imgUrl);
@@ -868,20 +871,52 @@ async function startDownload(
         }
       }
 
-      // 3. Embed page fallback (single image, no auth required)
+      // 3. Embed page fallback (handles full carousels & single images without auth)
       if (allImageUrls.length === 0) {
         try {
           const urlObj = new URL(url);
           const embedUrl = `https://www.instagram.com${urlObj.pathname.replace(/\/$/, '')}/embed/`;
           const response = await fetch(embedUrl, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.19045; en-US) AppleWebKit/537.36' }
+            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36' }
           });
           const pageHtml = await response.text();
-          const imgMatch = pageHtml.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i) || pageHtml.match(/EmbeddedMediaImage[^>]+src="([^"]+)"/i);
-          if (imgMatch) {
-            allImageUrls = [imgMatch[1].replace(/&amp;/g, '&')];
+          const unescaped = pageHtml
+            .replaceAll('\\\\"', '"')
+            .replaceAll('\\"', '"')
+            .replaceAll('\\\\/', '/')
+            .replaceAll('\\/', '/');
+
+          // Check for edge_sidecar_to_children (multi-image/video carousels)
+          const sidecarPos = unescaped.indexOf('edge_sidecar_to_children');
+          if (sidecarPos !== -1) {
+            const sidecarChunk = unescaped.substring(sidecarPos, sidecarPos + 50000);
+            const nodeSections = sidecarChunk.split(/"node"\s*:/).slice(1);
+            for (const section of nodeSections) {
+              const vidMatch = section.match(/"video_url"\s*:\s*"([^"]+)"/);
+              const imgMatch = section.match(/"display_url"\s*:\s*"([^"]+)"/);
+              if (vidMatch) {
+                allImageUrls.push(vidMatch[1].replace(/\\u0026/g, '&').replace(/&amp;/g, '&'));
+              } else if (imgMatch) {
+                allImageUrls.push(imgMatch[1].replace(/\\u0026/g, '&').replace(/&amp;/g, '&'));
+              }
+            }
           }
-        } catch (e) { }
+
+          // Single post fallback if not a sidecar
+          if (allImageUrls.length === 0) {
+            const singleImgMatch = unescaped.match(/"display_url"\s*:\s*"([^"]+)"/);
+            if (singleImgMatch) {
+              allImageUrls.push(singleImgMatch[1].replace(/\\u0026/g, '&').replace(/&amp;/g, '&'));
+            } else {
+              const embedImgMatch = pageHtml.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i) || pageHtml.match(/EmbeddedMediaImage[^>]+src="([^"]+)"/i);
+              if (embedImgMatch) {
+                allImageUrls.push(embedImgMatch[1].replace(/&amp;/g, '&'));
+              }
+            }
+          }
+        } catch (e) {
+          console.error("Instagram embed fallback failed:", e);
+        }
       }
 
       if (allImageUrls.length === 0) {
@@ -916,6 +951,7 @@ async function startDownload(
             addedAt: Date.now(),
             isPrivate: !!isPrivate,
             ownerKey: matchedKey,
+            userEmail: userEmail || undefined,
             progress: `Downloading image ${i + 1}/${allImageUrls.length}...`,
           });
           await downloadImageUrl(extraId, imgUrl);
@@ -1070,6 +1106,7 @@ async function startDownload(
                     addedAt: Date.now(),
                     isPrivate: !!isPrivate,
                     ownerKey: matchedKey,
+                    userEmail: userEmail || undefined,
                     progress: `Downloading photo ${i + 1}/${totalPhotos}...`,
                   });
                   await downloadImageUrl(extraId, imgUrl);
@@ -1211,6 +1248,7 @@ async function startDownload(
                     addedAt: Date.now(),
                     isPrivate: !!isPrivate,
                     ownerKey: matchedKey,
+                    userEmail: userEmail || undefined,
                     progress: `Downloading image ${i + 1}/${allFbImages.length}...`,
                   });
                   await downloadImageUrl(extraId, imgUrl, fbUA);

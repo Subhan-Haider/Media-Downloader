@@ -186,11 +186,15 @@ export function moveToLibrary(id: string) {
   const db = readDB();
   const index = db.queue.findIndex(i => i.id === id);
   if (index !== -1) {
-    const item = db.queue[index];
-    item.status = 'completed';
-    item.progress = 'Completed';
-    // Add to library but leave in queue so user can manually clear it
-    db.library.push(item);
+    const item = { ...db.queue[index], status: 'completed' as const, progress: 'Completed' };
+    db.queue[index] = item;
+    // Add or update in library
+    const existingLibIdx = db.library.findIndex(i => i.id === id);
+    if (existingLibIdx !== -1) {
+      db.library[existingLibIdx] = { ...item };
+    } else {
+      db.library.push({ ...item });
+    }
     if (db.failedDownloads) {
       db.failedDownloads = db.failedDownloads.filter(f => f.id !== id && f.url !== item.url);
     }

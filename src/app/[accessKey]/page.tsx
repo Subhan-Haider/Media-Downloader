@@ -101,7 +101,7 @@ export default function PersonalSpacePage() {
       const qData = await qRes.json();
       const rawQueue = qData.queue || [];
       // Only keep non-completed items in active queue
-      setQueue(rawQueue.filter((item: any) => item.status !== 'completed'));
+      setQueue(rawQueue.filter((item: any) => item.status !== 'completed' && item.progress !== 'Completed'));
 
       const lRes = await fetch(`/api/library?accessKey=${accessKey}`);
       const lData = await lRes.json();
@@ -758,7 +758,7 @@ export default function PersonalSpacePage() {
         {/* Active Queue */}
         <div>
           {(() => {
-            const activeQueue = queue.filter(item => item.status !== 'completed');
+            const activeQueue = queue.filter(item => item.status !== 'completed' && item.progress !== 'Completed');
             return (
               <>
                 <h3 style={{ margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
