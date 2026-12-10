@@ -434,10 +434,12 @@ export default function AdminDashboard() {
       });
       const data = await res.json();
       if (data.success) {
-        setFailedMsg({ type: 'success', text: `Queued retry for all ${failedDownloads.length} failed downloads!` });
+        setFailedMsg({ type: 'success', text: data.message });
         setTimeout(() => setFailedMsg(null), 4000);
-        fetchFailedDownloads();
+      } else {
+        setFailedMsg({ type: 'error', text: data.error || 'Could not queue the retries.' });
       }
+      fetchFailedDownloads();
     } catch (e) {
       setFailedMsg({ type: 'error', text: 'Error retrying all' });
     } finally {

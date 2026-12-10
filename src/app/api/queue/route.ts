@@ -527,9 +527,11 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
 
     updateQueueItem(id, { filename: `${id}.${ext}`, status: 'completed', progress: 'Completed' });
     moveToLibrary(id);
+    return true;
   } catch (err: any) {
     console.error(`Failed to download image ${imageUrl}:`, err);
     updateQueueItem(id, { status: 'error', error: `Failed to download image: ${err.message}` });
+    return false;
   }
 }
 
@@ -707,7 +709,9 @@ async function startDownload(
     }
   }
 
-  const isInstagram = url.includes('instagram.com');
+  const mediaUrl = new URL(url);
+  const isInstagram = /^(?:[a-z0-9-]+\.)*instagram\.com$/i.test(mediaUrl.hostname);
+  const isInstagramStory = isInstagram && mediaUrl.pathname.startsWith('/stories/');
   const isTikTok = url.includes('tiktok.com');
   const isYouTube = url.includes('youtube.com') || url.includes('youtu.be');
   const isTubiTV = url.includes('tubitv.com');
@@ -720,6 +724,32 @@ async function startDownload(
   const hasTubiCookies = require('fs').existsSync(tubiCookiesPath);
   const ttCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'tiktok_cookies.txt');
   const hasTtCookies = require('fs').existsSync(ttCookiesPath);
+
+  const storyAccessError = hasCookies || (browserAuth && browserAuth !== 'none')
+    ? 'Could not access this Instagram Story. It may have expired, or your Instagram session may be expired or unable to view it.'
+    : 'Instagram Stories require login. Add cookies from an Instagram account that can view the story in Admin Center → Cookie Manager, then retry.';
+
+  if (isInstagramStory && isImage) {
+    if (!hasCookies) {
+      failItem('To download an Instagram Story as an image, upload Instagram cookies in Admin Center → Cookie Manager, then retry.');
+      return;
+    }
+    try {
+      const execFile = require('util').promisify(require('child_process').execFile);
+      const helper = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
+      const python = process.platform === 'win32' ? 'python' : 'python3';
+      const { stdout } = await execFile(python, [helper, url, igCookiesPath], { timeout: 20_000 });
+      const result = JSON.parse(stdout);
+      if (!result.success || !result.thumbnail) throw new Error('Story media missing');
+      updateQueueItem(id, { title: result.title, thumbnail: result.thumbnail, progress: 'Downloading Instagram Story image...' });
+      if (!(await downloadImageUrl(id, result.thumbnail))) {
+        failItem('Instagram returned a story image, but the image could not be downloaded.', 'Instagram Story');
+      }
+    } catch {
+      failItem(storyAccessError, 'Instagram Story');
+    }
+    return;
+  }
 
   // --- TikTok photo post / carousel special handling ---
   if (isTikTok) {
@@ -771,7 +801,7 @@ async function startDownload(
   }
 
   // --- Instagram image post special handling ---
-  if (isInstagram && !isAudio) {
+  if (isInstagram && !isInstagramStory && !isAudio) {
     let fallbackToImageScraper = false;
 
     try {
@@ -1368,7 +1398,7 @@ async function startDownload(
     args.push('--extract-audio', '--audio-format', 'mp3');
   }
 
-  if (embedSubs) {
+  if (embedSubs && !isAudio && !isImage) {
     args.push('--write-auto-subs', '--embed-subs');
   }
 
@@ -1406,9 +1436,13 @@ async function startDownload(
   subprocess.unref(); // allow the parent to exit independently
 
   let lastError = '';
+  let stderrTail = '';
+  let subtitleRateLimited = false;
 
   subprocess.stderr.on('data', (data: Buffer) => {
     const text = data.toString();
+    stderrTail = (stderrTail + text).slice(-8192);
+    subtitleRateLimited ||= /unable to download (?:video )?subtitles[^\r\n]*(?:\b429\b|too many requests)/i.test(stderrTail);
     if (text.toLowerCase().includes('error')) {
       lastError = text;
     }
@@ -1622,8 +1656,17 @@ async function startDownload(
 
     if (code === 0 || fs.existsSync(finalMp4) || fs.existsSync(finalMp3) || (isImage && findImageFile())) {
       handleSuccess();
+    } else if (code && isYouTube && embedSubs && !isAudio && !isImage && subtitleRateLimited &&
+        readDB().queue.some(item => item.id === id && item.status === 'downloading')) {
+      addLog(`Retrying ${id} without subtitles because YouTube rate-limited the subtitle request.`, 'info');
+      void startDownload(id, url, type, quality, false, browserAuth, matchedKey, maxFileSizeMB,
+        isPrivate, hlsHeaders, hlsReferer, hlsUserAgent, userEmail).catch(() => {
+        failItem('Could not retry the YouTube download without subtitles.', currentTitle);
+      });
     } else {
-      const errMsg = lastError || `Exited with code ${code}`;
+      const errMsg = isInstagramStory && /log.?in|cookies|private|not available/i.test(lastError)
+        ? storyAccessError
+        : lastError || `Exited with code ${code}`;
       addLog(`yt-dlp failed for ${id}: ${errMsg}`, 'error');
       failItem(errMsg, currentTitle);
       // 🔔 Discord: Error notification

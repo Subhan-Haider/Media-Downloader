@@ -10,6 +10,7 @@ import os
 import json
 import re
 import urllib.parse
+import urllib.request
 
 def parse_cookie_file(cookie_path):
     """Parse Netscape or raw key=value cookies file into dict."""
@@ -20,11 +21,14 @@ def parse_cookie_file(cookie_path):
         with open(cookie_path, 'r', encoding='utf-8', errors='ignore') as f:
             for line in f:
                 line = line.strip()
+                if line.startswith('#HttpOnly_'):
+                    line = line[len('#HttpOnly_'):]
                 if not line or line.startswith('#'):
                     continue
                 if '\t' in line:
                     parts = line.split('\t')
-                    if len(parts) >= 7:
+                    domain = parts[0].lower().lstrip('.')
+                    if len(parts) >= 7 and (domain == 'instagram.com' or domain.endswith('.instagram.com')):
                         cookies[parts[5].strip()] = parts[6].strip()
                 elif '=' in line:
                     for pair in line.split(';'):
@@ -111,11 +115,12 @@ def try_instaloader(shortcode, cookies_dict):
         sys.stderr.write(f"Instaloader attempt failed: {e}\n")
     return None
 
-def try_mobile_api(shortcode, cookies_dict):
+def try_mobile_api(shortcode, cookies_dict, media_id=None):
     """Attempt extraction using Instagram's mobile endpoint (very reliable with session cookies)."""
     try:
         import requests
-        media_id = shortcode_to_media_id(shortcode)
+        if media_id is None:
+            media_id = shortcode_to_media_id(shortcode)
         url = f"https://i.instagram.com/api/v1/media/{media_id}/info/"
         headers = {
             "User-Agent": "Instagram 316.0.0.38.109 Android (33/13; 420dpi; 1080x2400; Google; Pixel 7; cheetah; cheetah; en_US; 564998755)",
@@ -381,6 +386,15 @@ def main():
 
     cookies_dict = parse_cookie_file(cookies_path) if cookies_path else {}
 
+    parsed_target = urllib.parse.urlparse(target)
+    story = re.fullmatch(r'/stories/[\w.]+/(\d+)/?', parsed_target.path)
+    if parsed_target.hostname in ('instagram.com', 'www.instagram.com') and story:
+        result = try_mobile_api(shortcode, cookies_dict, media_id=story[1]) if cookies_dict.get('sessionid') else None
+        if result:
+            result['title'] = f"Instagram Story {story[1]}"
+        print(json.dumps(result or {"success": False, "error": "Could not access this Instagram Story."}))
+        sys.exit(0 if result else 1)
+
     # Multi-tier extraction strategy:
     # 1. Instaloader (handles carousels + private accounts with session cookies)
     res = try_instaloader(shortcode, cookies_dict)
@@ -404,7 +418,6 @@ def main():
     # 6. Direct media endpoint fallback (instant full-res image for single posts)
     if not res:
         try:
-            import urllib.request
             req = urllib.request.Request(
                 f"https://www.instagram.com/p/{shortcode}/media/?size=l",
                 headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}

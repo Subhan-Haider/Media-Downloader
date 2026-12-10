@@ -67,15 +67,13 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Failed download item not found' }, { status: 404 });
       }
 
-      incrementFailedDownloadRetry(item.id);
-
       // Trigger re-download by queuing it up via internal API call
       const origin = new URL(request.url).origin;
       const cookieStore = await cookies();
       const session = cookieStore.get('session')?.value;
 
       try {
-        await fetch(`${origin}/api/queue`, {
+        const response = await fetch(`${origin}/api/queue`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -89,8 +87,14 @@ export async function POST(request: Request) {
             accessKey: item.ownerKey
           })
         });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          return NextResponse.json({ error: result.error || 'The download queue rejected the retry.' }, { status: 502 });
+        }
+        incrementFailedDownloadRetry(item.id);
       } catch (err: any) {
         console.error('Failed to trigger retry:', err);
+        return NextResponse.json({ error: 'Could not reach the download queue.' }, { status: 502 });
       }
 
       return NextResponse.json({ success: true, message: 'Download retry queued successfully' });
@@ -102,10 +106,10 @@ export async function POST(request: Request) {
       const cookieStore = await cookies();
       const session = cookieStore.get('session')?.value;
 
+      let queued = 0;
       for (const item of all) {
-        incrementFailedDownloadRetry(item.id);
         try {
-          await fetch(`${origin}/api/queue`, {
+          const response = await fetch(`${origin}/api/queue`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -119,12 +123,19 @@ export async function POST(request: Request) {
               accessKey: item.ownerKey
             })
           });
+          if (response.ok && (await response.json()).success) {
+            incrementFailedDownloadRetry(item.id);
+            queued += 1;
+          }
         } catch (err) {
           console.error(`Failed to retry ${item.url}:`, err);
         }
       }
 
-      return NextResponse.json({ success: true, message: `Retried ${all.length} items` });
+      if (queued !== all.length) {
+        return NextResponse.json({ error: `Queued ${queued} of ${all.length} retries.` }, { status: 502 });
+      }
+      return NextResponse.json({ success: true, message: `Queued ${queued} retries.` });
     }
 
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
