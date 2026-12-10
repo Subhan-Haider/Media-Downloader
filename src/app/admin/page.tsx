@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -78,6 +78,7 @@ export default function AdminDashboard() {
   const [proxyUrl, setProxyUrl] = useState('');
   const [enableWatermark, setEnableWatermark] = useState(true);
   const [enableImageZoomEnhance, setEnableImageZoomEnhance] = useState(true);
+  const savedDownloadPreferences = useRef({ enableWatermark: true, enableImageZoomEnhance: true });
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null);
 
@@ -204,6 +205,10 @@ export default function AdminDashboard() {
       if (res.ok) {
         const data = await res.json();
         if (data.settings) {
+          savedDownloadPreferences.current = {
+            enableWatermark: data.settings.enableWatermark !== false,
+            enableImageZoomEnhance: data.settings.enableImageZoomEnhance !== false,
+          };
           if (data.settings.themeColor) setThemeColor(data.settings.themeColor);
           if (data.settings.siteTitle) setSiteTitle(data.settings.siteTitle);
           if (data.settings.siteDescription) setSiteDescription(data.settings.siteDescription);
@@ -480,7 +485,8 @@ export default function AdminDashboard() {
   const saveSettings = async () => {
     setSavingSettings(true);
     try {
-      await fetch('/api/settings', {
+      const previous = savedDownloadPreferences.current;
+      const response = await fetch('/api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -490,11 +496,19 @@ export default function AdminDashboard() {
             siteDescription,
             announcementText,
             proxyUrl,
-            enableWatermark,
-            enableImageZoomEnhance
+            ...(previous.enableWatermark !== enableWatermark && { enableWatermark }),
+            ...(previous.enableImageZoomEnhance !== enableImageZoomEnhance && { enableImageZoomEnhance }),
           }
         })
       });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || 'Could not save settings.');
+      savedDownloadPreferences.current = {
+        enableWatermark: data.settings.enableWatermark !== false,
+        enableImageZoomEnhance: data.settings.enableImageZoomEnhance !== false,
+      };
+      setEnableWatermark(savedDownloadPreferences.current.enableWatermark);
+      setEnableImageZoomEnhance(savedDownloadPreferences.current.enableImageZoomEnhance);
       setSettingsSavedMsg('Settings saved successfully!');
       setTimeout(() => setSettingsSavedMsg(null), 3000);
     } catch (e) {

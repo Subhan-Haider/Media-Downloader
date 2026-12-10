@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
+import { randomUUID } from 'node:crypto';
 
 const DB_PATH = path.join(process.cwd(), 'data', 'db.json');
+const SETTINGS_PATH = path.join(path.dirname(DB_PATH), 'settings.json');
 
 export interface MediaItem {
   id: string; // The youtube ID or unique tempId
@@ -156,11 +158,31 @@ export function initDB() {
 
 export function readDB(): DatabaseSchema {
   initDB();
+  let db: DatabaseSchema;
   try {
     const data = fs.readFileSync(DB_PATH, 'utf-8');
-    return JSON.parse(data) as DatabaseSchema;
+    db = JSON.parse(data) as DatabaseSchema;
   } catch (err) {
-    return defaultSchema;
+    db = structuredClone(defaultSchema);
+  }
+  try {
+    const settings = JSON.parse(fs.readFileSync(SETTINGS_PATH, 'utf-8'));
+    if (settings && typeof settings === 'object' && !Array.isArray(settings)) {
+      db.settings = settings;
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+  return db;
+}
+
+export function writeSettings(settings: NonNullable<DatabaseSchema['settings']>) {
+  const temporaryPath = `${SETTINGS_PATH}.${randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(temporaryPath, JSON.stringify(settings, null, 2), { flag: 'wx' });
+    fs.renameSync(temporaryPath, SETTINGS_PATH);
+  } finally {
+    fs.rmSync(temporaryPath, { force: true });
   }
 }
 

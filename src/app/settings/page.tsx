@@ -32,7 +32,8 @@ export default function SettingsPage() {
   const [enableWatermark, setEnableWatermark] = useState(true);
   const [enableImageZoomEnhance, setEnableImageZoomEnhance] = useState(true);
   const [notifyComplete, setNotifyComplete] = useState(true);
-  const [notifyError, setNotifyError] = useState(true);
+  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const [preferenceMessage, setPreferenceMessage] = useState<string | null>(null);
   const [savingPref, setSavingPref] = useState<string | null>(null);
 
   const fetchUser = async () => {
@@ -66,9 +67,11 @@ export default function SettingsPage() {
   const fetchSettings = async () => {
     try {
       const res = await fetch('/api/settings', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Could not load settings');
       if (res.ok) {
         const data = await res.json();
         if (data?.settings) {
+          setPreferencesLoaded(true);
           if (data.settings.enableWatermark !== undefined) {
             setEnableWatermark(data.settings.enableWatermark);
           }
@@ -78,7 +81,7 @@ export default function SettingsPage() {
         }
       }
     } catch (e) {
-      console.error('Failed to load settings:', e);
+      setPreferenceMessage('Could not load download preferences. Refresh to try again.');
     }
   };
 
@@ -86,6 +89,11 @@ export default function SettingsPage() {
     fetchUser();
     fetch2FA();
     fetchSettings();
+    try {
+      setNotifyComplete(localStorage.getItem('mediaload.notifyComplete') !== 'false');
+    } catch {
+      setPreferenceMessage('This browser could not load the completion alert preference.');
+    }
   }, []);
 
   const handleEnable2FA = async (e: React.FormEvent) => {
@@ -162,37 +170,41 @@ export default function SettingsPage() {
     }
   };
 
-  const toggleWatermark = async () => {
-    const newVal = !enableWatermark;
-    setSavingPref('watermark');
-    setEnableWatermark(newVal);
+  const saveDownloadPreference = async (key: 'enableWatermark' | 'enableImageZoomEnhance', value: boolean) => {
+    setSavingPref(key);
+    setPreferenceMessage(null);
     try {
-      await fetch('/api/settings', {
+      const response = await fetch('/api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: { enableWatermark: newVal } })
+        body: JSON.stringify({ settings: { [key]: value } }),
       });
-    } catch (e) {
-      setEnableWatermark(!newVal);
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data?.settings?.[key] !== value) {
+        throw new Error(response.status === 401 ? 'Only an administrator can change this setting.' : 'Could not save this setting. Try again.');
+      }
+      if (key === 'enableWatermark') setEnableWatermark(value);
+      else setEnableImageZoomEnhance(value);
+    } catch (error) {
+      setPreferenceMessage(error instanceof Error ? error.message : 'Could not save this setting.');
     } finally {
       setSavingPref(null);
     }
   };
 
-  const toggleImageZoom = async () => {
-    const newVal = !enableImageZoomEnhance;
-    setSavingPref('zoom');
-    setEnableImageZoomEnhance(newVal);
+  const toggleCompletionAlerts = async (value: boolean) => {
+    setPreferenceMessage(null);
     try {
-      await fetch('/api/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: { enableImageZoomEnhance: newVal } })
-      });
-    } catch (e) {
-      setEnableImageZoomEnhance(!newVal);
-    } finally {
-      setSavingPref(null);
+      localStorage.setItem('mediaload.notifyComplete', String(value));
+      setNotifyComplete(value);
+      if (value && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+      if (value && (typeof Notification === 'undefined' || Notification.permission !== 'granted')) {
+        setPreferenceMessage('Allow desktop notifications in your browser to receive completion alerts.');
+      }
+    } catch {
+      setPreferenceMessage('This browser could not update completion alerts.');
     }
   };
 
@@ -1030,6 +1042,9 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            {!loadingUser && !currentUser?.isAdmin && <p className="card-desc">Watermark and image enhancement are managed by administrators.</p>}
+            {preferenceMessage && <p role="status">{preferenceMessage}</p>}
+
             {/* Watermark toggle */}
             <div className="pref-toggle-row">
               <div className="pref-text">
@@ -1040,8 +1055,8 @@ export default function SettingsPage() {
                 <input
                   type="checkbox"
                   checked={enableWatermark}
-                  onChange={toggleWatermark}
-                  disabled={savingPref === 'watermark'}
+                  onChange={event => void saveDownloadPreference('enableWatermark', event.target.checked)}
+                  disabled={!currentUser?.isAdmin || !preferencesLoaded || savingPref !== null}
                 />
                 <span className="slider" />
               </label>
@@ -1057,8 +1072,8 @@ export default function SettingsPage() {
                 <input
                   type="checkbox"
                   checked={enableImageZoomEnhance}
-                  onChange={toggleImageZoom}
-                  disabled={savingPref === 'zoom'}
+                  onChange={event => void saveDownloadPreference('enableImageZoomEnhance', event.target.checked)}
+                  disabled={!currentUser?.isAdmin || !preferencesLoaded || savingPref !== null}
                 />
                 <span className="slider" />
               </label>
@@ -1067,14 +1082,14 @@ export default function SettingsPage() {
             {/* Completion notification */}
             <div className="pref-toggle-row">
               <div className="pref-text">
-                <h4>Desktop Completion Sounds & Alerts</h4>
-                <p>Notify in browser when batch downloads complete and are ready to save</p>
+                <h4>Desktop Completion Alerts</h4>
+                <p>Show a browser notification when a download finishes while the queue is open</p>
               </div>
               <label className="switch">
                 <input
                   type="checkbox"
                   checked={notifyComplete}
-                  onChange={() => setNotifyComplete(!notifyComplete)}
+                  onChange={event => void toggleCompletionAlerts(event.target.checked)}
                 />
                 <span className="slider" />
               </label>

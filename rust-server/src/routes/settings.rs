@@ -29,7 +29,7 @@ pub async fn post_settings(
     Json(payload): Json<UpdateSettingsPayload>,
 ) -> impl IntoResponse {
     if let Some(new_settings) = payload.settings {
-        state.db.update_settings(|current| {
+        let saved = state.db.update_settings(|current| {
             if let Some(days) = new_settings.get("autoDeleteDays").and_then(|v| v.as_i64()) {
                 current.auto_delete_days = days;
             }
@@ -61,6 +61,10 @@ pub async fn post_settings(
                 current.proxy_url = Some(proxy.to_string());
             }
         }).await;
+        if let Err(error) = saved {
+            tracing::error!("Failed to save settings: {}", error);
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "Could not save settings" }))).into_response();
+        }
 
         state.logs.add_log("Updated application settings", "info");
         Json(json!({ "success": true })).into_response()

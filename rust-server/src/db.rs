@@ -277,18 +277,33 @@ impl DbManager {
     }
 
     pub async fn get_settings(&self) -> Settings {
+        if let Ok(contents) = tokio::fs::read(self.db_path.with_file_name("settings.json")).await {
+            if let Ok(settings) = serde_json::from_slice::<Settings>(&contents) {
+                return settings;
+            }
+        }
+        if let Ok(contents) = tokio::fs::read(&self.db_path).await {
+            if let Ok(schema) = serde_json::from_slice::<DatabaseSchema>(&contents) {
+                return schema.settings;
+            }
+        }
         self.state.read().await.settings.clone()
     }
 
-    pub async fn update_settings<F>(&self, update_fn: F)
+    pub async fn update_settings<F>(&self, update_fn: F) -> Result<(), std::io::Error>
     where
         F: FnOnce(&mut Settings),
     {
-        {
-            let mut schema = self.state.write().await;
-            update_fn(&mut schema.settings);
-        }
-        let _ = self.save().await;
+        let mut settings = self.get_settings().await;
+        let mut schema = self.state.write().await;
+        update_fn(&mut settings);
+        let json = serde_json::to_vec_pretty(&settings)
+            .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
+        let temporary_path = self.db_path.with_file_name("settings.rust.tmp");
+        tokio::fs::write(&temporary_path, json).await?;
+        tokio::fs::rename(&temporary_path, self.db_path.with_file_name("settings.json")).await?;
+        schema.settings = settings;
+        Ok(())
     }
 
     pub async fn check_access_key(&self, key: &str) -> Option<AccessKey> {
@@ -322,10 +337,7 @@ impl DbManager {
     }
 
     pub async fn cleanup_old_media(&self) {
-        let days = {
-            let schema = self.state.read().await;
-            schema.settings.auto_delete_days
-        };
+        let days = self.get_settings().await.auto_delete_days;
 
         if days <= 0 {
             return;

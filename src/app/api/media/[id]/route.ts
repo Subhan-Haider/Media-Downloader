@@ -63,7 +63,7 @@ export async function GET(
   const ext = `.${fileExtension}`;
   const isImageFile = ['.jpg', '.jpeg', '.png', '.webp', '.avif'].includes(ext);
 
-  if (isEnhance && isImageFile) {
+  if (isEnhance && isImageFile && db.settings?.enableImageZoomEnhance !== false) {
     const fs = require('fs');
     const enhancedPath = join(process.cwd(), 'data', 'library', `.enhanced_${item.filename}`);
     if (!fs.existsSync(enhancedPath)) {

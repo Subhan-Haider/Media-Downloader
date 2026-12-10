@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAdmins, readDB, writeDB } from '@/lib/db';
+import { readDB, writeSettings } from '@/lib/db';
 import { notifyDiscord } from '@/lib/discord';
 import { cookies } from 'next/headers';
 import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
@@ -9,7 +9,7 @@ export async function GET() {
   return NextResponse.json({ 
     settings: db.settings || { autoDeleteDays: 2, enableWatermark: true },
     accessKeysRequired: db.accessKeys && db.accessKeys.length > 0
-  });
+  }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(req: Request) {
@@ -68,12 +68,13 @@ export async function POST(req: Request) {
     if (settings?.bannedIps !== undefined) db.settings.bannedIps = settings.bannedIps;
     if (settings?.maxFileSizeMB !== undefined) db.settings.maxFileSizeMB = settings.maxFileSizeMB;
     if (settings?.sponsorHtml !== undefined) db.settings.sponsorHtml = settings.sponsorHtml;
+    if (typeof settings?.proxyUrl === 'string') db.settings.proxyUrl = settings.proxyUrl;
 
     if (settings?.watermarkPosition !== undefined) db.settings.watermarkPosition = settings.watermarkPosition;
     if (settings?.watermarkOpacity !== undefined) db.settings.watermarkOpacity = settings.watermarkOpacity;
     if (settings?.watermarkSize !== undefined) db.settings.watermarkSize = settings.watermarkSize;
     
-    writeDB(db);
+    writeSettings(db.settings);
     return NextResponse.json({ success: true, settings: db.settings });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 400 });

@@ -1,26 +1,46 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2, AlertCircle, CheckCircle, Video, Image as ImageIcon, Lock, Pencil, Check, X } from 'lucide-react';
 import type { MediaItem } from '@/lib/db';
 
 export default function QueuePage() {
   const [queue, setQueue] = useState<MediaItem[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const previousQueue = useRef<MediaItem[]>([]);
 
   // Rename state: which item is being edited + the draft value
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
 
   useEffect(() => {
+    let active = true;
+    let polling = false;
     const fetchQueue = async () => {
+      if (polling) return;
+      polling = true;
       try {
         const res = await fetch('/api/queue');
         if (res.ok) {
           const data = await res.json().catch(() => ({}));
-          setQueue(data.queue || []);
+          if (!active || !Array.isArray(data.queue)) return;
+          const items: MediaItem[] = data.queue;
+          const pending = new Set(previousQueue.current.filter(item =>
+            item.status === 'queued' || item.status === 'downloading').map(item => item.id));
+          previousQueue.current = items;
+          setQueue(items);
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted' &&
+              localStorage.getItem('mediaload.notifyComplete') !== 'false') {
+            for (const item of items) {
+              if (item.status === 'completed' && pending.has(item.id)) {
+                new Notification('Download complete', { body: item.title, tag: item.id });
+              }
+            }
+          }
         }
-      } catch (e) { }
+      } catch (e) { } finally {
+        polling = false;
+      }
     };
     const fetchAuth = async () => {
       try {
@@ -38,7 +58,10 @@ export default function QueuePage() {
       // Don't clobber an active rename input
       if (!editingId) fetchQueue();
     }, 1000);
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, [editingId]);
 
   const handleClear = async () => {
