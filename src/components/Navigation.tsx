@@ -53,7 +53,8 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
   // Hide navigation on public share pages
   if (pathname?.startsWith('/v/')) return null;
 
-  const isActive = (href: string) => pathname === href;
+  const isActive = (href: string) =>
+    pathname === href || (href !== '/' && pathname?.startsWith(href + '/'));
 
   const navLinks = [
     { href: '/', icon: <Download size={16} strokeWidth={2.2} />, label: 'Download' },
@@ -151,29 +152,27 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
         .header-nav-wrapper {
           display: flex;
           align-items: center;
-          gap: 0.85rem;
+          gap: 1rem;
         }
         .header-nav {
           display: flex;
           align-items: center;
-          gap: 0.2rem;
-          padding: 0.3rem;
-          border: 1px solid rgba(226, 232, 240, 0.9);
-          border-radius: 9999px;
-          background: rgba(248, 250, 252, 0.85);
-          backdrop-filter: blur(8px);
+          gap: 0.25rem;
+          padding-right: 1rem;
+          border-right: 1px solid #e2e8f0;
         }
         .h-nav-item {
           display: flex;
           align-items: center;
           gap: 0.42rem;
-          padding: 0.52rem 0.95rem;
-          border-radius: 9999px;
-          color: #64748b;
+          min-height: 44px;
+          padding: 0.55rem 0.7rem;
+          border-radius: 8px;
+          color: #475569;
           text-decoration: none;
-          font-weight: 550;
+          font-weight: 600;
           font-size: 0.84rem;
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: background-color 0.15s ease, color 0.15s ease;
           white-space: nowrap;
           background: transparent;
           border: none;
@@ -181,24 +180,20 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
         }
         .h-nav-item svg {
           opacity: 0.8;
-          transition: transform 0.2s ease, opacity 0.2s ease;
         }
         .h-nav-item:hover {
           color: #0f172a;
-          background: rgba(255, 255, 255, 0.7);
+          background: #f1f5f9;
         }
         .h-nav-item:hover svg {
           opacity: 1;
-          transform: translateY(-1px);
         }
         .h-nav-item.active {
-          background: #ffffff;
-          color: #0f172a;
-          font-weight: 600;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06), 0 0 1px rgba(15, 23, 42, 0.08);
+          background: #e9f7f0;
+          color: #065f46;
         }
         .h-nav-item.active svg {
-          color: #059669;
+          color: #047857;
           opacity: 1;
         }
 
@@ -207,30 +202,28 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           display: flex;
           align-items: center;
           gap: 0.45rem;
-          padding: 0.52rem 1.05rem;
-          border-radius: 9999px;
+          min-height: 44px;
+          padding: 0.55rem 0.85rem;
+          border-radius: 8px;
           font-size: 0.84rem;
           font-weight: 600;
           text-decoration: none;
           border: 1px solid rgba(226, 232, 240, 0.9);
           background: #ffffff;
           color: #0f172a;
-          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
           cursor: pointer;
         }
         .h-auth-btn:hover {
           background: #f8fafc;
           border-color: #cbd5e1;
-          transform: translateY(-1px);
-          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
         }
         .h-auth-btn.logout {
           color: #64748b;
           border-color: rgba(226, 232, 240, 0.8);
         }
         .h-auth-btn.logout:hover {
-          color: #ef4444;
+          color: #b91c1c;
           background: #fef2f2;
           border-color: #fecaca;
         }
@@ -291,7 +284,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           to { opacity: 1; transform: translateY(0); }
         }
         .mobile-drawer.open {
-          display: flex;
+          display: none;
         }
         .mobile-drawer .h-nav-item {
           padding: 0.75rem 1rem;
@@ -300,9 +293,9 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           justify-content: flex-start;
           width: 100%;
         }
-        .mobile-drawer .h-nav-item.active {
-          background: rgba(16, 185, 129, 0.08);
-          color: #059669;
+        .site-header :is(a, button):focus-visible {
+          outline: 2px solid #047857;
+          outline-offset: 2px;
         }
         .mobile-drawer .h-auth-btn {
           width: 100%;
@@ -312,10 +305,14 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           border-radius: 12px;
         }
 
-        @media (max-width: 820px) {
+        @media (min-width: 961px) {
+          .mobile-backdrop { display: none; }
+        }
+        @media (max-width: 960px) {
           .site-header { height: 62px; padding: 0 1.25rem; }
           .header-nav-wrapper { display: none; }
           .mobile-burger { display: flex; }
+          .mobile-drawer.open { display: flex; }
         }
       `}</style>
 
@@ -347,7 +344,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           <div className="header-nav-wrapper">
             <nav className="header-nav" aria-label="Main navigation">
               {navLinks.map(({ href, icon, label }) => (
-                <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
+                <Link key={href} href={href} aria-current={isActive(href) ? (pathname === href ? 'page' : 'location') : undefined} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
                   {icon}
                   <span>{label}</span>
                 </Link>
@@ -392,7 +389,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
         )}
         <nav id="mobile-navigation" aria-label="Mobile navigation" className={`mobile-drawer${mobileOpen ? ' open' : ''}`}>
           {navLinks.map(({ href, icon, label }) => (
-            <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`} onClick={() => setMobileOpen(false)}>
+            <Link key={href} href={href} aria-current={isActive(href) ? (pathname === href ? 'page' : 'location') : undefined} className={`h-nav-item${isActive(href) ? ' active' : ''}`} onClick={() => setMobileOpen(false)}>
               {icon}
               <span>{label}</span>
             </Link>
