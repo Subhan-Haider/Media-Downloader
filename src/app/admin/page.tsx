@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import cookieStyles from './cookie-manager.module.css';
 import { 
   ShieldAlert, Shield, Server, HardDrive, Cpu, Activity, Settings, 
   RefreshCw, Terminal, Trash2, X, Users, UserPlus, Palette, Edit2, 
@@ -53,6 +54,8 @@ export default function AdminDashboard() {
   const [cookiePlatform, setCookiePlatform] = useState<'instagram' | 'youtube' | 'tubitv' | 'tiktok'>('instagram');
   const [cookieContent, setCookieContent] = useState('');
   const [cookieSaving, setCookieSaving] = useState(false);
+  const [cookieStatusLoading, setCookieStatusLoading] = useState(false);
+  const [cookieStatusError, setCookieStatusError] = useState(false);
   const [cookieMsg, setCookieMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Failed & Successful Downloads State
@@ -170,13 +173,19 @@ export default function AdminDashboard() {
   };
 
   const fetchCookieStatus = async () => {
+    setCookieStatusLoading(true);
+    setCookieStatusError(false);
     try {
-      const res = await fetch('/api/admin/cookies');
-      if (res.ok) {
-        const data = await res.json();
-        if (data.status) setCookieStatus(data.status);
-      }
-    } catch (e) {}
+      const res = await fetch('/api/admin/cookies', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Could not load cookie status');
+      const data = await res.json();
+      if (!data.status) throw new Error('Cookie status was missing');
+      setCookieStatus(data.status);
+    } catch {
+      setCookieStatusError(true);
+    } finally {
+      setCookieStatusLoading(false);
+    }
   };
 
   const fetchFailedDownloads = async () => {
@@ -573,99 +582,139 @@ export default function AdminDashboard() {
         }
 
         /* ── Top Header ── */
+        .admin-header {
+          background: #fff;
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          margin-bottom: 1.75rem;
+          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        }
         .admin-top-bar {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-bottom: 1.5rem;
           flex-wrap: wrap;
           gap: 1rem;
+          padding: clamp(1rem, 3vw, 1.65rem);
+          background: #101c2c;
+          border-radius: 13px 13px 0 0;
         }
-        .admin-heading {
+        .admin-heading, .admin-header-actions {
           display: flex;
           align-items: center;
-          gap: 0.75rem;
+          gap: 0.8rem;
+          min-width: 0;
+        }
+        .admin-header-actions {
+          flex-wrap: wrap;
+          max-width: 100%;
         }
         .admin-badge-icon {
-          width: 42px;
-          height: 42px;
+          width: 46px;
+          height: 46px;
           border-radius: 12px;
-          background: rgba(16, 185, 129, 0.1);
-          color: #059669;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
+          background: #20384b;
+          color: #9de9d1;
+          display: grid;
+          place-items: center;
+          flex: none;
         }
         .admin-title {
-          font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+          font-size: clamp(1.4rem, 3vw, 2rem);
           font-weight: 800;
-          letter-spacing: -0.035em;
-          color: #0f172a;
+          letter-spacing: -0.04em;
+          color: #f8fafc;
           margin: 0;
-          line-height: 1.2;
+          line-height: 1.15;
         }
-        .admin-sub {
-          font-size: 0.85rem;
-          color: #64748b;
-          margin: 0.15rem 0 0 0;
+        .admin-account {
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
+          gap: 0.15rem;
         }
-
-        .auth-status-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.45rem;
-          padding: 0.35rem 0.85rem;
-          border-radius: 9999px;
-          font-size: 0.8rem;
-          font-weight: 600;
-          background: #ecfdf5;
-          color: #059669;
-          border: 1px solid #a7f3d0;
+        .admin-account-role {
+          color: #9de9d1;
+          font-size: 0.72rem;
+          font-weight: 750;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
         }
-
-        /* ── Segmented Navigation Tabs ── */
+        .admin-account-email {
+          font-size: 0.83rem;
+          color: #cbd5e1;
+          overflow-wrap: anywhere;
+        }
+        .admin-header-actions .btn-outline-sm {
+          min-height: 44px;
+          border-color: #4a5c70;
+          background: #203044;
+          color: #f8fafc;
+        }
+        .admin-header-actions .btn-outline-sm:hover {
+          background: #31465e;
+          border-color: #7890a9;
+        }
         .admin-tabs-nav {
           display: flex;
-          align-items: center;
-          gap: 0.35rem;
-          background: #f8fafc;
-          padding: 0.35rem;
-          border-radius: 14px;
-          border: 1px solid #e2e8f0;
-          margin-bottom: 2rem;
-          overflow-x: auto;
-          -webkit-overflow-scrolling: touch;
-          scrollbar-width: none;
-        }
-        .admin-tabs-nav::-webkit-scrollbar {
-          display: none;
+          flex-wrap: wrap;
+          gap: 0 0.65rem;
+          padding: 0 1rem;
         }
         .tab-btn {
           display: inline-flex;
           align-items: center;
-          gap: 0.5rem;
-          padding: 0.65rem 1.15rem;
-          border-radius: 10px;
-          border: none;
+          justify-content: center;
+          gap: 0.45rem;
+          min-height: 48px;
+          padding: 0.55rem 0.65rem;
+          border: 0;
+          border-bottom: 3px solid transparent;
           background: transparent;
-          color: #64748b;
-          font-size: 0.88rem;
-          font-weight: 600;
+          color: #475569;
+          font-size: 0.85rem;
+          font-weight: 650;
           cursor: pointer;
           white-space: nowrap;
-          transition: all 0.18s ease;
-          flex-shrink: 0;
         }
         .tab-btn:hover {
           color: #0f172a;
-          background: rgba(255, 255, 255, 0.7);
+          background: #f1f5f9;
         }
         .tab-btn.active {
-          background: #ffffff;
-          color: #059669;
-          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-          font-weight: 700;
+          background: #f0faf6;
+          color: #065f46;
+          border-bottom-color: #047857;
+          font-weight: 750;
+        }
+        .tab-btn:focus-visible {
+          outline: 2px solid #047857;
+          outline-offset: -3px;
+        }
+        .admin-header-actions a:focus-visible {
+          outline: 2px solid #9de9d1;
+          outline-offset: 2px;
+        }
+        @media (max-width: 600px) {
+          .admin-header-actions {
+            width: 100%;
+            justify-content: space-between;
+          }
+          .admin-account {
+            flex: 1 1 8rem;
+          }
+          .admin-tabs-nav {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            padding: 0.4rem;
+            gap: 0.25rem;
+          }
+          .tab-btn {
+            flex-wrap: wrap;
+            justify-content: flex-start;
+            text-align: left;
+            white-space: normal;
+          }
         }
         .tab-badge {
           padding: 0.15rem 0.45rem;
@@ -1078,81 +1127,84 @@ export default function AdminDashboard() {
       <div className="admin-wrap">
         <div className="admin-container">
           
-          {/* Top Bar */}
-          <div className="admin-top-bar">
-            <div className="admin-heading">
-              <div className="admin-badge-icon">
-                <ShieldAlert size={22} />
+          <header className="admin-header">
+            <div className="admin-top-bar">
+              <div className="admin-heading">
+                <div className="admin-badge-icon">
+                  <Shield size={22} aria-hidden="true" />
+                </div>
+                <h1 className="admin-title">Admin Center</h1>
               </div>
-              <div>
-                <h1 className="admin-title">Admin Command Center</h1>
-                <p className="admin-sub">Users, roles, 2FA security, live metrics, and platform engines</p>
+
+              <div className="admin-header-actions">
+                <div className="admin-account">
+                  <span className="admin-account-role">{userRole?.replaceAll('_', ' ') || 'Super Admin'}</span>
+                  {authEmail && <span className="admin-account-email">{authEmail}</span>}
+                </div>
+                <Link href="/settings" className="btn-outline-sm">
+                  <Settings size={14} />
+                  <span>Settings</span>
+                </Link>
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-              <div className="auth-status-pill">
-                <CheckCircle2 size={14} />
-                <span>{authEmail || 'Admin'} ({userRole?.toUpperCase() || 'SUPER ADMIN'})</span>
-              </div>
-              <Link href="/settings" className="btn-outline-sm">
-                <Settings size={14} />
-                <span>Settings</span>
-              </Link>
-            </div>
-          </div>
+            {/* Navigation Tabs */}
+            <nav className="admin-tabs-nav" aria-label="Admin Sections">
+              <button
+                type="button"
+                onClick={() => setActiveTab('users')}
+                className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
+                aria-pressed={activeTab === 'users'}
+              >
+                <Users size={16} />
+                <span>Users & Roles</span>
+                <span className="tab-badge">{userStats.totalUsers || users.length}</span>
+              </button>
 
-          {/* Navigation Tabs */}
-          <nav className="admin-tabs-nav" aria-label="Admin Sections">
-            <button
-              type="button"
-              onClick={() => setActiveTab('users')}
-              className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
-            >
-              <Users size={16} />
-              <span>Users & Roles</span>
-              <span className="tab-badge">{userStats.totalUsers || users.length}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('metrics')}
+                className={`tab-btn ${activeTab === 'metrics' ? 'active' : ''}`}
+                aria-pressed={activeTab === 'metrics'}
+              >
+                <Activity size={16} />
+                <span>System & Metrics</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('metrics')}
-              className={`tab-btn ${activeTab === 'metrics' ? 'active' : ''}`}
-            >
-              <Activity size={16} />
-              <span>System & Metrics</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('cookies')}
+                className={`tab-btn ${activeTab === 'cookies' ? 'active' : ''}`}
+                aria-pressed={activeTab === 'cookies'}
+              >
+                <Cookie size={16} />
+                <span>Platform Cookies</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('cookies')}
-              className={`tab-btn ${activeTab === 'cookies' ? 'active' : ''}`}
-            >
-              <Cookie size={16} />
-              <span>Platform Cookies</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('queue')}
+                className={`tab-btn ${activeTab === 'queue' ? 'active' : ''}`}
+                aria-pressed={activeTab === 'queue'}
+              >
+                <RefreshCw size={16} />
+                <span>Queue & Health</span>
+                {failedDownloads.length > 0 && (
+                  <span className="tab-badge danger">{failedDownloads.length}</span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('queue')}
-              className={`tab-btn ${activeTab === 'queue' ? 'active' : ''}`}
-            >
-              <RefreshCw size={16} />
-              <span>Queue & Health</span>
-              {failedDownloads.length > 0 && (
-                <span className="tab-badge danger">{failedDownloads.length}</span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('settings')}
-              className={`tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
-            >
-              <Settings size={16} />
-              <span>Site Settings</span>
-            </button>
-          </nav>
+              <button
+                type="button"
+                onClick={() => setActiveTab('settings')}
+                className={`tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
+                aria-pressed={activeTab === 'settings'}
+              >
+                <Settings size={16} />
+                <span>Site Settings</span>
+              </button>
+            </nav>
+          </header>
 
           {/* ═══════════════════════════════════════════
               TAB 1: USERS & ACCESS
@@ -1713,91 +1765,117 @@ export default function AdminDashboard() {
               TAB 3: COOKIES & PLATFORMS
           ═══════════════════════════════════════════ */}
           {activeTab === 'cookies' && (
-            <div className="admin-card">
-              <div className="admin-card-header">
-                <div className="card-title-wrap">
-                  <div className="card-icon-pill">
-                    <Cookie size={18} />
-                  </div>
+            <section className={`admin-card ${cookieStyles.manager}`} aria-labelledby="cookie-manager-title">
+              <header className={cookieStyles.header}>
+                <div className={cookieStyles.headerTitle}>
+                  <span className={cookieStyles.headerIcon} aria-hidden="true"><Cookie size={24} /></span>
                   <div>
-                    <h2 className="card-title">Browser Session Cookies</h2>
-                    <p className="card-sub">Keep Instagram, YouTube, TikTok, and TubiTV downloads bypass-ready</p>
+                    <h2 id="cookie-manager-title">Cookie Manager</h2>
+                    <p>Manage sign-ins for downloads that require an account.</p>
                   </div>
                 </div>
-              </div>
+                <button type="button" className={cookieStyles.refresh} onClick={fetchCookieStatus} disabled={cookieStatusLoading || cookieSaving}>
+                  <RefreshCw size={15} aria-hidden="true" />
+                  {cookieStatusLoading ? 'Refreshing…' : 'Refresh status'}
+                </button>
+              </header>
+              {cookieStatusError && <p className={cookieStyles.notice} role="status">Couldn’t refresh platform status. Try again.</p>}
 
-              {cookieMsg && (
-                <div style={{ padding: '0.85rem 1rem', borderRadius: '10px', marginBottom: '1rem', background: cookieMsg.type === 'success' ? '#ecfdf5' : '#fef2f2', color: cookieMsg.type === 'success' ? '#065f46' : '#991b1b', border: `1px solid ${cookieMsg.type === 'success' ? '#a7f3d0' : '#fecaca'}`, fontSize: '0.86rem' }}>
-                  {cookieMsg.text}
-                </div>
-              )}
-
-              {/* Status Chips */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
-                {(['instagram', 'youtube', 'tiktok', 'tubitv'] as const).map(p => {
-                  const st = cookieStatus[p];
+              <div className={cookieStyles.platforms} role="group" aria-label="Select a platform">
+                {([
+                  ['instagram', 'Instagram'], ['youtube', 'YouTube'],
+                  ['tiktok', 'TikTok'], ['tubitv', 'Tubi TV'],
+                ] as const).map(([platform, label]) => {
+                  const status = cookieStatus[platform];
+                  const selected = cookiePlatform === platform;
                   return (
-                    <div key={p} style={{ padding: '0.9rem', borderRadius: '12px', border: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div>
-                        <div style={{ fontWeight: 700, textTransform: 'capitalize', fontSize: '0.9rem' }}>{p}</div>
-                        <div style={{ fontSize: '0.75rem', color: st?.issue ? '#b45309' : st?.exists ? '#059669' : '#94a3b8' }}>
-                          {st?.issue || (st?.exists ? `Uploaded (${formatBytes(st.size)})` : 'Missing')}
-                        </div>
-                      </div>
-                      {st?.exists && (
-                        <button
-                          type="button"
-                          onClick={() => handleCookieDelete(p)}
-                          className="btn-danger-sm"
-                          style={{ padding: '3px 7px' }}
-                          title="Delete cookie"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      )}
-                    </div>
+                    <button
+                      key={platform}
+                      type="button"
+                      aria-pressed={selected}
+                      className={cookieStyles.platform}
+                      disabled={cookieSaving}
+                      onClick={() => {
+                        if (selected) return;
+                        setCookiePlatform(platform);
+                        setCookieContent('');
+                        setCookieMsg(null);
+                      }}
+                    >
+                      <strong>{label}</strong>
+                      <span data-state={status?.issue ? 'issue' : status?.exists ? 'uploaded' : 'missing'}>
+                        {cookieStatusError ? 'Status unavailable' : status?.issue ? 'Needs attention' : status?.exists ? 'Uploaded' : status ? 'Missing' : 'Checking status'}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
 
-              {/* Uploader */}
-              <div className="form-group">
-                <label>Select Platform</label>
-                <select
-                  value={cookiePlatform}
-                  onChange={e => setCookiePlatform(e.target.value as any)}
-                  style={{ maxWidth: '240px' }}
-                >
-                  <option value="instagram">Instagram</option>
-                  <option value="youtube">YouTube</option>
-                  <option value="tiktok">TikTok</option>
-                  <option value="tubitv">Tubi TV</option>
-                </select>
-              </div>
+              <form className={cookieStyles.editor} onSubmit={(event) => { event.preventDefault(); void handleCookieUpload(); }}>
+                <div className={cookieStyles.editorHeader}>
+                  <div>
+                    <h3>{({ instagram: 'Instagram', youtube: 'YouTube', tubitv: 'Tubi TV', tiktok: 'TikTok' })[cookiePlatform]} cookies</h3>
+                    {cookieStatus[cookiePlatform]?.exists && !cookieStatus[cookiePlatform].issue && (
+                      <p>{formatBytes(cookieStatus[cookiePlatform].size)} stored on the server</p>
+                    )}
+                  </div>
+                  {cookieStatus[cookiePlatform]?.exists && (
+                    <button type="button" className="btn-danger-sm" onClick={() => handleCookieDelete(cookiePlatform)} disabled={cookieSaving}>
+                      <Trash2 size={14} /> Remove
+                    </button>
+                  )}
+                </div>
 
-              <div className="form-group" style={{ marginTop: '1rem' }}>
-                <label>Paste Netscape Cookies.txt content</label>
+                {cookieStatus[cookiePlatform]?.issue && <p className={cookieStyles.notice}>{cookieStatus[cookiePlatform].issue}</p>}
+                {cookiePlatform === 'instagram' && (
+                  <p className={cookieStyles.hint}>For Stories, export cookies from an account that can open the Story in Instagram. After saving, retry it in the download queue.</p>
+                )}
+
+                <label htmlFor="cookie-manager-content" className={cookieStyles.inputLabel}>Netscape cookies.txt</label>
                 <textarea
-                  rows={6}
-                  placeholder="# Netscape HTTP Cookie File&#10;.instagram.com	TRUE	/	TRUE	..."
+                  id="cookie-manager-content"
+                  rows={5}
+                  placeholder="Paste your exported cookies here"
                   value={cookieContent}
-                  onChange={e => setCookieContent(e.target.value)}
-                  style={{ fontFamily: 'monospace', fontSize: '0.82rem' }}
+                  spellCheck={false}
+                  autoComplete="off"
+                  disabled={cookieSaving}
+                  onChange={(event) => setCookieContent(event.target.value)}
                 />
-              </div>
 
-              <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
-                <button
-                  type="button"
-                  onClick={handleCookieUpload}
-                  disabled={cookieSaving || !cookieContent.trim()}
-                  className="btn-emerald"
-                >
-                  <Upload size={15} />
-                  <span>{cookieSaving ? 'Saving...' : `Save ${cookiePlatform.toUpperCase()} Cookies`}</span>
-                </button>
-              </div>
-            </div>
+                {cookieMsg && <p className={cookieStyles.feedback} data-state={cookieMsg.type} role="status">{cookieMsg.text}</p>}
+
+                <div className={cookieStyles.actions}>
+                  <label className={cookieStyles.filePicker}>
+                    <Upload size={15} /> Choose a .txt file
+                    <input
+                      type="file"
+                      accept=".txt,text/plain"
+                      disabled={cookieSaving}
+                      onChange={async (event) => {
+                        const input = event.currentTarget;
+                        const file = input.files?.[0];
+                        input.value = '';
+                        if (!file) return;
+                        setCookieSaving(true);
+                        try {
+                          const content = await file.text();
+                          setCookieContent(content);
+                          setCookieMsg(null);
+                        } catch {
+                          setCookieMsg({ type: 'error', text: 'Could not read the selected file.' });
+                        } finally {
+                          setCookieSaving(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  <button type="submit" disabled={cookieSaving || !cookieContent.trim()} className="btn-emerald">
+                    {cookieSaving ? 'Saving…' : 'Save cookies'}
+                  </button>
+                </div>
+              </form>
+            </section>
           )}
 
           {/* ═══════════════════════════════════════════
