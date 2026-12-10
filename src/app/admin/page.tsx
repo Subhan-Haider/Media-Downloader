@@ -408,16 +408,16 @@ export default function AdminDashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'retry', id, url })
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setFailedMsg({ type: 'success', text: `Retry queued for: ${url.length > 50 ? url.substring(0, 50) + '...' : url}` });
         setTimeout(() => setFailedMsg(null), 4000);
         fetchFailedDownloads();
       } else {
-        setFailedMsg({ type: 'error', text: data.error || 'Failed to retry download' });
+        setFailedMsg({ type: 'error', text: data?.error || `The retry request returned HTTP ${res.status} without a queue result.` });
       }
     } catch (e) {
-      setFailedMsg({ type: 'error', text: 'Error triggering retry' });
+      setFailedMsg({ type: 'error', text: 'Could not connect to the server to retry the download.' });
     } finally {
       setRetryingIds(prev => ({ ...prev, [id]: false }));
     }
@@ -432,12 +432,12 @@ export default function AdminDashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'retry-all' })
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setFailedMsg({ type: 'success', text: data.message });
         setTimeout(() => setFailedMsg(null), 4000);
       } else {
-        setFailedMsg({ type: 'error', text: data.error || 'Could not queue the retries.' });
+        setFailedMsg({ type: 'error', text: data?.error || `The retry request returned HTTP ${res.status} without a queue result.` });
       }
       fetchFailedDownloads();
     } catch (e) {

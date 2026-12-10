@@ -434,6 +434,7 @@ export async function POST(request: Request) {
     const isAudio = type === 'audio';
     const isImage = type === 'image';
     const containerExt = isAudio ? 'mp3' : isImage ? 'jpg' : 'mp4';
+    const privateDownload = !!matchedKey || isPrivate === true;
 
     const item = {
       id,
@@ -442,7 +443,7 @@ export async function POST(request: Request) {
       filename: `${id}.${containerExt}`,
       status: 'queued' as const,
       addedAt: Date.now(),
-      isPrivate: true,
+      isPrivate: privateDownload,
       ownerKey: matchedKey,
       userEmail: userEmail || undefined
     };
@@ -475,8 +476,13 @@ export async function POST(request: Request) {
     }
 
     // Kick off background download
-    startDownload(id, url, type, quality, embedSubs, browserAuth, matchedKey, isAdmin ? null : db.settings?.maxFileSizeMB, !!isPrivate, hlsHeaders, hlsReferer, hlsUserAgent, userEmail).catch(err => {
+    startDownload(id, url, type, quality, embedSubs, browserAuth, matchedKey, isAdmin ? null : db.settings?.maxFileSizeMB, privateDownload, hlsHeaders, hlsReferer, hlsUserAgent, userEmail).catch(err => {
       console.error('Background download failed:', err);
+      if (readDB().queue.some(item => item.id === id && (item.status === 'queued' || item.status === 'downloading'))) {
+        const error = 'The download worker stopped before completing this file.';
+        updateQueueItem(id, { status: 'error', error });
+        addFailedDownload({ id, url, title: item.title, error, type, quality, isPrivate: privateDownload, ownerKey: matchedKey, userEmail: userEmail || undefined });
+      }
     });
 
     return NextResponse.json({ success: true, id });
@@ -1436,6 +1442,9 @@ async function startDownload(
   subprocess.unref(); // allow the parent to exit independently
 
   let lastError = '';
+  subprocess.once('error', (error: Error) => {
+    lastError = `Could not start the download tool: ${error.message}`;
+  });
   let stderrTail = '';
   let subtitleRateLimited = false;
 
@@ -1443,7 +1452,7 @@ async function startDownload(
     const text = data.toString();
     stderrTail = (stderrTail + text).slice(-8192);
     subtitleRateLimited ||= /unable to download (?:video )?subtitles[^\r\n]*(?:\b429\b|too many requests)/i.test(stderrTail);
-    if (text.toLowerCase().includes('error')) {
+    if (/error|max-filesize/i.test(text)) {
       lastError = text;
     }
     // 🔔 Discord: rate limit detected
@@ -1462,6 +1471,7 @@ async function startDownload(
 
   subprocess.stdout.on('data', (data: Buffer) => {
     const text = data.toString();
+    if (/max-filesize/i.test(text)) lastError = text;
     // HLS fragment progress (yt-dlp stdout: "[download] fragment X of Y")
     const fragMatch = text.match(/\[download\].*fragment\s+(\d+)\s+of\s+(\d+)/i);
     if (fragMatch) {
@@ -1518,16 +1528,12 @@ async function startDownload(
     const tempMp4 = outputPath.replace('.%(ext)s', '.temp.mp4');
     const tempMp3 = outputPath.replace('.%(ext)s', '.temp.mp3');
 
-    // For images, we don't know the exact extension yt-dlp will choose (.jpg, .webp, .png, etc.)
-    // We'll search the directory for a matching file if it's an image
-    const findImageFile = () => {
-      const libDir = join(process.cwd(), 'data', 'library');
-      if (fs.existsSync(libDir)) {
-        const files = fs.readdirSync(libDir);
-        return files.find((f: string) => f.startsWith(`${id}.`) && !f.endsWith('.temp.mp4') && !f.endsWith('.temp.mp3') && !f.endsWith('.info.json') && !f.endsWith('.vtt'));
-      }
-      return null;
-    };
+    // Only accept the finished output, without fragment or sidecar suffixes.
+    const libDir = join(process.cwd(), 'data', 'library');
+    const extensions = isImage ? ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif']
+      : isAudio ? ['mp3'] : ['mp4', 'webm', 'mkv', 'mov', 'm4v', 'flv', 'ts', '3gp', 'ogv'];
+    const findOutputFile = () => extensions.map(ext => `${id}.${ext}`)
+      .find(filename => fs.existsSync(join(libDir, filename)));
 
     let currentTitle = 'Unknown';
     const handleSuccess = () => {
@@ -1598,29 +1604,20 @@ async function startDownload(
       };
 
       // Verify the file was actually downloaded
-      if (isImage) {
-        const imageFile = findImageFile();
-        if (imageFile) {
-          updateQueueItem(id, { filename: imageFile });
-          finishUp(join(process.cwd(), 'data', 'library', imageFile));
-        } else {
-          failItem('File was not downloaded. The post might be private, require login, or contain no media.', currentTitle);
-          return;
-        }
-      } else {
-        let finalError = lastError || 'File was not downloaded. The post might be private, require login, or contain no media.';
+      const filename = findOutputFile();
+      if (!filename) {
+        let finalError = lastError || 'The download tool did not produce a media file.';
         if (finalError.includes('Sign in to confirm your age')) {
           finalError = 'Age-restricted video. Please paste your YouTube cookies in the Settings page to authenticate.';
         }
-        if (finalError.includes('File is larger than max-filesize')) {
+        if (maxFileSizeMB && /max-filesize/i.test(finalError)) {
           finalError = `File exceeds the maximum allowed size of ${maxFileSizeMB} MB for regular users.`;
         }
-        if (!fs.existsSync(finalMp4) && !fs.existsSync(finalMp3)) {
-          failItem(finalError, currentTitle);
-          return;
-        }
-        finishUp(fs.existsSync(finalMp4) ? finalMp4 : finalMp3);
+        failItem(finalError, currentTitle);
+        return;
       }
+      updateQueueItem(id, { filename });
+      void finishUp(join(libDir, filename)).catch(() => failItem('Could not save the finished download.', currentTitle));
     };
 
     // Fallback: If yt-dlp failed to rename .temp.mp4 to .mp4 due to Windows Defender locks (WinError 32)
@@ -1648,13 +1645,18 @@ async function startDownload(
         handleSuccess();
       } catch (e) {
         setTimeout(() => {
-          try { fs.renameSync(tempMp3, finalMp3); handleSuccess(); } catch (e) { }
+          try {
+            fs.renameSync(tempMp3, finalMp3);
+            handleSuccess();
+          } catch (e) {
+            failItem('File locked by Windows Defender. Please retry.', currentTitle);
+          }
         }, 2000);
       }
       return;
     }
 
-    if (code === 0 || fs.existsSync(finalMp4) || fs.existsSync(finalMp3) || (isImage && findImageFile())) {
+    if (code === 0 || findOutputFile()) {
       handleSuccess();
     } else if (code && isYouTube && embedSubs && !isAudio && !isImage && subtitleRateLimited &&
         readDB().queue.some(item => item.id === id && item.status === 'downloading')) {
@@ -1666,7 +1668,9 @@ async function startDownload(
     } else {
       const errMsg = isInstagramStory && /log.?in|cookies|private|not available/i.test(lastError)
         ? storyAccessError
-        : lastError || `Exited with code ${code}`;
+        : maxFileSizeMB && /max-filesize/i.test(lastError)
+          ? `File exceeds the maximum allowed size of ${maxFileSizeMB} MB for regular users.`
+          : lastError || `Exited with code ${code}`;
       addLog(`yt-dlp failed for ${id}: ${errMsg}`, 'error');
       failItem(errMsg, currentTitle);
       // 🔔 Discord: Error notification

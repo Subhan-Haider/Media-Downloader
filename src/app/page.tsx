@@ -175,9 +175,6 @@ export default function Home() {
         setIsAdmin(!!authData?.isAdmin);
         const loggedIn = !!authData?.authenticated || !!authData?.email;
         setIsLoggedIn(loggedIn);
-        if (loggedIn) {
-          setIsPrivate(true);
-        }
         setAccessKeysRequired(!!settingsData?.accessKeysRequired);
         if (settingsData?.settings?.sponsorHtml && !authData?.isAdmin) {
           setSponsorHtml(settingsData.settings.sponsorHtml);
@@ -558,7 +555,7 @@ export default function Home() {
                     Download Privately <span style={{ fontSize: '0.7rem', background: '#10b981', color: 'white', padding: '2px 6px', borderRadius: '6px', marginLeft: '4px', verticalAlign: 'middle' }}>VAULT</span>
                   </div>
                   <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                    {isPrivate ? 'Saved strictly to your private account vault (hidden from public feeds)' : 'Publicly visible in library (anyone can stream or download)'}
+                    {isPrivate ? 'Only you and administrators can open this download' : 'Anyone with the link can stream or download'}
                   </div>
                 </div>
               </div>

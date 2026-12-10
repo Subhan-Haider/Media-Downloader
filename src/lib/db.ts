@@ -22,6 +22,10 @@ export interface MediaItem {
   type?: 'video' | 'audio' | 'image';
 }
 
+export function isMediaRestricted(item: Pick<MediaItem, 'isPrivate' | 'ownerKey' | 'userEmail'>) {
+  return !!item.ownerKey || item.isPrivate === true || (!!item.userEmail && item.isPrivate !== false);
+}
+
 export interface Subscription {
   id: string;
   url: string;

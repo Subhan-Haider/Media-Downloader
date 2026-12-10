@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getFailedDownloads, removeFailedDownload, clearFailedDownloads, incrementFailedDownloadRetry, getAdmins, readDB, addToQueue } from '@/lib/db';
+import { getFailedDownloads, removeFailedDownload, clearFailedDownloads, incrementFailedDownloadRetry } from '@/lib/db';
 import { cookies } from 'next/headers';
 import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
-import { randomBytes } from 'crypto';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -16,6 +15,31 @@ async function checkAdmin() {
     return auth.authenticated && auth.isStaff;
   } catch (e) {
     return false;
+  }
+}
+
+async function queueRetry(request: Request, item: ReturnType<typeof getFailedDownloads>[number]) {
+  try {
+    // Dispatch inside this request so deployment proxies and tunnels are bypassed.
+    const { POST: enqueue } = await import('@/app/api/queue/route');
+    const headers = new Headers(request.headers);
+    headers.delete('content-length');
+    const result = await enqueue(new Request(request.url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        url: item.url,
+        type: item.type || 'video',
+        quality: item.quality || '1080',
+        isPrivate: !!item.isPrivate,
+        accessKey: item.ownerKey,
+      }),
+    }));
+    if (result.ok) incrementFailedDownloadRetry(item.id);
+    return result;
+  } catch (error) {
+    console.error('Failed to submit retry to the download queue:', error);
+    return NextResponse.json({ error: 'The download queue could not start this retry.' }, { status: 502 });
   }
 }
 
@@ -67,73 +91,26 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Failed download item not found' }, { status: 404 });
       }
 
-      // Trigger re-download by queuing it up via internal API call
-      const origin = new URL(request.url).origin;
-      const cookieStore = await cookies();
-      const session = cookieStore.get('session')?.value;
-
-      try {
-        const response = await fetch(`${origin}/api/queue`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(session ? { 'Cookie': `session=${session}` } : {})
-          },
-          body: JSON.stringify({
-            url: item.url,
-            type: item.type || 'video',
-            quality: item.quality || '1080',
-            isPrivate: !!item.isPrivate,
-            accessKey: item.ownerKey
-          })
-        });
-        const result = await response.json();
-        if (!response.ok || !result.success) {
-          return NextResponse.json({ error: result.error || 'The download queue rejected the retry.' }, { status: 502 });
-        }
-        incrementFailedDownloadRetry(item.id);
-      } catch (err: any) {
-        console.error('Failed to trigger retry:', err);
-        return NextResponse.json({ error: 'Could not reach the download queue.' }, { status: 502 });
-      }
-
+      const result = await queueRetry(request, item);
+      if (!result.ok) return result;
       return NextResponse.json({ success: true, message: 'Download retry queued successfully' });
     }
 
     if (action === 'retry-all') {
       const all = getFailedDownloads();
-      const origin = new URL(request.url).origin;
-      const cookieStore = await cookies();
-      const session = cookieStore.get('session')?.value;
-
       let queued = 0;
+      let firstError: string | undefined;
       for (const item of all) {
-        try {
-          const response = await fetch(`${origin}/api/queue`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(session ? { 'Cookie': `session=${session}` } : {})
-            },
-            body: JSON.stringify({
-              url: item.url,
-              type: item.type || 'video',
-              quality: item.quality || '1080',
-              isPrivate: !!item.isPrivate,
-              accessKey: item.ownerKey
-            })
-          });
-          if (response.ok && (await response.json()).success) {
-            incrementFailedDownloadRetry(item.id);
-            queued += 1;
-          }
-        } catch (err) {
-          console.error(`Failed to retry ${item.url}:`, err);
+        const result = await queueRetry(request, item);
+        if (result.ok) {
+          queued += 1;
+        } else if (!firstError) {
+          firstError = (await result.json()).error;
         }
       }
 
       if (queued !== all.length) {
-        return NextResponse.json({ error: `Queued ${queued} of ${all.length} retries.` }, { status: 502 });
+        return NextResponse.json({ error: `Queued ${queued} of ${all.length} retries. ${firstError || ''}`.trim() }, { status: 502 });
       }
       return NextResponse.json({ success: true, message: `Queued ${queued} retries.` });
     }

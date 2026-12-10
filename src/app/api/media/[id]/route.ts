@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { join } from 'path';
 import { stat, createReadStream } from 'fs';
-import { readDB, writeDB } from '@/lib/db';
+import { isMediaRestricted, readDB, writeDB } from '@/lib/db';
 import { promisify } from 'util';
 import { notifyDiscord, getIp, getCountry, getUserAgent } from '@/lib/discord';
 import { cookies } from 'next/headers';
@@ -32,9 +32,8 @@ export async function GET(
     return new NextResponse('Not found', { status: 404 });
   }
 
-  // Only allow the user who downloaded it or an administrator to access or stream it
-  const hasOwner = !!item.userEmail || !!item.ownerKey || !!item.isPrivate;
-  if (hasOwner) {
+  const restricted = isMediaRestricted(item);
+  if (restricted) {
     let isAuthorized = false;
     try {
       const cookieStore = await cookies();
@@ -160,12 +159,20 @@ export async function GET(
     else if (ext === '.png') contentType = 'image/png';
     else if (ext === '.webp') contentType = 'image/webp';
     else if (ext === '.avif') contentType = 'image/avif';
+    else if (ext === '.gif') contentType = 'image/gif';
+    else if (ext === '.webm') contentType = 'video/webm';
+    else if (ext === '.mkv') contentType = 'video/x-matroska';
+    else if (ext === '.mov') contentType = 'video/quicktime';
+    else if (ext === '.ogv') contentType = 'video/ogg';
+    else if (ext === '.ts') contentType = 'video/mp2t';
+    else if (ext === '.flv') contentType = 'video/x-flv';
+    else if (ext === '.3gp') contentType = 'video/3gpp';
 
     const responseHeaders: Record<string, string> = {
       'Content-Type': contentType,
       'Content-Length': chunkSize.toString(),
       'Accept-Ranges': 'bytes',
-      'Cache-Control': item.isPrivate ? 'private, no-cache' : 'public, max-age=604800, immutable',
+      'Cache-Control': restricted ? 'private, no-store' : 'public, max-age=0, must-revalidate',
       ...(isDownload && { 'Content-Disposition': `attachment; filename="${safeTitle}${ext}"` })
     };
 

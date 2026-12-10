@@ -1,4 +1,4 @@
-import { readDB } from '@/lib/db';
+import { isMediaRestricted, readDB } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { notifyDiscord } from '@/lib/discord';
@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const item = db.library.find(i => i.id === resolvedParams.id);
   
   if (!item) return { title: 'Media Not Found | MediaLoad' };
+  if (isMediaRestricted(item)) return { title: 'Private Media | MediaLoad' };
   
   return {
     title: `${item.title} | MediaLoad`,
@@ -37,9 +38,7 @@ export default async function SharedMediaPage({ params }: { params: Promise<{ id
     notFound();
   }
 
-  // Only allow the user who downloaded it or an administrator to view or play it
-  const hasOwner = !!item.userEmail || !!item.ownerKey || !!item.isPrivate;
-  if (hasOwner) {
+  if (isMediaRestricted(item)) {
     let isAuthorized = false;
     try {
       const cookieStore = await cookies();
