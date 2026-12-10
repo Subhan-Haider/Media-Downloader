@@ -11,6 +11,7 @@ import { notifyDiscord, getIp } from '@/lib/discord';
 import { cookies } from 'next/headers';
 import { adminAuth } from '@/lib/firebaseAdmin';
 import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { inspectInstagramCookies } from '@/lib/instagram-cookies';
 
 const ffmpegPathGlobal = join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg' + (os.platform() === 'win32' ? '.exe' : ''));
 
@@ -723,7 +724,16 @@ async function startDownload(
   const isTubiTV = url.includes('tubitv.com');
   // Instagram no longer supports --username/--password; use a cookies.txt file instead
   const igCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
-  const hasCookies = require('fs').existsSync(igCookiesPath);
+  const instagramCookiesExist = fs.existsSync(igCookiesPath);
+  let storyCookieIssue: string | undefined;
+  if (isInstagramStory && instagramCookiesExist) {
+    try {
+      storyCookieIssue = inspectInstagramCookies(fs.readFileSync(igCookiesPath, 'utf8')).error;
+    } catch {
+      storyCookieIssue = 'The server could not read the Instagram cookie file.';
+    }
+  }
+  const hasCookies = instagramCookiesExist && !storyCookieIssue;
   const ytCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'youtube_cookies.txt');
   const hasYtCookies = require('fs').existsSync(ytCookiesPath);
   const tubiCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'tubitv_cookies.txt');
@@ -735,11 +745,12 @@ async function startDownload(
     ? 'Could not access this Instagram Story. It may have expired, or your Instagram session may be expired or unable to view it.'
     : 'Instagram Stories require login. Add cookies from an Instagram account that can view the story in Admin Center → Cookie Manager, then retry.';
 
+  if (isInstagramStory && !hasCookies && (!browserAuth || browserAuth === 'none' || isImage)) {
+    failItem(storyCookieIssue ? `${storyCookieIssue} Update it in Admin Center → Cookie Manager, then retry.` : storyAccessError, 'Instagram Story');
+    return;
+  }
+
   if (isInstagramStory && isImage) {
-    if (!hasCookies) {
-      failItem('To download an Instagram Story as an image, upload Instagram cookies in Admin Center → Cookie Manager, then retry.');
-      return;
-    }
     try {
       const execFile = require('util').promisify(require('child_process').execFile);
       const helper = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');

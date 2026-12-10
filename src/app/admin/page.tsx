@@ -49,7 +49,7 @@ export default function AdminDashboard() {
   const [editKeyMaxGb, setEditKeyMaxGb] = useState(5);
 
   // Cookies State
-  const [cookieStatus, setCookieStatus] = useState<Record<string, { exists: boolean; size: number; modified?: string }>>({});
+  const [cookieStatus, setCookieStatus] = useState<Record<string, { exists: boolean; size: number; modified?: string; issue?: string }>>({});
   const [cookiePlatform, setCookiePlatform] = useState<'instagram' | 'youtube' | 'tubitv' | 'tiktok'>('instagram');
   const [cookieContent, setCookieContent] = useState('');
   const [cookieSaving, setCookieSaving] = useState(false);
@@ -1740,8 +1740,8 @@ export default function AdminDashboard() {
                     <div key={p} style={{ padding: '0.9rem', borderRadius: '12px', border: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div>
                         <div style={{ fontWeight: 700, textTransform: 'capitalize', fontSize: '0.9rem' }}>{p}</div>
-                        <div style={{ fontSize: '0.75rem', color: st?.exists ? '#059669' : '#94a3b8' }}>
-                          {st?.exists ? `Active (${formatBytes(st.size)})` : 'Missing / Expired'}
+                        <div style={{ fontSize: '0.75rem', color: st?.issue ? '#b45309' : st?.exists ? '#059669' : '#94a3b8' }}>
+                          {st?.issue || (st?.exists ? `Uploaded (${formatBytes(st.size)})` : 'Missing')}
                         </div>
                       </div>
                       {st?.exists && (
