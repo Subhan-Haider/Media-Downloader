@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import StorageProfile from '@/components/StorageProfile';
 import { 
   ShieldCheck, ShieldAlert, Key, Copy, Check, LogOut, 
   Sparkles, HardDrive, Bell, Eye, EyeOff, RotateCcw, 
@@ -838,6 +839,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
+          {currentUser && <StorageProfile />}
           {/* 2. Two-Factor Authentication (2FA) */}
           <div className="settings-card">
             <div className="card-header">

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { STORAGE_TOKEN_COOKIE } from '@/lib/storage-auth';
 
 export async function POST() {
   const response = NextResponse.json({ success: true }, { status: 200 });
@@ -11,6 +12,7 @@ export async function POST() {
     path: '/',
     sameSite: 'lax',
   });
+  response.cookies.delete(STORAGE_TOKEN_COOKIE);
 
   return response;
 }

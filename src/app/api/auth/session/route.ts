@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { createHash } from 'node:crypto';
+import { STORAGE_AUTH_ORIGIN, STORAGE_TOKEN_COOKIE } from '@/lib/storage-auth';
 import { adminAuth } from '@/lib/firebaseAdmin';
 import { getUserByEmail, saveUser, UserRecord } from '@/lib/db';
 import {
@@ -17,6 +19,7 @@ export async function POST(request: Request) {
     const {
       idToken,
       email: inputEmail,
+      password,
       emailOtpCode,
       totpCode,
       authMethod = 'totp',
@@ -24,15 +27,57 @@ export async function POST(request: Request) {
     } = body;
 
     let userEmail: string | null = null;
-    let authSource: 'google' | 'email_otp' = 'google';
+    let storageToken: string | undefined;
+    const passwordLogin = password !== undefined;
 
     // 1. Authenticate primary credential
-    if (idToken) {
+    if (passwordLogin) {
+      if (typeof inputEmail !== 'string' || !inputEmail.trim() ||
+          typeof password !== 'string' || !password || skip2FA || idToken || emailOtpCode) {
+        return NextResponse.json({ error: 'Enter your email and password to sign in.' }, { status: 400 });
+      }
+
+      try {
+        const email = inputEmail.trim().toLowerCase();
+        const login = await fetch(`${STORAGE_AUTH_ORIGIN}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+          cache: 'no-store',
+          redirect: 'error',
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (login.status === 429) {
+          return NextResponse.json({ error: 'Too many sign-in attempts. Try again later.' }, { status: 429 });
+        }
+        if (login.status >= 500) throw new Error('Storage login unavailable');
+        const credentials = login.ok ? await login.json() : null;
+        if (credentials?.success !== true || typeof credentials.token !== 'string' || !credentials.token) {
+          return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
+        }
+
+        const me = await fetch(`${STORAGE_AUTH_ORIGIN}/auth/me`, {
+          headers: { Authorization: `Bearer ${credentials.token}` },
+          cache: 'no-store',
+          redirect: 'error',
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!me.ok) throw new Error('Storage profile unavailable');
+        const data = await me.json();
+        const profile = data?.profile ?? data;
+        if (typeof profile?.email !== 'string' || profile.email.trim().toLowerCase() !== email) {
+          return NextResponse.json({ error: 'Could not verify your account email.' }, { status: 401 });
+        }
+        userEmail = email;
+        storageToken = credentials.token;
+      } catch {
+        return NextResponse.json({ error: 'The sign-in service is unavailable. Try again shortly.' }, { status: 502 });
+      }
+    } else if (idToken) {
       // Firebase Google ID Token
       try {
         const decodedToken = await adminAuth.verifyIdToken(idToken);
         userEmail = decodedToken.email?.trim().toLowerCase() || null;
-        authSource = 'google';
       } catch (e: any) {
         return NextResponse.json({ error: 'Invalid Google authentication token' }, { status: 401 });
       }
@@ -58,7 +103,6 @@ export async function POST(request: Request) {
       }
 
       userEmail = cleanEmail;
-      authSource = 'email_otp';
 
       // Clear used login code
       saveUser({
@@ -82,14 +126,14 @@ export async function POST(request: Request) {
 
     if (!isSuperAdmin) {
       if (!user) {
-        return NextResponse.json({ 
-          error: 'Access denied: You are not authorized to access this service. Please contact an administrator to get access.' 
+        return NextResponse.json({
+          error: 'Access denied: You are not authorized to access this service. Please contact an administrator to get access.'
         }, { status: 403 });
       }
 
       if (user.status === 'suspended') {
-        return NextResponse.json({ 
-          error: 'Your account has been suspended. Please contact administrator.' 
+        return NextResponse.json({
+          error: 'Your account has been suspended. Please contact administrator.'
         }, { status: 403 });
       }
     } else {
@@ -108,6 +152,14 @@ export async function POST(request: Request) {
     }
 
     const isHttps = request.headers.get('x-forwarded-proto') === 'https' || request.url.startsWith('https:');
+    const cookieOptions = { httpOnly: true, secure: isHttps, path: '/', sameSite: 'lax' as const };
+    const storageTokenHash = storageToken ? createHash('sha256').update(storageToken).digest('hex') : undefined;
+    const setStorageCookie = (response: NextResponse) => {
+      response.cookies.set(STORAGE_TOKEN_COOKIE, storageToken ?? '', {
+        ...cookieOptions,
+        maxAge: storageToken ? SESSION_MAX_AGE_SEC : 0,
+      });
+    };
 
     // Option: User chooses to disable / skip 2FA setup
     if (skip2FA) {
@@ -120,12 +172,13 @@ export async function POST(request: Request) {
     // 3. Two-Factor Authentication Check
     // Case A: 2FA is active and enabled
     else if (user.totpEnabled) {
+      const hasEmailOtp = !passwordLogin || process.env.SMTP_ENABLED === 'true';
       // If code was not supplied yet, ask for it
       if (!totpCode) {
         return NextResponse.json({
           requires2FA: true,
-          preferredMethod: user.preferred2FA || 'totp',
-          hasEmailOtp: true,
+          preferredMethod: !hasEmailOtp && user.preferred2FA === 'email' ? 'totp' : user.preferred2FA || 'totp',
+          hasEmailOtp,
           email: user.email
         }, { status: 200 });
       }
@@ -142,6 +195,9 @@ export async function POST(request: Request) {
         updatedCodes.splice(codeIndex, 1);
         user = saveUser({ email: userEmail, backupCodes: updatedCodes });
       } else if (authMethod === 'email') {
+        if (!hasEmailOtp) {
+          return NextResponse.json({ error: 'Email verification is unavailable. Use your authenticator or a backup code.' }, { status: 400 });
+        }
         if (!user.emailOtpCode || !user.emailOtpExpires) {
           return NextResponse.json({ error: 'No 2FA email code requested.' }, { status: 400 });
         }
@@ -204,6 +260,7 @@ export async function POST(request: Request) {
 
       // Issue session and return backup codes to user
       const sessionToken = signSessionToken({
+        storageTokenHash,
         email: user.email,
         role: user.role,
         userId: user.id,
@@ -226,6 +283,7 @@ export async function POST(request: Request) {
         sameSite: 'lax',
       });
 
+      setStorageCookie(response);
       return response;
     }
 
@@ -237,6 +295,7 @@ export async function POST(request: Request) {
 
     // 5. Issue unified HMAC session token
     const sessionToken = signSessionToken({
+      storageTokenHash,
       email: user.email,
       role: user.role,
       userId: user.id,
@@ -265,6 +324,7 @@ export async function POST(request: Request) {
       sameSite: 'lax',
     });
 
+    setStorageCookie(response);
     return response;
 
   } catch (error: any) {

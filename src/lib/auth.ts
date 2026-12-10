@@ -15,6 +15,7 @@ export interface SessionPayload {
   userId?: string;
   exp: number; // Unix timestamp in ms
   iat: number;
+  storageTokenHash?: string;
 }
 
 // ----------------------------------------------------

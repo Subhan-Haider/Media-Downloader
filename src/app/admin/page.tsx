@@ -1143,6 +1143,9 @@ export default function AdminDashboard() {
           ═══════════════════════════════════════════ */}
           {activeTab === 'users' && (
             <div>
+              {hasAdminAccess && (
+                <p style={{ marginBottom: '1rem' }}><Link href="/admin/storage-users">View storage users</Link></p>
+              )}
               {/* Metrics Tiles */}
               <div className="metrics-grid">
                 <div className="metric-tile">

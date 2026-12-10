@@ -37,8 +37,9 @@ export default function LoginPage() {
   } | null>(null);
 
   // Form State
-  const [activeTab, setActiveTab] = useState<'google' | 'email'>('google');
+  const [activeTab, setActiveTab] = useState<'password' | 'google' | 'email'>('password');
   const [emailInput, setEmailInput] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -53,6 +54,7 @@ export default function LoginPage() {
   const [step, setStep] = useState<'login' | 'verify_2fa' | 'setup_2fa' | 'show_backup_codes'>('login');
   const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [authMethod, setAuthMethod] = useState<'totp' | 'email' | 'backup'>('totp');
+  const [emailFactorAvailable, setEmailFactorAvailable] = useState(true);
   const [backupCodeInput, setBackupCodeInput] = useState('');
 
   // 2FA Setup Data
@@ -228,6 +230,65 @@ export default function LoginPage() {
     }
   };
 
+  const handlePasswordReset = async () => {
+    setError(null);
+    setInfoMessage(null);
+    setLoading(true);
+    try {
+      const response = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailInput }),
+      });
+      const data = await response.json();
+      if (response.ok) setInfoMessage(data.message);
+      else setError(data.error);
+    } catch {
+      setError('Could not request a reset. Try again shortly.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordLogin = async () => {
+    setLoading(true);
+    setError(null);
+    setInfoMessage(null);
+    try {
+      const email = emailInput.trim().toLowerCase();
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Sign-in failed. Please try again.');
+      } else if (data.requires2FA || data.setup2FA) {
+        setAuthenticatedEmail(email);
+        setIdToken(null);
+        setEmailFactorAvailable(data.hasEmailOtp === true);
+        setDigits(['', '', '', '', '', '']);
+        setAuthMethod(data.preferredMethod === 'email' ? 'totp' : data.preferredMethod || 'totp');
+        if (data.setup2FA) {
+          setQrCodeUrl(data.qrCode);
+          setSecretKey(data.secret);
+        }
+        setStep(data.setup2FA ? 'setup_2fa' : 'verify_2fa');
+        if (!data.setup2FA && data.preferredMethod === 'email') {
+          await handleSend2FAEmailOtp(email);
+        }
+      } else if (data.success) {
+        setPassword('');
+        window.location.href = data.redirectUrl || '/';
+      }
+    } catch {
+      setError('Connection error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Verify 2FA (TOTP / Email / Backup)
   const handleVerify2FA = async (codeOverride?: string) => {
     const code = authMethod === 'backup' ? backupCodeInput.trim() : (codeOverride || digits.join(''));
@@ -249,6 +310,7 @@ export default function LoginPage() {
         payload.idToken = idToken;
       } else if (authenticatedEmail) {
         payload.email = authenticatedEmail;
+        if (activeTab === 'password') payload.password = password;
       }
 
       const res = await fetch('/api/auth/session', {
@@ -260,6 +322,7 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (res.ok && data.success) {
+        setPassword('');
         if (data.backupCodes && data.backupCodes.length > 0) {
           setBackupCodes(data.backupCodes);
           setStep('show_backup_codes');
@@ -314,14 +377,15 @@ export default function LoginPage() {
   };
 
   // Send 2FA Email Code (if user chooses email 2FA)
-  const handleSend2FAEmailOtp = async () => {
+  const handleSend2FAEmailOtp = async (emailOverride?: string) => {
     if (resendCooldown > 0) return;
     setLoading(true);
     setError(null);
 
     try {
       const payload: any = { purpose: '2fa' };
-      if (idToken) payload.idToken = idToken;
+      if (emailOverride) payload.email = emailOverride;
+      else if (idToken) payload.idToken = idToken;
       else if (authenticatedEmail) payload.email = authenticatedEmail;
 
       const res = await fetch('/api/auth/send-otp', {
@@ -429,6 +493,8 @@ export default function LoginPage() {
   };
 
   const resetAll = () => {
+    setPassword('');
+    setEmailFactorAvailable(true);
     setStep('login');
     setEmailSent(false);
     setError(null);
@@ -636,7 +702,26 @@ export default function LoginPage() {
             }}>
               <button
                 type="button"
-                onClick={() => { setActiveTab('google'); setError(null); setEmailSent(false); }}
+                disabled={loading}
+                onClick={() => { setActiveTab('password'); setError(null); setInfoMessage(null); setEmailSent(false); }}
+                style={{
+                  flex: 1,
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: activeTab === 'password' ? '#ffffff' : 'transparent',
+                  color: activeTab === 'password' ? '#0f172a' : '#64748b',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Password
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => { setActiveTab('google'); setPassword(''); setError(null); setInfoMessage(null); setEmailSent(false); }}
                 style={{
                   flex: 1,
                   padding: '8px 12px',
@@ -655,7 +740,8 @@ export default function LoginPage() {
               </button>
               <button
                 type="button"
-                onClick={() => { setActiveTab('email'); setError(null); }}
+                disabled={loading}
+                onClick={() => { setActiveTab('email'); setPassword(''); setError(null); setInfoMessage(null); }}
                 style={{
                   flex: 1,
                   padding: '8px 12px',
@@ -727,7 +813,31 @@ export default function LoginPage() {
               </div>
             )}
 
-            {activeTab === 'google' ? (
+            {activeTab === 'password' ? (
+              <form onSubmit={(event) => { event.preventDefault(); void handlePasswordLogin(); }}
+                style={{ display: 'grid', gap: '0.9rem', textAlign: 'left', color: '#334155' }}>
+                <label style={{ display: 'grid', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
+                  Email address
+                  <input type="email" autoComplete="username" required disabled={loading} value={emailInput}
+                    onChange={(event) => setEmailInput(event.target.value)}
+                    style={{ padding: '0.85rem 1rem', border: '1.5px solid #e2e8f0', borderRadius: '14px', color: '#0f172a' }} />
+                </label>
+                <label style={{ display: 'grid', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
+                  Password
+                  <input type="password" autoComplete="current-password" required disabled={loading} value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    style={{ padding: '0.85rem 1rem', border: '1.5px solid #e2e8f0', borderRadius: '14px', color: '#0f172a' }} />
+                </label>
+                <button type="submit" disabled={loading}
+                  style={{ padding: '0.85rem', border: 'none', borderRadius: '14px', background: '#047857', color: 'white', fontWeight: 700 }}>
+                  {loading ? 'Signing in…' : 'Sign in'}
+                </button>
+                <button type="button" disabled={loading} onClick={() => void handlePasswordReset()}
+                  style={{ justifySelf: 'start', border: 0, background: 'transparent', color: '#047857', fontWeight: 600, cursor: 'pointer' }}>
+                  Forgot password?
+                </button>
+              </form>
+            ) : activeTab === 'google' ? (
               /* Google Sign In Button */
               <div>
                 <button
@@ -1110,13 +1220,14 @@ export default function LoginPage() {
 
             {/* Alternative 2FA options */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.85rem' }}>
-              {authMethod === 'totp' && (
+              {emailFactorAvailable && authMethod !== 'backup' && (
                 <button
                   type="button"
-                  onClick={handleSend2FAEmailOtp}
+                  disabled={loading || resendCooldown > 0}
+                  onClick={() => void handleSend2FAEmailOtp()}
                   style={{ background: 'transparent', border: 'none', color: '#059669', fontWeight: 600, cursor: 'pointer' }}
                 >
-                  Send code to email instead
+                  {authMethod === 'email' ? 'Resend email code' : 'Send code to email instead'}
                 </button>
               )}
 
@@ -1290,7 +1401,7 @@ export default function LoginPage() {
 
             <button
               type="button"
-              onClick={handleSkip2FA}
+              onClick={activeTab === 'password' ? resetAll : handleSkip2FA}
               disabled={loading}
               style={{
                 width: '100%',
@@ -1312,7 +1423,7 @@ export default function LoginPage() {
               onMouseEnter={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.color = '#0f172a'; }}
               onMouseLeave={e => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = '#64748b'; }}
             >
-              <span>Skip for now (I don&apos;t need 2FA)</span>
+              <span>{activeTab === 'password' ? 'Back to sign in' : 'Skip for now (I don’t need 2FA)'}</span>
             </button>
           </div>
         ) : (
