@@ -381,14 +381,8 @@ export async function POST(request: Request) {
 
     const db = readDB();
 
-    // IP Banning Check
-    const ip = getIp(request);
-    if (db.settings?.bannedIps && db.settings.bannedIps.includes(ip)) {
-      return NextResponse.json({ error: 'Your IP has been banned.' }, { status: 403 });
-    }
-
-    // Access Key Check
     let isAdmin = false;
+    let isSuperAdmin = false;
     let userEmail: string | null = null;
     try {
       const cookieStore = await cookies();
@@ -397,10 +391,15 @@ export async function POST(request: Request) {
         const auth = await verifySession(session);
         if (auth.authenticated) {
           isAdmin = auth.isAdmin;
+          isSuperAdmin = auth.isSuperAdmin;
           userEmail = auth.email;
         }
       }
     } catch (e) { }
+
+    if (!isSuperAdmin && db.settings?.bannedIps?.includes(getIp(request))) {
+      return NextResponse.json({ error: 'Your IP has been banned.' }, { status: 403 });
+    }
 
     let matchedKey: string | undefined = undefined;
     if (accessKey) {
@@ -576,7 +575,7 @@ async function startDownload(
   }
 
   const failItem = (errMsg: string, title?: string) => {
-    updateQueueItem(id, { status: 'error', error: errMsg });
+    updateQueueItem(id, { status: 'error', progress: 'Failed', error: errMsg });
     addFailedDownload({
       id,
       url,
@@ -726,9 +725,12 @@ async function startDownload(
   const igCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
   const instagramCookiesExist = fs.existsSync(igCookiesPath);
   let storyCookieIssue: string | undefined;
+  let storyCookies: string | undefined;
   if (isInstagramStory && instagramCookiesExist) {
     try {
-      storyCookieIssue = inspectInstagramCookies(fs.readFileSync(igCookiesPath, 'utf8')).error;
+      const inspected = inspectInstagramCookies(fs.readFileSync(igCookiesPath, 'utf8'));
+      storyCookieIssue = inspected.error;
+      storyCookies = inspected.content;
     } catch {
       storyCookieIssue = 'The server could not read the Instagram cookie file.';
     }
@@ -742,8 +744,21 @@ async function startDownload(
   const hasTtCookies = require('fs').existsSync(ttCookiesPath);
 
   const storyAccessError = hasCookies || (browserAuth && browserAuth !== 'none')
-    ? 'Could not access this Instagram Story. It may have expired, or your Instagram session may be expired or unable to view it.'
+    ? 'Instagram Story unavailable. Open the story in Instagram with the account used for downloads. If it still plays there, refresh the Instagram session in Cookie Manager and retry.'
     : 'Instagram Stories require login. Add cookies from an Instagram account that can view the story in Admin Center → Cookie Manager, then retry.';
+
+  const explainStoryError = (details: string) => {
+    if (/HTTP Error 429|too many requests|rate.limit/i.test(details)) {
+      return 'Instagram is limiting requests from the download server. Wait before retrying.';
+    }
+    if (/HTTP Error 404|story (?:has )?expired|story not found/i.test(details)) {
+      return 'Instagram could not find this story. It may have expired or been removed.';
+    }
+    if (/login_required|log.?in|cookies|private|not available/i.test(details)) {
+      return storyAccessError;
+    }
+    return undefined;
+  };
 
   if (isInstagramStory && !hasCookies && (!browserAuth || browserAuth === 'none' || isImage)) {
     failItem(storyCookieIssue ? `${storyCookieIssue} Update it in Admin Center → Cookie Manager, then retry.` : storyAccessError, 'Instagram Story');
@@ -762,8 +777,14 @@ async function startDownload(
       if (!(await downloadImageUrl(id, result.thumbnail))) {
         failItem('Instagram returned a story image, but the image could not be downloaded.', 'Instagram Story');
       }
-    } catch {
-      failItem(storyAccessError, 'Instagram Story');
+    } catch (error) {
+      const helperError = error as NodeJS.ErrnoException & { stderr?: string; killed?: boolean };
+      const message = helperError.code === 'ENOENT'
+        ? 'The download server could not start Python for Instagram Story images.'
+        : helperError.killed
+          ? 'Instagram Story image lookup timed out. Retry in a moment.'
+          : explainStoryError(helperError.stderr ?? '') ?? storyAccessError;
+      failItem(message, 'Instagram Story');
     }
     return;
   }
@@ -1422,10 +1443,31 @@ async function startDownload(
   // We only pass cookies if they exist. For YouTube, we prioritize fetching without cookies if possible, 
   // but during actual download we might need them if the video is age restricted.
   let ytCookiesOpt = join(process.cwd(), 'data', 'youtube_cookies.txt');
-  let igCookiesOpt = join(process.cwd(), 'data', 'instagram_cookies.txt');
+  let storyCookieDir: string | undefined;
+  const removeStoryCookies = () => {
+    if (storyCookieDir) {
+      try {
+        fs.rmSync(storyCookieDir, { recursive: true, force: true });
+      } catch {
+        addLog(`Could not clean up temporary Instagram cookies for ${id}`, 'error');
+      }
+    }
+  };
 
-  if (isInstagram && hasCookies) {
-    args.push('--cookies', igCookiesOpt);
+  if (storyCookies) {
+    try {
+      // yt-dlp can write cookies back to its input file when it exits.
+      storyCookieDir = fs.mkdtempSync(join(os.tmpdir(), 'mediaload-instagram-'));
+      const jobCookiesPath = join(storyCookieDir, 'cookies.txt');
+      fs.writeFileSync(jobCookiesPath, storyCookies, { mode: 0o600 });
+      args.push('--cookies', jobCookiesPath);
+    } catch {
+      removeStoryCookies();
+      failItem('The download server could not prepare the Instagram session.', 'Instagram Story');
+      return;
+    }
+  } else if (isInstagram && hasCookies) {
+    args.push('--cookies', igCookiesPath);
   } else if (isYouTube && hasYtCookies) {
     // If we have YouTube cookies, we pass them during download to ensure it succeeds for 18+ videos
     args.push('--cookies', ytCookiesOpt);
@@ -1448,6 +1490,7 @@ async function startDownload(
     stdio: ['ignore', 'pipe', 'pipe']
   });
 
+  subprocess.once('close', removeStoryCookies);
   activeProcesses[id] = subprocess;
 
   subprocess.unref(); // allow the parent to exit independently
@@ -1624,7 +1667,7 @@ async function startDownload(
         if (maxFileSizeMB && /max-filesize/i.test(finalError)) {
           finalError = `File exceeds the maximum allowed size of ${maxFileSizeMB} MB for regular users.`;
         }
-        failItem(finalError, currentTitle);
+        failItem((isInstagramStory && explainStoryError(stderrTail)) || finalError, currentTitle);
         return;
       }
       updateQueueItem(id, { filename });
@@ -1677,11 +1720,9 @@ async function startDownload(
         failItem('Could not retry the YouTube download without subtitles.', currentTitle);
       });
     } else {
-      const errMsg = isInstagramStory && /log.?in|cookies|private|not available/i.test(lastError)
-        ? storyAccessError
-        : maxFileSizeMB && /max-filesize/i.test(lastError)
-          ? `File exceeds the maximum allowed size of ${maxFileSizeMB} MB for regular users.`
-          : lastError || `Exited with code ${code}`;
+      const errMsg = maxFileSizeMB && /max-filesize/i.test(lastError)
+        ? `File exceeds the maximum allowed size of ${maxFileSizeMB} MB for regular users.`
+        : (isInstagramStory && explainStoryError(stderrTail)) || lastError || `Exited with code ${code}`;
       addLog(`yt-dlp failed for ${id}: ${errMsg}`, 'error');
       failItem(errMsg, currentTitle);
       // 🔔 Discord: Error notification

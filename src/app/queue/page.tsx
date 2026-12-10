@@ -213,7 +213,9 @@ export default function QueuePage() {
                   ) : (
                     <>
                       <h3 style={{ margin: 0, fontSize: '1.1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {item.title}
+                        {item.status === 'error' && item.title === 'Fetching metadata...'
+                          ? 'Download failed'
+                          : item.title}
                       </h3>
                       {item.isPrivate && (
                         <div style={{ background: 'rgba(239, 68, 68, 0.9)', color: 'white', padding: '0.1rem 0.4rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }} title="Private Download">
@@ -248,11 +250,7 @@ export default function QueuePage() {
                     <span
                       style={{
                         color: '#ef4444',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                        wordBreak: 'break-word'
+                        overflowWrap: 'anywhere'
                       }}
                       title={item.error}
                     >
