@@ -497,11 +497,6 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
   const fs = require('fs');
   const { join } = require('path');
 
-  const urlObj = new URL(imageUrl);
-  const extMatch = urlObj.pathname.match(/\.([^.]+)$/);
-  const ext = extMatch ? extMatch[1] : 'jpg'; // fallback to jpg
-  const finalPath = join(process.cwd(), 'data', 'library', `${id}.${ext}`);
-
   updateQueueItem(id, { progress: 'Downloading image...' });
 
   try {
@@ -526,6 +521,11 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
     if (contentType.includes('text/html') || head.startsWith('<!doctype') || head.startsWith('<html')) {
       throw new Error('Source returned a web page instead of an image (it may require login)');
     }
+    // Facebook can serve a JPEG from a URL ending in .png.
+    const mimeExt = contentType.match(/^image\/(jpeg|png|webp|avif|gif)\b/)?.[1];
+    const urlExt = new URL(imageUrl).pathname.match(/\.(jpe?g|png|webp|avif|gif|bmp|heic|heif)$/i)?.[1];
+    const ext = mimeExt === 'jpeg' ? 'jpg' : mimeExt || urlExt || 'jpg';
+    const finalPath = join(process.cwd(), 'data', 'library', `${id}.${ext}`);
     fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
     fs.writeFileSync(finalPath, buffer);
 

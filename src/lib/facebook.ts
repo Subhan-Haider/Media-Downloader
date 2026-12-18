@@ -424,9 +424,7 @@ export async function getFacebookMedia(url: string): Promise<FacebookResult> {
     success: false,
     title: 'Facebook Post',
     isVideo: false,
-    error: savedCookies.length > 0
-      ? 'Could not extract media from this Facebook post. The post may be restricted or deleted.'
-      : 'Facebook is requiring login to view this post, so it cannot be downloaded anonymously. Paste your Facebook cookies in Settings to download it.'
+    error: 'Could not extract media from this Facebook post. Check that the post is accessible or try a direct photo or video link.'
   };
 }
 
