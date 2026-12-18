@@ -19,6 +19,15 @@ export function instagramStoryUrl(url: URL) {
   return `https://www.instagram.com${url.pathname.replace(/\/?$/, '/')}`;
 }
 
+// Older clients and retries submit "image". Never infer a request to use the
+// server's Instagram session from that generic type or from a cookie file.
+export function resolvePhotoRequest(url: string, type: string) {
+  if (type !== 'image' && type !== 'story-photo' && type !== 'story-photo-session') return { url, type };
+  const link = URL.canParse(url) && instagramStoryUrl(new URL(url));
+  if (!link) return type === 'image' ? { url, type } : null;
+  return { url: link, type: type === 'story-photo-session' ? type : 'story-photo' };
+}
+
 function mediaUrl(value: unknown): string | undefined {
   if (typeof value !== 'string' || !URL.canParse(value)) return;
   const url = new URL(value);
@@ -47,7 +56,7 @@ export function matchingStoryPhoto(src: string, id: string): string | undefined 
 
 let activeLookups = 0;
 
-// Only called on an explicit public photo request. Send the account name alone
+// Only called for public photo downloads. Send the account name alone
 // to the public listing, with a fresh browser and no session or tracking data.
 export async function lookupPublicStoryPhoto(link: string): Promise<string | undefined> {
   const [, , username, id] = new URL(link).pathname.split('/');

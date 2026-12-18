@@ -12,7 +12,7 @@ import { cookies } from 'next/headers';
 import { adminAuth } from '@/lib/firebaseAdmin';
 import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { inspectInstagramCookies } from '@/lib/instagram-cookies';
-import { getPublicStory, instagramStoryUrl, lookupInstagramStory, lookupPublicStoryPhoto } from '@/lib/instagram-story';
+import { getPublicStory, instagramStoryUrl, lookupInstagramStory, lookupPublicStoryPhoto, resolvePhotoRequest } from '@/lib/instagram-story';
 
 const ffmpegPathGlobal = join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg' + (os.platform() === 'win32' ? '.exe' : ''));
 
@@ -373,18 +373,16 @@ export async function PATCH(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { url: inputUrl, type, quality = '1080', embedSubs, browserAuth, isPrivate, accessKey,
-      hlsHeaders, hlsReferer, hlsUserAgent } = body; // type is 'video' or 'audio'
-
-    const url = type === 'story-photo'
-      ? URL.canParse(inputUrl) && instagramStoryUrl(new URL(inputUrl))
-      : inputUrl;
-    if (type === 'story-photo' && !url) {
-      return NextResponse.json({ error: 'Paste a link to one Instagram Story with its numeric ID.' }, { status: 400 });
-    }
-    if (!url) {
+    const { quality = '1080', embedSubs, browserAuth, isPrivate, accessKey,
+      hlsHeaders, hlsReferer, hlsUserAgent } = body;
+    if (typeof body.url !== 'string' || !body.url.trim()) {
       return NextResponse.json({ error: 'URL is required' }, { status: 400 });
     }
+    const download = resolvePhotoRequest(body.url.trim(), body.type);
+    if (!download) {
+      return NextResponse.json({ error: 'Paste a link to one Instagram Story with its numeric ID.' }, { status: 400 });
+    }
+    const { url, type } = download;
 
     const db = readDB();
 
@@ -439,15 +437,15 @@ export async function POST(request: Request) {
 
     const id = randomBytes(8).toString('hex');
     const isAudio = type === 'audio';
-    const isImage = type === 'image' || type === 'story-photo';
+    const isImage = type === 'image' || type === 'story-photo' || type === 'story-photo-session';
     const containerExt = isAudio ? 'mp3' : isImage ? 'jpg' : 'mp4';
     const privateDownload = !!matchedKey || isPrivate === true;
 
     const item = {
       id,
       url,
-      title: type === 'story-photo'
-        ? `Public Story photo · @${new URL(url).pathname.split('/')[2]}`
+      title: type === 'story-photo' || type === 'story-photo-session'
+        ? `${type === 'story-photo' ? 'Public Story photo' : 'Saved-session Story'} · @${new URL(url).pathname.split('/')[2]}`
         : 'Fetching metadata...',
       filename: `${id}.${containerExt}`,
       status: 'queued' as const,
@@ -570,7 +568,7 @@ async function startDownload(
   userEmail?: string | null
 ) {
   let isAudio = type === 'audio';
-  let isImage = type === 'image' || type === 'story-photo';
+  let isImage = type === 'image' || type === 'story-photo' || type === 'story-photo-session';
   let containerExt = isAudio ? 'mp3' : isImage ? 'jpg' : 'mp4';
   const outputPath = join(process.cwd(), 'data', 'library', `${id}.%(ext)s`);
   const os = require('os');
@@ -840,7 +838,7 @@ async function startDownload(
   }
 
   if (isInstagramStory && isImage) {
-    if (!storyLink) {
+    if (!storyLink || type !== 'story-photo-session') {
       failItem('Paste a link to one Instagram Story with its numeric Story ID.', 'Instagram Story');
       return;
     }
