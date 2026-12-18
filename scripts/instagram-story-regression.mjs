@@ -1,7 +1,7 @@
 // Run with node --test scripts/instagram-story-regression.mjs on Node 24.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getPublicStory, instagramStoryUrl, matchingStoryPhoto, parsePublicStory, parseStoryHelperOutput } from '../src/lib/instagram-story.ts';
+import { getPublicStory, instagramStoryUrl, matchingStoryPhoto, parsePublicStory, parseStoryHelperOutput, resolvePhotoRequest } from '../src/lib/instagram-story.ts';
 
 const link = 'https://www.instagram.com/stories/sample/1234567891234567890/';
 const image = 'https://scontent.cdninstagram.com/story.jpg?a=1&b=2';
@@ -21,6 +21,17 @@ test('normalizes one Story link and discards tracking parameters', () => {
   assert.equal(instagramStoryUrl(new URL(link + '?igsh=test')), link);
   assert.equal(instagramStoryUrl(new URL(link.replace('sample', 'highlights'))), undefined);
   assert.equal(instagramStoryUrl(new URL(link.replace('instagram.com', 'example.org'))), undefined);
+});
+
+test('ordinary image requests and legacy retries use the public Story path', () => {
+  const shared = link.slice(0, -1) + '?utm_source=ig_story_item_share';
+  for (const type of ['image', 'story-photo']) {
+    assert.deepEqual(resolvePhotoRequest(shared, type), { url: link, type: 'story-photo' });
+  }
+  assert.deepEqual(resolvePhotoRequest(shared, 'story-photo-session'), { url: link, type: 'story-photo-session' });
+  assert.deepEqual(resolvePhotoRequest(shared, 'video'), { url: shared, type: 'video' });
+  assert.deepEqual(resolvePhotoRequest(image, 'image'), { url: image, type: 'image' });
+  assert.equal(resolvePhotoRequest(image, 'story-photo-session'), null);
 });
 
 test('preserves large numeric Story IDs and ignores other items', () => {
