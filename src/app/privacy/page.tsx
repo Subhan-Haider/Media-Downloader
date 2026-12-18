@@ -6,7 +6,7 @@ const sections = [
   {
     icon: <Eye size={22} />,
     title: '1. Data Collection & Privacy',
-    content: `Media Server runs entirely on your own machine or a private server. We do not track, collect, log, or transmit any of your personal data, downloaded files, search history, or usage patterns to any external servers or third-party services. Your activity stays completely private.`,
+    content: `We use analytics to measure page visits and load times. When a page loads, your browser sends the page URL, referring site, browser information, screen dimensions and page load time to server.subhanh.com. We skip analytics on personal space pages that contain an access key.`,
   },
   {
     icon: <HardDrive size={22} />,
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
           <p className="legal-subtitle">
             We built this tool to respect your privacy. Here's everything you need to know about how we handle your data.
           </p>
-          <p className="legal-updated">Last updated: June 29, 2025</p>
+          <p className="legal-updated">Last updated: December 17, 2026</p>
         </div>
 
         {/* Disclaimer */}

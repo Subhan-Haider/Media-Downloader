@@ -18,6 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: db.settings?.siteTitle || "Media Server",
     description: db.settings?.siteDescription || "Universal Media Downloader and Server",
+    // Personal space URLs contain access keys. Keep paths out of document.referrer.
+    referrer: 'strict-origin',
     icons: {
       icon: "/logo.png",
     }
@@ -34,6 +36,7 @@ export const viewport: Viewport = {
 };
 
 import MainLayout from '@/components/MainLayout';
+import Analytics from '@/components/Analytics';
 
 export default async function RootLayout({
   children,
@@ -140,6 +143,7 @@ export default async function RootLayout({
         <MainLayout isAdmin={isAdmin}>
           {children}
         </MainLayout>
+        <Analytics />
       </body>
     </html>
   );
