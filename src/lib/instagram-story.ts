@@ -15,7 +15,7 @@ const messages: Record<string, string> = {
 
 export function instagramStoryUrl(url: URL) {
   if (!/^(?:[a-z0-9-]+\.)*instagram\.com$/i.test(url.hostname)) return;
-  if (!/^\/stories\/(?!highlights\/)[\w.]+\/\d+\/?$/.test(url.pathname)) return;
+  if (!/^\/stories\/(?!highlights\/)[\w.]{1,30}\/\d{1,24}\/?$/.test(url.pathname)) return;
   return `https://www.instagram.com${url.pathname.replace(/\/?$/, '/')}`;
 }
 
@@ -29,6 +29,65 @@ function mediaUrl(value: unknown): string | undefined {
 }
 
 type PublicStory = { title: string; thumbnail?: string; video?: string };
+
+// A public profile can contain several Stories and video posters. Never select
+// the first card by position, or fetch a URL outside Instagram's media CDNs.
+export function matchingStoryPhoto(src: string, id: string): string | undefined {
+  if (!src.startsWith('https://cdn.storynavigation.com/?')) return;
+  const source = Buffer.from(new URL(src).search.slice(1), 'base64').toString();
+  const photo = mediaUrl(source);
+  if (!photo) return;
+  const params = new URL(photo).searchParams;
+  const key = (params.get('ig_cache_key') || '').split('.')[0];
+  if (Buffer.from(key, 'base64').toString() !== id) return;
+  const format = Buffer.from(params.get('efg') || '', 'base64').toString();
+  if (!format.includes('regular_photo')) return;
+  return photo;
+}
+
+let activeLookups = 0;
+
+// Only called on an explicit public photo request. Send the account name alone
+// to the public listing, with a fresh browser and no session or tracking data.
+export async function lookupPublicStoryPhoto(link: string): Promise<string | undefined> {
+  const [, , username, id] = new URL(link).pathname.split('/');
+  if (!username || !id || instagramStoryUrl(new URL(link)) !== link) return;
+  if (activeLookups >= 2) throw new Error('Public Story lookup is busy. Please retry shortly.');
+  activeLookups++;
+  let browser;
+  try {
+    const { default: puppeteer } = await import('puppeteer');
+    browser = await puppeteer.launch({ headless: true, timeout: 15000 });
+    const page = await browser.newPage();
+    await page.setRequestInterception(true);
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (url.protocol !== 'https:' || !/^(?:[\w-]+\.)*storynavigation\.com$/.test(url.hostname)
+          || ['image', 'media', 'font'].includes(request.resourceType())) {
+        void request.abort().catch(() => {});
+        return;
+      }
+      const headers = request.headers();
+      delete headers.cookie;
+      void request.continue({ headers }).catch(() => {});
+    });
+    const response = await page.goto(`https://storynavigation.com/user/${username}`, {
+      waitUntil: 'domcontentloaded', timeout: 12000,
+    });
+    if (!response?.ok()) return;
+    const selector = '.profile-stories-item img';
+    await page.waitForSelector(selector, { timeout: 8000 }).catch(() => null);
+    const sources = await page.$$eval(selector, images =>
+      images.map(image => image.getAttribute('data-src') || image.getAttribute('src') || ''));
+    for (const source of sources) {
+      const photo = matchingStoryPhoto(source, id);
+      if (photo) return photo;
+    }
+  } finally {
+    activeLookups--;
+    await browser?.close().catch(() => {});
+  }
+}
 
 export function parsePublicStory(html: string, link: string): PublicStory | undefined {
   const id = new URL(link).pathname.split('/')[3];

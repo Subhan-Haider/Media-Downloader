@@ -151,7 +151,8 @@ export default function Home() {
   const [availableQualities, setAvailableQualities] = useState<number[]>([]);
   const [metadata, setMetadata] = useState<Record<number, { title?: string, thumbnail?: string, duration?: string, error?: string, isPhoto?: boolean, photoCount?: number }>>({});
   const [fetchingQualities, setFetchingQualities] = useState(false);
-  const [loading, setLoading] = useState<'video' | 'audio' | 'image' | null>(null);
+  const [loading, setLoading] = useState<'video' | 'audio' | 'image' | 'story-photo' | null>(null);
+  const singleStory = urls.length === 1 && /^https?:\/\/(?:[\w-]+\.)*instagram\.com\/stories\/(?!highlights\/)[\w.]{1,30}\/\d{1,24}\/?(?:[?#].*)?$/i.test(urls[0].trim());
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isPrivate, setIsPrivate] = useState(false);
@@ -219,7 +220,7 @@ export default function Home() {
           const res = await fetch('/api/metadata', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url }),
+            body: JSON.stringify({ url, publicStoryPreview: true }),
           });
 
           let data;
@@ -258,7 +259,7 @@ export default function Home() {
     return () => timers.forEach(t => clearTimeout(t));
   }, [JSON.stringify(urls)]);
 
-  const handleDownload = async (type: 'video' | 'audio' | 'image') => {
+  const handleDownload = async (type: 'video' | 'audio' | 'image' | 'story-photo') => {
     const validUrls = urls.filter(u => u.trim().startsWith('http'));
     if (validUrls.length === 0) return;
 
@@ -480,6 +481,19 @@ export default function Home() {
             <span style={{ fontSize: '1.25rem', lineHeight: 1 }}>+</span>
             <span>Add another URL</span>
           </button>
+
+          {singleStory && (
+            <div style={{ display: 'grid', gap: '0.5rem' }}>
+              <button type="button" className="btn btn-success" disabled={loading !== null}
+                onClick={() => handleDownload('story-photo')}>
+                {loading === 'story-photo' ? <Loader2 size={18} className="spinner" /> : <ImageIcon size={18} />}
+                Download public Story photo
+              </button>
+              <small style={{ color: 'var(--text-muted)' }}>
+                No Instagram cookies needed. If Instagram only shows the profile, this checks the username on StoryNavigation for the matching photo.
+              </small>
+            </div>
+          )}
 
           {/* Metadata Preview Box */}
           {Object.keys(metadata).length > 0 && (

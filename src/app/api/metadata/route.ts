@@ -7,7 +7,7 @@ import { getPublicStory, instagramStoryUrl, lookupInstagramStory } from '@/lib/i
 import { inspectInstagramCookies } from '@/lib/instagram-cookies';
 
 export async function POST(request: Request) {
-  const { url, browserAuth } = await request.json();
+  const { url, browserAuth, publicStoryPreview } = await request.json();
 
   if (!url) {
     return NextResponse.json({ error: 'URL is required' }, { status: 400 });
@@ -20,6 +20,9 @@ export async function POST(request: Request) {
     const story = await getPublicStory(storyLink);
     if (!('error' in story)) {
       return NextResponse.json({ title: story.title, thumbnail: story.thumbnail, qualities: [], isPhoto: !story.video });
+    }
+    if (publicStoryPreview === true) {
+      return NextResponse.json({ title: 'Instagram Story · Preview unavailable', qualities: [] });
     }
     const path = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
     if (fs.existsSync(path)) {

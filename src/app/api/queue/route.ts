@@ -12,7 +12,7 @@ import { cookies } from 'next/headers';
 import { adminAuth } from '@/lib/firebaseAdmin';
 import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { inspectInstagramCookies } from '@/lib/instagram-cookies';
-import { getPublicStory, instagramStoryUrl, lookupInstagramStory } from '@/lib/instagram-story';
+import { getPublicStory, instagramStoryUrl, lookupInstagramStory, lookupPublicStoryPhoto } from '@/lib/instagram-story';
 
 const ffmpegPathGlobal = join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg' + (os.platform() === 'win32' ? '.exe' : ''));
 
@@ -373,9 +373,15 @@ export async function PATCH(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { url, type, quality = '1080', embedSubs, browserAuth, isPrivate, accessKey,
+    const { url: inputUrl, type, quality = '1080', embedSubs, browserAuth, isPrivate, accessKey,
       hlsHeaders, hlsReferer, hlsUserAgent } = body; // type is 'video' or 'audio'
 
+    const url = type === 'story-photo'
+      ? URL.canParse(inputUrl) && instagramStoryUrl(new URL(inputUrl))
+      : inputUrl;
+    if (type === 'story-photo' && !url) {
+      return NextResponse.json({ error: 'Paste a link to one Instagram Story with its numeric ID.' }, { status: 400 });
+    }
     if (!url) {
       return NextResponse.json({ error: 'URL is required' }, { status: 400 });
     }
@@ -433,7 +439,7 @@ export async function POST(request: Request) {
 
     const id = randomBytes(8).toString('hex');
     const isAudio = type === 'audio';
-    const isImage = type === 'image';
+    const isImage = type === 'image' || type === 'story-photo';
     const containerExt = isAudio ? 'mp3' : isImage ? 'jpg' : 'mp4';
     const privateDownload = !!matchedKey || isPrivate === true;
 
@@ -562,7 +568,7 @@ async function startDownload(
   userEmail?: string | null
 ) {
   let isAudio = type === 'audio';
-  let isImage = type === 'image';
+  let isImage = type === 'image' || type === 'story-photo';
   let containerExt = isAudio ? 'mp3' : isImage ? 'jpg' : 'mp4';
   const outputPath = join(process.cwd(), 'data', 'library', `${id}.%(ext)s`);
   const os = require('os');
@@ -729,6 +735,28 @@ async function startDownload(
   if (storyLink) {
     updateQueueItem(id, { progress: 'Checking public Instagram Story...' });
     const story = await getPublicStory(storyLink);
+    if (type === 'story-photo') {
+      let photo = 'error' in story || story.video ? undefined : story.thumbnail;
+      if (!photo) {
+        updateQueueItem(id, { progress: 'Looking for the matching public Story photo...' });
+        try {
+          photo = await lookupPublicStoryPhoto(storyLink);
+        } catch {
+          failItem('The public Story photo lookup is unavailable. Try again later.', 'Instagram Story');
+          return;
+        }
+      }
+      if (!photo) {
+        failItem('No public photo matched this Story ID. It may be a video, private or expired.', 'Instagram Story');
+        return;
+      }
+      const title = `Instagram Story ${mediaUrl.pathname.split('/')[3]}`;
+      updateQueueItem(id, { title, thumbnail: photo });
+      if (!(await downloadImageUrl(id, photo, undefined, true))) {
+        failItem('The matching Story photo could not be downloaded. Try again later.', title);
+      }
+      return;
+    }
     if ('error' in story) {
       publicStoryError = story.error;
     } else {
@@ -784,6 +812,9 @@ async function startDownload(
     }
     if (/login_required|login required|log in to/i.test(details)) {
       return 'Instagram requested sign-in. Refresh the Instagram session in Cookie Manager.';
+    }
+    if (/this content is unreachable|--cookies-from-browser/i.test(details)) {
+      return 'Instagram did not return a playable video. For a photo, choose Download public Story photo.';
     }
     if (/private|not available/i.test(details)) {
       return storyAccessError;
