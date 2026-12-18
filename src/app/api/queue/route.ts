@@ -1340,7 +1340,7 @@ async function startDownload(
         } catch (err) {
           console.error('All Facebook strategies failed:', err);
         }
-        failItem('Facebook requires login to view this post, so it cannot be downloaded anonymously. Paste your Facebook cookies in Settings to download it.');
+        failItem('Could not download Facebook media. Check that the post is accessible or try a direct photo or video link.');
         return;
       }
 

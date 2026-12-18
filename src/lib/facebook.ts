@@ -134,7 +134,7 @@ function isJunkOrAssetUrl(url: string): boolean {
     u.includes('p36x36') ||
     u.includes('s40x40') ||
     u.includes('s36x36') ||
-    u.includes('t39.30808-1') // Profile avatars
+    /\/t\d+\.\d+-1\//.test(u) // Profile avatars
   );
 }
 
@@ -217,6 +217,7 @@ export async function getFacebookMedia(url: string): Promise<FacebookResult> {
 
   // Fallback to HTTP fetch with multiple bot user agents
   const userAgents = [
+    'Mozilla/5.0',
     'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
     'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
     'Twitterbot/1.0',
@@ -573,8 +574,11 @@ async function getPuppeteerFacebookMedia(url: string, cookies: any[] = []): Prom
       postData.containerHtml.match(/"browser_native_sd_url":\s*"([^"]+)"/) ||
       postData.containerHtml.match(/"sd_src":\s*"([^"]+)"/);
 
-    if (postData.videoSrc || hdMatch || sdMatch) {
-      const vUrl = (postData.videoSrc || (hdMatch ? hdMatch[1] : sdMatch![1])).replace(/\\/g, '').replace(/&amp;/g, '&');
+    // Browser-local blob URLs cannot be fetched by the queue after Chromium closes.
+    const vUrl = [hdMatch?.[1], sdMatch?.[1], postData.videoSrc]
+      .map(src => src?.replace(/\\/g, '').replace(/&amp;/g, '&'))
+      .find(src => src && /^https?:\/\//i.test(src));
+    if (vUrl) {
       return {
         success: true,
         title: postTitle || 'Facebook Video',
