@@ -150,24 +150,37 @@ export async function getPublicStory(link: string): Promise<PublicStory | { erro
 
 type StoryResult = { title: string; thumbnail: string; is_video: boolean } | { error: string };
 
+export function parseStoryHelperOutput(stdout: string, failed: boolean): StoryResult {
+  // The helper emits one line of JSON. Libraries can also print notices to stdout.
+  for (const line of stdout.trim().split(/\r?\n/).reverse()) {
+    if (!line.trimStart().startsWith('{')) continue;
+    try {
+      const result = JSON.parse(line.trim());
+      if (!failed && result.success === true && typeof result.thumbnail === 'string' && result.thumbnail) {
+        return { title: result.title || 'Instagram Story', thumbnail: result.thumbnail, is_video: !!result.is_video };
+      }
+      if (typeof result.error === 'string' && Object.hasOwn(messages, result.error)) {
+        return { error: messages[result.error] };
+      }
+    } catch {
+      // Never include raw helper output or session data in client errors.
+    }
+  }
+  return { error: 'The saved-session lookup returned no usable result. For a public photo, choose Download public Story photo.' };
+}
+
 export function lookupInstagramStory(url: string, cookiesPath: string): Promise<StoryResult> {
   const script = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
   const python = process.platform === 'win32' ? 'python' : 'python3';
   return new Promise(resolve => {
-    execFile(python, [script, url, cookiesPath], { timeout: 25_000, windowsHide: true }, (err, stdout) => {
+    execFile(python, [script, url, cookiesPath], { timeout: 25_000, windowsHide: true }, (err, stdout, stderr) => {
       if (err?.code === 'ENOENT') return resolve({ error: 'The download server could not start Python.' });
       if (err?.killed) return resolve({ error: 'Instagram Story lookup timed out. Try again later.' });
-      // The helper returns structured reasons on stdout even when it exits with code 1.
-      try {
-        const result = JSON.parse(stdout);
-        if (!err && result.success && result.thumbnail) {
-          return resolve({ title: result.title, thumbnail: result.thumbnail, is_video: result.is_video });
-        }
-        if (Object.hasOwn(messages, result.error)) return resolve({ error: messages[result.error] });
-      } catch {
-        // Never relay raw helper output or session data to the client.
+      if (err && !stdout.trim()) {
+        if (/can't open file/i.test(stderr)) return resolve({ error: 'Python could not open instaloader_helper.py on the server.' });
+        if (/ModuleNotFoundError|ImportError/.test(stderr)) return resolve({ error: messages.dependency });
       }
-      resolve({ error: 'The Instagram Story helper returned an invalid response. Check the server installation.' });
+      resolve(parseStoryHelperOutput(stdout, !!err));
     });
   });
 }

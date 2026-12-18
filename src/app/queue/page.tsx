@@ -93,7 +93,8 @@ export default function QueuePage() {
     cancelEdit();
   };
 
-  const filteredQueue = queue;
+  // The database appends jobs. Show the latest attempt above earlier failures.
+  const newestFirst = [...queue].sort((a, b) => b.addedAt - a.addedAt);
 
   return (
     <div style={{ maxWidth: '860px', margin: '0 auto', padding: '3.75rem 1.5rem 5rem', boxSizing: 'border-box' }}>
@@ -137,13 +138,13 @@ export default function QueuePage() {
         </div>
       </div>
 
-      {filteredQueue.length === 0 ? (
+      {newestFirst.length === 0 ? (
         <div style={{ padding: '3rem', textAlign: 'center', background: 'var(--card-bg)', borderRadius: '12px' }}>
           <p style={{ color: 'var(--text-muted)' }}>The queue is empty.</p>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {filteredQueue.map(item => (
+          {newestFirst.map(item => (
             <div key={item.id} className="queue-item">
               <div className="queue-thumb" style={{ position: 'relative', width: '80px', height: '45px', flexShrink: 0 }}>
                 {(() => {
@@ -241,6 +242,11 @@ export default function QueuePage() {
                   )}
                 </div>
 
+                {item.addedAt > 0 && (
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
+                    Queued {new Date(item.addedAt).toLocaleString()}
+                  </div>
+                )}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
                   {item.status === 'downloading' && <Loader2 size={14} className="spinner" />}
                   {item.status === 'error' && <AlertCircle size={14} color="#ef4444" />}

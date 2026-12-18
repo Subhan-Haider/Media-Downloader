@@ -1,13 +1,21 @@
 // Run with node --test scripts/instagram-story-regression.mjs on Node 24.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getPublicStory, instagramStoryUrl, matchingStoryPhoto, parsePublicStory } from '../src/lib/instagram-story.ts';
+import { getPublicStory, instagramStoryUrl, matchingStoryPhoto, parsePublicStory, parseStoryHelperOutput } from '../src/lib/instagram-story.ts';
 
 const link = 'https://www.instagram.com/stories/sample/1234567891234567890/';
 const image = 'https://scontent.cdninstagram.com/story.jpg?a=1&b=2';
 const video = 'https://scontent.cdninstagram.com/clip.mp4';
 const tags = `<meta property="og:url" content="${link}">
   <meta content="${image.replace('&', '&amp;')}" property="og:image">`;
+
+test('reads the saved-session result among library notices and keeps errors private', () => {
+  const output = JSON.stringify({ success: true, thumbnail: image, title: 'Test' });
+  assert.equal(parseStoryHelperOutput(`Notice\r\n${output}\r\nDone\n`, false).thumbnail, image);
+  assert.match(parseStoryHelperOutput('{"success":false,"error":"rate_limit"}', true).error, /limiting/);
+  assert.ok(parseStoryHelperOutput(output, true).error);
+  assert.doesNotMatch(parseStoryHelperOutput('secret value', true).error, /secret value/);
+});
 
 test('normalizes one Story link and discards tracking parameters', () => {
   assert.equal(instagramStoryUrl(new URL(link + '?igsh=test')), link);

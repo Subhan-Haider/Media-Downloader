@@ -446,7 +446,9 @@ export async function POST(request: Request) {
     const item = {
       id,
       url,
-      title: 'Fetching metadata...',
+      title: type === 'story-photo'
+        ? `Public Story photo · @${new URL(url).pathname.split('/')[2]}`
+        : 'Fetching metadata...',
       filename: `${id}.${containerExt}`,
       status: 'queued' as const,
       addedAt: Date.now(),
@@ -458,7 +460,7 @@ export async function POST(request: Request) {
     addToQueue(item);
 
     // 🔔 Discord: Queued notification
-    notifyDiscord({ event: 'queued', title: 'Fetching metadata...', url, id, type, quality }).catch(() => { });
+    notifyDiscord({ event: 'queued', title: item.title, url, id, type, quality }).catch(() => { });
 
     // 🔔 Discord: Platform-specific notifications
     const lUrl = url.toLowerCase();
@@ -600,6 +602,38 @@ async function startDownload(
     });
   };
 
+  // Keep public photo jobs independent of session files, Python and yt-dlp.
+  if (type === 'story-photo') {
+    const link = instagramStoryUrl(new URL(url));
+    if (!link) {
+      failItem('Paste a link to one Instagram Story with its numeric ID.', 'Public Story photo');
+      return;
+    }
+    const [, , username, storyId] = new URL(link).pathname.split('/');
+    const title = `Public Story photo · @${username} · ${storyId}`;
+    updateQueueItem(id, { title, progress: 'Checking public Instagram Story...' });
+    const story = await getPublicStory(link);
+    let photo = 'error' in story || story.video ? undefined : story.thumbnail;
+    if (!photo) {
+      updateQueueItem(id, { progress: 'Looking for the matching public Story photo...' });
+      try {
+        photo = await lookupPublicStoryPhoto(link);
+      } catch {
+        failItem('The public Story photo lookup is unavailable. Try again later.', title);
+        return;
+      }
+    }
+    if (!photo) {
+      failItem('No public photo matched this Story ID. It may be a video, private or expired.', title);
+      return;
+    }
+    updateQueueItem(id, { thumbnail: photo });
+    if (!(await downloadImageUrl(id, photo, undefined, true))) {
+      failItem('The matching Story photo could not be downloaded. Try again later.', title);
+    }
+    return;
+  }
+
   // --- HLS Stream Special Handling ---
   // Intercept .m3u8 URLs before yt-dlp so we can forward auth tokens via ffmpeg -headers
   const isHlsUrl = /\.m3u8(\?|$|#)/i.test(url) || url.includes('/hls/') || url.includes('/playlist.m3u8');
@@ -735,28 +769,6 @@ async function startDownload(
   if (storyLink) {
     updateQueueItem(id, { progress: 'Checking public Instagram Story...' });
     const story = await getPublicStory(storyLink);
-    if (type === 'story-photo') {
-      let photo = 'error' in story || story.video ? undefined : story.thumbnail;
-      if (!photo) {
-        updateQueueItem(id, { progress: 'Looking for the matching public Story photo...' });
-        try {
-          photo = await lookupPublicStoryPhoto(storyLink);
-        } catch {
-          failItem('The public Story photo lookup is unavailable. Try again later.', 'Instagram Story');
-          return;
-        }
-      }
-      if (!photo) {
-        failItem('No public photo matched this Story ID. It may be a video, private or expired.', 'Instagram Story');
-        return;
-      }
-      const title = `Instagram Story ${mediaUrl.pathname.split('/')[3]}`;
-      updateQueueItem(id, { title, thumbnail: photo });
-      if (!(await downloadImageUrl(id, photo, undefined, true))) {
-        failItem('The matching Story photo could not be downloaded. Try again later.', title);
-      }
-      return;
-    }
     if ('error' in story) {
       publicStoryError = story.error;
     } else {
