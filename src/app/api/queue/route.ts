@@ -12,6 +12,7 @@ import { cookies } from 'next/headers';
 import { adminAuth } from '@/lib/firebaseAdmin';
 import { verifySession, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { inspectInstagramCookies } from '@/lib/instagram-cookies';
+import { getPublicStory, instagramStoryUrl, lookupInstagramStory } from '@/lib/instagram-story';
 
 const ffmpegPathGlobal = join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg' + (os.platform() === 'win32' ? '.exe' : ''));
 
@@ -492,7 +493,7 @@ export async function POST(request: Request) {
 }
 
 // Helper: download a direct image URL to the library folder and move to library
-async function downloadImageUrl(id: string, imageUrl: string, userAgent: string = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36') {
+async function downloadImageUrl(id: string, imageUrl: string, userAgent: string = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', requireImage = false) {
   const { updateQueueItem, moveToLibrary } = require('@/lib/db');
   const fs = require('fs');
   const { join } = require('path');
@@ -505,6 +506,7 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
 
     const response = await fetch(imageUrl, {
       headers: { 'User-Agent': userAgent },
+      credentials: 'omit',
       signal: controller.signal
     });
 
@@ -514,9 +516,12 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
       throw new Error(`Failed to fetch image: ${response.status} ${response.statusText}`);
     }
 
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (requireImage && !/^image\/(jpeg|png|webp|avif|gif)\b/.test(contentType)) {
+      throw new Error('Instagram did not return an image.');
+    }
     const arrayBuffer = await response.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const contentType = (response.headers.get('content-type') || '').toLowerCase();
     const head = buffer.subarray(0, 64).toString('utf8').trimStart().toLowerCase();
     if (contentType.includes('text/html') || head.startsWith('<!doctype') || head.startsWith('<html')) {
       throw new Error('Source returned a web page instead of an image (it may require login)');
@@ -718,12 +723,32 @@ async function startDownload(
   const mediaUrl = new URL(url);
   const isInstagram = /^(?:[a-z0-9-]+\.)*instagram\.com$/i.test(mediaUrl.hostname);
   const isInstagramStory = isInstagram && mediaUrl.pathname.startsWith('/stories/');
+  const storyLink = instagramStoryUrl(mediaUrl);
+  let publicStoryVideo: string | undefined;
+  let publicStoryError: string | undefined;
+  if (storyLink) {
+    updateQueueItem(id, { progress: 'Checking public Instagram Story...' });
+    const story = await getPublicStory(storyLink);
+    if ('error' in story) {
+      publicStoryError = story.error;
+    } else {
+      updateQueueItem(id, { title: story.title, thumbnail: story.thumbnail });
+      if (isImage && story.thumbnail) {
+        if (!(await downloadImageUrl(id, story.thumbnail, undefined, true))) {
+          failItem('The public Story image could not be downloaded.', story.title);
+        }
+        return;
+      }
+      if (!isImage) publicStoryVideo = story.video;
+      publicStoryError = isImage ? 'No public Story image was found.' : 'No public video was found. Try downloading the Story as an image.';
+    }
+  }
   const isTikTok = url.includes('tiktok.com');
   const isYouTube = url.includes('youtube.com') || url.includes('youtu.be');
   const isTubiTV = url.includes('tubitv.com');
   // Instagram no longer supports --username/--password; use a cookies.txt file instead
   const igCookiesPath = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
-  const instagramCookiesExist = fs.existsSync(igCookiesPath);
+  const instagramCookiesExist = !publicStoryVideo && fs.existsSync(igCookiesPath);
   let storyCookieIssue: string | undefined;
   let storyCookies: string | undefined;
   if (isInstagramStory && instagramCookiesExist) {
@@ -744,8 +769,8 @@ async function startDownload(
   const hasTtCookies = require('fs').existsSync(ttCookiesPath);
 
   const storyAccessError = hasCookies || (browserAuth && browserAuth !== 'none')
-    ? 'Instagram Story unavailable. Open the story in Instagram with the account used for downloads. If it still plays there, refresh the Instagram session in Cookie Manager and retry.'
-    : 'Instagram Stories require login. Add cookies from an Instagram account that can view the story in Admin Center → Cookie Manager, then retry.';
+    ? 'Instagram could not provide this Story. Check that the link still opens for the saved account.'
+    : 'Instagram did not return public Story media for this link.';
 
   const explainStoryError = (details: string) => {
     if (/HTTP Error 429|too many requests|rate.limit/i.test(details)) {
@@ -754,37 +779,36 @@ async function startDownload(
     if (/HTTP Error 404|story (?:has )?expired|story not found/i.test(details)) {
       return 'Instagram could not find this story. It may have expired or been removed.';
     }
-    if (/login_required|log.?in|cookies|private|not available/i.test(details)) {
+    if (/no video formats|there is no video|does not contain (?:a )?video/i.test(details)) {
+      return 'Instagram returned no video. Try downloading this Story as an image.';
+    }
+    if (/login_required|login required|log in to/i.test(details)) {
+      return 'Instagram requested sign-in. Refresh the Instagram session in Cookie Manager.';
+    }
+    if (/private|not available/i.test(details)) {
       return storyAccessError;
     }
     return undefined;
   };
 
-  if (isInstagramStory && !hasCookies && (!browserAuth || browserAuth === 'none' || isImage)) {
-    failItem(storyCookieIssue ? `${storyCookieIssue} Update it in Admin Center → Cookie Manager, then retry.` : storyAccessError, 'Instagram Story');
+  if (isInstagramStory && !publicStoryVideo && !hasCookies && (!browserAuth || browserAuth === 'none' || isImage)) {
+    failItem(publicStoryError || storyCookieIssue || storyAccessError, 'Instagram Story');
     return;
   }
 
   if (isInstagramStory && isImage) {
-    try {
-      const execFile = require('util').promisify(require('child_process').execFile);
-      const helper = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
-      const python = process.platform === 'win32' ? 'python' : 'python3';
-      const { stdout } = await execFile(python, [helper, url, igCookiesPath], { timeout: 20_000 });
-      const result = JSON.parse(stdout);
-      if (!result.success || !result.thumbnail) throw new Error('Story media missing');
-      updateQueueItem(id, { title: result.title, thumbnail: result.thumbnail, progress: 'Downloading Instagram Story image...' });
-      if (!(await downloadImageUrl(id, result.thumbnail))) {
-        failItem('Instagram returned a story image, but the image could not be downloaded.', 'Instagram Story');
-      }
-    } catch (error) {
-      const helperError = error as NodeJS.ErrnoException & { stderr?: string; killed?: boolean };
-      const message = helperError.code === 'ENOENT'
-        ? 'The download server could not start Python for Instagram Story images.'
-        : helperError.killed
-          ? 'Instagram Story image lookup timed out. Retry in a moment.'
-          : explainStoryError(helperError.stderr ?? '') ?? storyAccessError;
-      failItem(message, 'Instagram Story');
+    if (!storyLink) {
+      failItem('Paste a link to one Instagram Story with its numeric Story ID.', 'Instagram Story');
+      return;
+    }
+    const result = await lookupInstagramStory(storyLink, igCookiesPath);
+    if ('error' in result) {
+      failItem(result.error, 'Instagram Story');
+      return;
+    }
+    updateQueueItem(id, { title: result.title, thumbnail: result.thumbnail, progress: 'Downloading Instagram Story image...' });
+    if (!(await downloadImageUrl(id, result.thumbnail, undefined, true))) {
+      failItem('Instagram returned a Story image, but the image could not be downloaded.', 'Instagram Story');
     }
     return;
   }
@@ -1026,8 +1050,8 @@ async function startDownload(
 
       return; // Stop execution; all images handled
     }
-  } else {
-    // Non-Instagram: regular metadata fetch
+  } else if (!isInstagramStory) {
+    // Story downloads obtain metadata with the job's session below.
     try {
       const metaOptions: any = {
         dumpJson: true,
@@ -1391,24 +1415,24 @@ async function startDownload(
   const forwardUserAgent = hlsUserAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
 
   const args = [
-    url,
+    publicStoryVideo ?? url,
     '-o', outputPath,
     '--no-warnings',
     '--no-check-certificates',
     '--write-info-json',
     '--concurrent-fragments', '10',
     '--js-runtimes', `node:${process.execPath}`,
-    '--impersonate', 'firefox',
+    ...(publicStoryVideo ? ['--ignore-config'] : ['--impersonate', 'firefox']),
     '--add-header', `User-Agent:${forwardUserAgent}`,
   ];
 
   // Forward Referer if provided (important for token-protected streams)
-  if (forwardReferer) {
+  if (!publicStoryVideo && forwardReferer) {
     args.push('--add-header', `Referer:${forwardReferer}`);
   }
 
   // Forward Authorization header if provided
-  if (hlsHeaders?.['Authorization']) {
+  if (!publicStoryVideo && hlsHeaders?.['Authorization']) {
     args.push('--add-header', `Authorization:${hlsHeaders['Authorization']}`);
   }
 
@@ -1454,7 +1478,9 @@ async function startDownload(
     }
   };
 
-  if (storyCookies) {
+  if (publicStoryVideo) {
+    args.push('--no-cookies', '--no-cookies-from-browser');
+  } else if (storyCookies) {
     try {
       // yt-dlp can write cookies back to its input file when it exits.
       storyCookieDir = fs.mkdtempSync(join(os.tmpdir(), 'mediaload-instagram-'));

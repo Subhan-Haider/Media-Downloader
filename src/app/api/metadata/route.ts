@@ -3,6 +3,8 @@ import youtubedl from 'youtube-dl-exec';
 import { join } from 'path';
 import fs from 'fs';
 import { readDB } from '@/lib/db';
+import { getPublicStory, instagramStoryUrl, lookupInstagramStory } from '@/lib/instagram-story';
+import { inspectInstagramCookies } from '@/lib/instagram-cookies';
 
 export async function POST(request: Request) {
   const { url, browserAuth } = await request.json();
@@ -13,6 +15,22 @@ export async function POST(request: Request) {
 
   const db = readDB();
   const proxyUrl = db.settings?.proxyUrl;
+  const storyLink = URL.canParse(url) && instagramStoryUrl(new URL(url));
+  if (storyLink) {
+    const story = await getPublicStory(storyLink);
+    if (!('error' in story)) {
+      return NextResponse.json({ title: story.title, thumbnail: story.thumbnail, qualities: [], isPhoto: !story.video });
+    }
+    const path = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
+    if (fs.existsSync(path)) {
+      const session = inspectInstagramCookies(fs.readFileSync(path, 'utf8'));
+      if (session.error) return NextResponse.json({ error: session.error }, { status: 403 });
+      const result = await lookupInstagramStory(storyLink, path);
+      if ('error' in result) return NextResponse.json(result, { status: 502 });
+      return NextResponse.json({ title: result.title, thumbnail: result.thumbnail, qualities: [], isPhoto: !result.is_video });
+    }
+    if (!browserAuth || browserAuth === 'none') return NextResponse.json(story, { status: 502 });
+  }
 
   try {
 
@@ -142,7 +160,7 @@ export async function POST(request: Request) {
     let errMsg = error.message || String(error);
 
     // Fallback for Instagram images (yt-dlp fails with "No video formats found")
-    if (url.includes('instagram.com')) {
+    if (!storyLink && url.includes('instagram.com')) {
       let imageUrl: string | null = null;
       let title = 'Instagram Post';
 

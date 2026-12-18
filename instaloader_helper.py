@@ -18,7 +18,7 @@ def parse_cookie_file(cookie_path):
     if not os.path.exists(cookie_path):
         return cookies
     try:
-        with open(cookie_path, 'r', encoding='utf-8', errors='ignore') as f:
+        with open(cookie_path, 'r', encoding='utf-8-sig', errors='ignore') as f:
             for line in f:
                 line = line.strip()
                 if line.startswith('#HttpOnly_'):
@@ -115,8 +115,80 @@ def try_instaloader(shortcode, cookies_dict):
         sys.stderr.write(f"Instaloader attempt failed: {e}\n")
     return None
 
+def story_failure(reason):
+    return {"success": False, "error": reason}
+
+
+def story_response_error(response):
+    """Return a safe reason without forwarding Instagram's response body."""
+    if response.status_code == 429:
+        return "rate_limit"
+    if response.status_code in (404, 410):
+        return "not_found"
+    path = urllib.parse.urlparse(response.url).path
+    try:
+        body = response.json()
+    except ValueError:
+        body = {}
+    message = str(body.get("message", "")) if isinstance(body, dict) else ""
+    if "challenge" in path or message in ("challenge_required", "checkpoint_required"):
+        return "challenge"
+    if response.status_code == 401 or "/accounts/login" in path or message == "login_required":
+        return "login"
+    if response.status_code == 403:
+        return "forbidden"
+    if response.status_code >= 500:
+        return "server"
+    if "please wait" in message.lower() or message == "rate_limit_error":
+        return "rate_limit"
+    if message in ("Media not found or unavailable", "Media not found"):
+        return "not_found"
+    return None
+
+
+def lookup_story(media_id, cookies):
+    if not cookies.get("sessionid"):
+        return story_failure("login")
+    result = try_mobile_api(media_id, cookies, media_id=media_id)
+    if result:
+        return result
+
+    # A web session can yield an empty mobile response. Query just the linked
+    # item with the same session, never another story from the user's feed.
+    if not cookies.get("csrftoken"):
+        return story_failure("no_media")
+    try:
+        import instaloader
+    except ImportError:
+        return story_failure("dependency")
+    try:
+        with instaloader.Instaloader(quiet=True, iphone_support=False,
+                                     max_connection_attempts=1, request_timeout=7) as loader:
+            loader.load_session(cookies.get("ds_user_id") or "instagram", cookies)
+            item = instaloader.StoryItem.from_mediaid(loader.context, int(media_id))
+            if str(item.mediaid) != media_id:
+                return story_failure("no_media")
+            thumbnail = item.url
+            media = item.video_url if item.is_video else thumbnail
+            if not thumbnail or not media:
+                return story_failure("no_media")
+            return {"success": True, "images": [media], "thumbnail": thumbnail,
+                    "is_video": item.is_video, "method": "instaloader_story"}
+    except instaloader.exceptions.TooManyRequestsException:
+        return story_failure("rate_limit")
+    except instaloader.exceptions.LoginRequiredException:
+        return story_failure("login")
+    except instaloader.exceptions.QueryReturnedForbiddenException:
+        return story_failure("forbidden")
+    except instaloader.exceptions.QueryReturnedNotFoundException:
+        return story_failure("not_found")
+    except (instaloader.exceptions.InstaloaderException, KeyError, IndexError, TypeError, ValueError):
+        return story_failure("no_media")
+
+
 def try_mobile_api(shortcode, cookies_dict, media_id=None):
     """Attempt extraction using Instagram's mobile endpoint (very reliable with session cookies)."""
+    is_story = media_id is not None
     try:
         import requests
         if media_id is None:
@@ -134,11 +206,17 @@ def try_mobile_api(shortcode, cookies_dict, media_id=None):
                 session.cookies.set(k, v, domain='.instagram.com')
 
         r = session.get(url, headers=headers, timeout=10)
+        if is_story:
+            reason = story_response_error(r)
+            if reason:
+                return story_failure(reason)
         if r.status_code == 200:
             data = r.json()
             items = data.get('items', [])
             if items:
                 item = items[0]
+                if is_story and str(item.get('pk', media_id)) != str(media_id):
+                    return None
                 images = []
                 carousel_media = item.get('carousel_media') or []
                 children = carousel_media or [item]
@@ -162,6 +240,8 @@ def try_mobile_api(shortcode, cookies_dict, media_id=None):
                 if main_cands:
                     thumb = main_cands[0].get('url')
 
+                if is_story and not thumb:
+                    return None
                 if images:
                     return {
                         "success": True,
@@ -171,7 +251,12 @@ def try_mobile_api(shortcode, cookies_dict, media_id=None):
                         "is_video": bool(item.get('video_versions')),
                         "method": "mobile_api"
                     }
+    except ImportError:
+        if is_story:
+            return story_failure("dependency")
     except Exception as e:
+        if is_story and isinstance(e, requests.RequestException) and not isinstance(e, ValueError):
+            return story_failure("network")
         sys.stderr.write(f"Mobile API attempt failed: {e}\n")
     return None
 
@@ -388,12 +473,12 @@ def main():
 
     parsed_target = urllib.parse.urlparse(target)
     story = re.fullmatch(r'/stories/[\w.]+/(\d+)/?', parsed_target.path)
-    if parsed_target.hostname in ('instagram.com', 'www.instagram.com') and story:
-        result = try_mobile_api(shortcode, cookies_dict, media_id=story[1]) if cookies_dict.get('sessionid') else None
-        if result:
+    if parsed_target.hostname in ('instagram.com', 'www.instagram.com', 'm.instagram.com') and story:
+        result = lookup_story(story[1], cookies_dict)
+        if result['success']:
             result['title'] = f"Instagram Story {story[1]}"
-        print(json.dumps(result or {"success": False, "error": "Could not access this Instagram Story."}))
-        sys.exit(0 if result else 1)
+        print(json.dumps(result))
+        sys.exit(0 if result['success'] else 1)
 
     # Multi-tier extraction strategy:
     # 1. Instaloader (handles carousels + private accounts with session cookies)

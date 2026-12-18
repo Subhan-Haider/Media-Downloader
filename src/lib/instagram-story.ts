@@ -1,0 +1,114 @@
+import { execFile } from 'node:child_process';
+import { join } from 'node:path';
+
+const messages: Record<string, string> = {
+  rate_limit: 'Instagram is limiting requests. Wait before retrying.',
+  not_found: 'Instagram could not find this Story. It may have expired or been removed.',
+  login: 'Instagram requested sign-in. Refresh the Instagram session in Cookie Manager.',
+  challenge: 'Instagram requested account verification. Complete it in Instagram and refresh the saved session.',
+  forbidden: 'Instagram denied access to this Story for the current session.',
+  server: 'Instagram returned a server error. Try again later.',
+  network: 'The download server could not reach Instagram. Try again later.',
+  dependency: 'The server is missing a Python dependency for Instagram Stories.',
+  no_media: 'Instagram returned no usable Story media. Check that the link still opens for the saved account.',
+};
+
+export function instagramStoryUrl(url: URL) {
+  if (!/^(?:[a-z0-9-]+\.)*instagram\.com$/i.test(url.hostname)) return;
+  if (!/^\/stories\/(?!highlights\/)[\w.]+\/\d+\/?$/.test(url.pathname)) return;
+  return `https://www.instagram.com${url.pathname.replace(/\/?$/, '/')}`;
+}
+
+function mediaUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !URL.canParse(value)) return;
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return;
+  if (!/\.(?:cdninstagram\.com|fbcdn\.net)$/i.test(url.hostname)) return;
+  if (/\/t\d+\.\d+-(?:19|1)\//.test(url.pathname) || url.hostname.startsWith('static.')) return;
+  return url.href;
+}
+
+type PublicStory = { title: string; thumbnail?: string; video?: string };
+
+export function parsePublicStory(html: string, link: string): PublicStory | undefined {
+  const id = new URL(link).pathname.split('/')[3];
+  const title = `Instagram Story ${id}`;
+  // Only accept the requested media object. Other items in the page can be
+  // profile photos, suggested accounts or a different Story from the same user.
+  for (const script of html.matchAll(/<script\b[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    if (!script[1].includes(id)) continue;
+    const pending = [];
+    try {
+      // Unquoted Instagram IDs can exceed JS integer precision.
+      pending.push(JSON.parse(script[1].replace(/("(?:pk|id|media_id)"\s*:\s*)(\d{16,})(?=\s*[,}])/g, '$1"$2"')));
+    } catch { continue; }
+    while (pending.length) {
+      const item = pending.pop();
+      if (!item || typeof item !== 'object') continue;
+      if ([item.pk, item.id, item.media_id].some(key => String(key).split('_')[0] === id)) {
+        const thumbnail = mediaUrl(item.image_versions2?.candidates?.[0]?.url) ?? mediaUrl(item.display_url);
+        const video = mediaUrl(item.video_versions?.[0]?.url) ?? mediaUrl(item.video_url);
+        if (thumbnail || video) return { title, thumbnail, video };
+      }
+      for (const child of Object.values(item)) if (child && typeof child === 'object') pending.push(child);
+    }
+  }
+
+  const tags = new Map<string, string>();
+  for (const [tag] of html.matchAll(/<meta\s+[^>]*>/gi)) {
+    const name = tag.match(/\bproperty=["'](og:[\w:]+)["']/i)?.[1];
+    const value = tag.match(/\bcontent=["']([^"']+)["']/i)?.[1];
+    if (name && value) tags.set(name, value.replace(/&amp;|&#38;/g, '&'));
+  }
+  const canonical = tags.get('og:url');
+  if (!canonical || !URL.canParse(canonical) || instagramStoryUrl(new URL(canonical)) !== link) return;
+  if (tags.get('og:type') === 'profile') return;
+  const thumbnail = mediaUrl(tags.get('og:image') ?? tags.get('og:image:url'));
+  const video = mediaUrl(tags.get('og:video:secure_url') ?? tags.get('og:video') ?? tags.get('og:video:url'));
+  if (thumbnail || video) return { title, thumbnail, video };
+}
+
+export async function getPublicStory(link: string): Promise<PublicStory | { error: string }> {
+  const unavailable = 'Instagram did not share this Story publicly. It may have expired or require sign-in.';
+  try {
+    const res = await fetch(link, {
+      credentials: 'omit', redirect: 'manual', cache: 'no-store',
+      headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(8000),
+    });
+    if (res.status === 429) return { error: messages.rate_limit };
+    if (res.status === 404 || res.status === 410) return { error: messages.not_found };
+    if (res.status >= 500) return { error: messages.server };
+    if (!res.ok) return { error: unavailable };
+    const html = await res.text();
+    if (/<title[^>]*>\s*(?:log in|login)|<form[^>]+action=["'][^"']*\/accounts\/login/i.test(html)) {
+      return { error: unavailable };
+    }
+    return parsePublicStory(html, link) ?? { error: unavailable };
+  } catch {
+    return { error: messages.network };
+  }
+}
+
+type StoryResult = { title: string; thumbnail: string; is_video: boolean } | { error: string };
+
+export function lookupInstagramStory(url: string, cookiesPath: string): Promise<StoryResult> {
+  const script = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
+  const python = process.platform === 'win32' ? 'python' : 'python3';
+  return new Promise(resolve => {
+    execFile(python, [script, url, cookiesPath], { timeout: 25_000, windowsHide: true }, (err, stdout) => {
+      if (err?.code === 'ENOENT') return resolve({ error: 'The download server could not start Python.' });
+      if (err?.killed) return resolve({ error: 'Instagram Story lookup timed out. Try again later.' });
+      // The helper returns structured reasons on stdout even when it exits with code 1.
+      try {
+        const result = JSON.parse(stdout);
+        if (!err && result.success && result.thumbnail) {
+          return resolve({ title: result.title, thumbnail: result.thumbnail, is_video: result.is_video });
+        }
+        if (Object.hasOwn(messages, result.error)) return resolve({ error: messages[result.error] });
+      } catch {
+        // Never relay raw helper output or session data to the client.
+      }
+      resolve({ error: 'The Instagram Story helper returned an invalid response. Check the server installation.' });
+    });
+  });
+}
