@@ -10,6 +10,10 @@ import {
 import Link from 'next/link';
 import styles from './page.module.css';
 
+function isStoryLink(url: string) {
+  return /^https?:\/\/(?:[\w-]+\.)*instagram\.com\/stories\/(?!highlights\/)[\w.]{1,30}\/\d{1,24}\/?(?:[?#].*)?$/i.test(url.trim());
+}
+
 function PlatformIcon({ url }: { url: string }) {
   const u = url.toLowerCase().trim();
   if (u.includes('instagram.com') || u.includes('instagr.am')) {
@@ -151,8 +155,10 @@ export default function Home() {
   const [availableQualities, setAvailableQualities] = useState<number[]>([]);
   const [metadata, setMetadata] = useState<Record<number, { title?: string, thumbnail?: string, duration?: string, error?: string, isPhoto?: boolean, photoCount?: number }>>({});
   const [fetchingQualities, setFetchingQualities] = useState(false);
-  const [loading, setLoading] = useState<'video' | 'audio' | 'image' | 'story-photo' | null>(null);
-  const singleStory = urls.length === 1 && /^https?:\/\/(?:[\w-]+\.)*instagram\.com\/stories\/(?!highlights\/)[\w.]{1,30}\/\d{1,24}\/?(?:[?#].*)?$/i.test(urls[0].trim());
+  const [loading, setLoading] = useState<'video' | 'audio' | 'image' | null>(null);
+  const [useStorySession, setUseStorySession] = useState(false);
+  const hasStory = urls.some(isStoryLink);
+  const singleStory = urls.length === 1 && hasStory;
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isPrivate, setIsPrivate] = useState(false);
@@ -259,17 +265,20 @@ export default function Home() {
     return () => timers.forEach(t => clearTimeout(t));
   }, [JSON.stringify(urls)]);
 
-  const handleDownload = async (type: 'video' | 'audio' | 'image' | 'story-photo') => {
+  const handleDownload = async (type: 'video' | 'audio' | 'image') => {
     const validUrls = urls.filter(u => u.trim().startsWith('http'));
     if (validUrls.length === 0) return;
 
     setLoading(type);
     try {
       for (const url of validUrls) {
+        const jobType = type === 'image' && isStoryLink(url)
+          ? (useStorySession ? 'story-photo-session' : 'story-photo')
+          : type;
         const res = await fetch('/api/queue', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url, type, quality, embedSubs: true, isPrivate, accessKey }),
+          body: JSON.stringify({ url, type: jobType, quality, embedSubs: true, isPrivate, accessKey }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -289,6 +298,7 @@ export default function Home() {
   };
 
   const updateUrl = (index: number, value: string) => {
+    setUseStorySession(false);
     const newUrls = [...urls];
     newUrls[index] = value;
     setUrls(newUrls);
@@ -482,15 +492,24 @@ export default function Home() {
             <span>Add another URL</span>
           </button>
 
-          {singleStory && (
+          {hasStory && (
             <div style={{ display: 'grid', gap: '0.5rem' }}>
-              <button type="button" className="btn btn-success" disabled={loading !== null}
-                onClick={() => handleDownload('story-photo')}>
-                {loading === 'story-photo' ? <Loader2 size={18} className="spinner" /> : <ImageIcon size={18} />}
-                Download public Story photo
-              </button>
+              {singleStory && (
+                <button type="button" className="btn btn-success" disabled={loading !== null}
+                  onClick={() => handleDownload('image')}>
+                  {loading === 'image' ? <Loader2 size={18} className="spinner" /> : <ImageIcon size={18} />}
+                  {useStorySession ? 'Download Story photo with saved session' : 'Download public Story photo'}
+                </button>
+              )}
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem' }}>
+                <input type="checkbox" checked={useStorySession} disabled={loading !== null}
+                  onChange={e => setUseStorySession(e.target.checked)} />
+                Use the saved Instagram session for Story images
+              </label>
               <small style={{ color: 'var(--text-muted)' }}>
-                No Instagram cookies needed. If Instagram only shows the profile, this checks the username on StoryNavigation for the matching photo.
+                {useStorySession
+                  ? 'If Instagram requires sign-in, the server will use the session in Cookie Manager.'
+                  : 'Story photos use no Instagram cookies. If needed, the server checks the username on StoryNavigation for the matching photo.'}
               </small>
             </div>
           )}
@@ -628,15 +647,17 @@ export default function Home() {
               <span>Audio</span>
             </button>
 
-            <button
-              onClick={() => handleDownload('image')}
-              disabled={loading !== null || urls.every(u => !u.trim())}
-              className="btn btn-success"
-              style={{ flex: 1 }}
-            >
-              {loading === 'image' ? <Loader2 size={18} className="spinner" /> : <ImageIcon size={18} />}
-              <span>Image</span>
-            </button>
+            {!singleStory && (
+              <button
+                onClick={() => handleDownload('image')}
+                disabled={loading !== null || urls.every(u => !u.trim())}
+                className="btn btn-success"
+                style={{ flex: 1 }}
+              >
+                {loading === 'image' ? <Loader2 size={18} className="spinner" /> : <ImageIcon size={18} />}
+                <span>Image</span>
+              </button>
+            )}
           </div>
         </div>
       )}
