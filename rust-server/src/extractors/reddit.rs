@@ -44,6 +44,7 @@ pub async fn extract_reddit(client: &reqwest::Client, raw_url: &str) -> Result<E
     {
         if let Some(fallback_url) = video.get("fallback_url").and_then(|f| f.as_str()) {
             return Ok(ExtractedMedia {
+            media_types: None,
                 title,
                 thumbnail,
                 video_url: Some(fallback_url.to_string()),
@@ -67,6 +68,7 @@ pub async fn extract_reddit(client: &reqwest::Client, raw_url: &str) -> Result<E
 
         if is_img {
             return Ok(ExtractedMedia {
+            media_types: None,
                 title,
                 thumbnail: Some(dest_url.to_string()),
                 video_url: None,
@@ -79,6 +81,7 @@ pub async fn extract_reddit(client: &reqwest::Client, raw_url: &str) -> Result<E
 
         if dest_url.ends_with(".mp4") {
             return Ok(ExtractedMedia {
+            media_types: None,
                 title,
                 thumbnail,
                 video_url: Some(dest_url.to_string()),
@@ -103,6 +106,7 @@ pub async fn extract_reddit(client: &reqwest::Client, raw_url: &str) -> Result<E
 
         if !images.is_empty() {
             return Ok(ExtractedMedia {
+            media_types: None,
                 title,
                 thumbnail: images.first().cloned(),
                 video_url: None,

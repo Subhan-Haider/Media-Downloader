@@ -10,6 +10,7 @@ pub struct ExtractedMedia {
     pub audio_url: Option<String>,
     pub images: Vec<String>,
     pub is_photo: bool,
+    pub media_types: Option<Vec<String>>,
     pub author: Option<String>,
 }
 
@@ -76,6 +77,7 @@ pub async fn extract_tiktok(client: &reqwest::Client, raw_url: &str) -> Result<E
                     let author = data.get("author").and_then(|a| a.get("nickname").or_else(|| a.get("unique_id"))).and_then(|n| n.as_str()).map(|s| s.to_string());
 
                     return Ok(ExtractedMedia {
+            media_types: None,
                         title,
                         thumbnail,
                         video_url,
@@ -118,6 +120,7 @@ pub async fn extract_tiktok(client: &reqwest::Client, raw_url: &str) -> Result<E
                 }
 
                 return Ok(ExtractedMedia {
+            media_types: None,
                     title,
                     thumbnail,
                     video_url,

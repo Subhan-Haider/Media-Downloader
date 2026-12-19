@@ -49,6 +49,7 @@ pub async fn extract_twitter(client: &reqwest::Client, url: &str) -> Result<Extr
 
     if !photos.is_empty() {
         return Ok(ExtractedMedia {
+            media_types: None,
             title: text,
             thumbnail: photos.first().cloned(),
             video_url: None,
@@ -81,6 +82,7 @@ pub async fn extract_twitter(client: &reqwest::Client, url: &str) -> Result<Extr
 
             if let Some(v_url) = best_url {
                 return Ok(ExtractedMedia {
+            media_types: None,
                     title: text,
                     thumbnail: poster,
                     video_url: Some(v_url),

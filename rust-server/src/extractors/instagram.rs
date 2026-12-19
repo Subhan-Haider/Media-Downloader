@@ -12,6 +12,7 @@ struct HelperOutput {
     thumbnail: Option<String>,
     is_video: Option<bool>,
     video_url: Option<String>,
+    media_types: Option<Vec<String>>,
     error: Option<String>,
 }
 
@@ -58,6 +59,7 @@ pub async fn extract_instagram(url: &str) -> Result<ExtractedMedia> {
                 audio_url: None,
                 images: images.clone(),
                 is_photo: !is_video || !images.is_empty(),
+                media_types: helper_res.media_types,
                 author: None,
             });
         } else if let Some(err) = helper_res.error {

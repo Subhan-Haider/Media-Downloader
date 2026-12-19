@@ -153,14 +153,16 @@ impl WorkerContext {
 
                 // First image uses current queue item
                 let img_url = &media.images[0];
-                let filename = format!("{}.jpg", id);
+                let first_ext = if media.media_types.as_ref().and_then(|t| t.first()).map(String::as_str) == Some("video") { "mp4" } else { "jpg" };
+                let filename = format!("{}.{}", id, first_ext);
                 let dest = library_dir.join(&filename);
                 self.downloader.download_file(img_url, &dest, None, None).await?;
 
                 // Download extra carousel images into library if present
                 for (idx, extra_img_url) in media.images.iter().enumerate().skip(1) {
                     let extra_id = format!("{}_{}", id, idx);
-                    let extra_filename = format!("{}.jpg", extra_id);
+                    let ext = if media.media_types.as_ref().and_then(|t| t.get(idx)).map(String::as_str) == Some("video") { "mp4" } else { "jpg" };
+                    let extra_filename = format!("{}.{}", extra_id, ext);
                     let extra_dest = library_dir.join(&extra_filename);
                     if self.downloader.download_file(extra_img_url, &extra_dest, None, None).await.is_ok() {
                         let now = std::time::SystemTime::now()

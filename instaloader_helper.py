@@ -321,6 +321,19 @@ def try_web_graphql(shortcode, cookies_dict):
         sys.stderr.write(f"Web GraphQL attempt failed: {e}\n")
     return None
 
+def try_snapsave(shortcode):
+    """Use the installed public-post downloader when Instagram omits children."""
+    import subprocess
+    try:
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instagram_carousel.mjs')
+        proc = subprocess.run(['node', script, shortcode], capture_output=True, text=True, timeout=35)
+        result = json.loads(proc.stdout)
+        if result.get('success') and result.get('images'):
+            return result
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        pass
+    return None
+
 def try_ytdlp(shortcode, cookies_path):
     """Fallback extraction using bundled yt-dlp binary."""
     try:
@@ -495,6 +508,10 @@ def main():
     # 4. Prefer the embed carousel over yt-dlp thumbnails.
     if not res:
         res = try_embed_sidecar(shortcode)
+
+    # Public carousel fallback before any single-image thumbnail.
+    if not res:
+        res = try_snapsave(shortcode)
 
     # 5. yt-dlp fallback
     if not res:
