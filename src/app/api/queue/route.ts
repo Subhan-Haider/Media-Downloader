@@ -906,6 +906,23 @@ async function startDownload(
   // --- Instagram image post special handling ---
   if (isInstagram && !isInstagramStory && !isAudio) {
     let fallbackToImageScraper = false;
+    // yt-dlp can report only the first item of a mixed or photo carousel.
+    // Probe posts independently of its video detection.
+    let postMedia: { images?: string[]; title?: string; is_video?: boolean } | undefined;
+    const postCode = mediaUrl.pathname.match(/^\/p\/([A-Za-z0-9_-]+)\/?$/)?.[1];
+    if (postCode) {
+      try {
+        const { execFile } = await import('node:child_process');
+        const { promisify } = await import('node:util');
+        const args = [join(process.cwd(), 'instaloader_helper.py'), postCode];
+        if (hasCookies) args.push(igCookiesPath);
+        const { stdout } = await promisify(execFile)(process.platform === 'win32' ? 'python' : 'python3', args, { timeout: 90000, maxBuffer: 4 * 1024 * 1024 });
+        const result = JSON.parse(stdout);
+        if (result.success && Array.isArray(result.images)) postMedia = result;
+      } catch (error) {
+        console.warn('Instagram post probe failed', error);
+      }
+    }
 
     try {
       const metaOptions: any = { dumpJson: true, noWarnings: true, noCheckCertificates: true };
@@ -938,14 +955,18 @@ async function startDownload(
       }
     }
 
+    if (postMedia?.images && postMedia.images.length > 1) {
+      isImage = true;
+      fallbackToImageScraper = true;
+    }
     if (fallbackToImageScraper) {
       updateQueueItem(id, { progress: 'Fetching Instagram images...' });
-      let allImageUrls: string[] = [];
+      let allImageUrls: string[] = postMedia?.images || [];
 
       // 1. Try Instaloader helper first - handles all carousel images + private posts with cookies
       let helperError: string | null = null;
-      let helperTitle: string | null = null;
-      try {
+      let helperTitle: string | null = postMedia?.title || null;
+      if (allImageUrls.length === 0) try {
         const { promisify } = require('util');
         const execAsync = promisify(require('child_process').exec);
         const urlObj = new URL(url);
@@ -982,27 +1003,7 @@ async function startDownload(
         console.error("Instaloader helper execution setup failed:", e);
       }
 
-      // 2. yt-dlp thumbnail fallback (single image posts, uses bundled binary + cookies)
-      if (allImageUrls.length === 0) {
-        try {
-          const { promisify } = require('util');
-          const execAsync = promisify(require('child_process').exec);
-          const ytDlpBin = require('youtube-dl-exec/src/constants').YOUTUBE_DL_PATH;
-          let cmd = `"${ytDlpBin}" --print thumbnail --skip-download --no-warnings`;
-          if (hasCookies) cmd += ` --cookies "${igCookiesPath}"`;
-          else if (browserAuth && browserAuth !== 'none') cmd += ` --cookies-from-browser ${browserAuth}`;
-          cmd += ` "${url}"`;
-          const { stdout } = await execAsync(cmd);
-          if (stdout && stdout.trim()) {
-            const urls = stdout.trim().split('\n').map((l: string) => l.trim()).filter((l: string) => l.startsWith('http'));
-            if (urls.length > 0) allImageUrls = urls;
-          }
-        } catch (e) {
-          console.error("yt-dlp thumbnail fallback failed:", e);
-        }
-      }
-
-      // 3. Embed page fallback (handles full carousels & single images without auth)
+      // 2. Embed page fallback (handles full carousels & single images without auth)
       if (allImageUrls.length === 0) {
         try {
           const urlObj = new URL(url);
@@ -1047,6 +1048,26 @@ async function startDownload(
           }
         } catch (e) {
           console.error("Instagram embed fallback failed:", e);
+        }
+      }
+
+      // 3. yt-dlp thumbnail fallback for single posts
+      if (allImageUrls.length === 0) {
+        try {
+          const { promisify } = require('util');
+          const execAsync = promisify(require('child_process').exec);
+          const ytDlpBin = require('youtube-dl-exec/src/constants').YOUTUBE_DL_PATH;
+          let cmd = `"${ytDlpBin}" --print thumbnail --skip-download --no-warnings`;
+          if (hasCookies) cmd += ` --cookies "${igCookiesPath}"`;
+          else if (browserAuth && browserAuth !== 'none') cmd += ` --cookies-from-browser ${browserAuth}`;
+          cmd += ` "${url}"`;
+          const { stdout } = await execAsync(cmd);
+          if (stdout && stdout.trim()) {
+            const urls = stdout.trim().split('\n').map((l: string) => l.trim()).filter((l: string) => l.startsWith('http'));
+            if (urls.length > 0) allImageUrls = urls;
+          }
+        } catch (e) {
+          console.error("yt-dlp thumbnail fallback failed:", e);
         }
       }
 

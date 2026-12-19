@@ -492,13 +492,13 @@ def main():
     if not res:
         res = try_web_graphql(shortcode, cookies_dict)
 
-    # 4. yt-dlp fallback
-    if not res:
-        res = try_ytdlp(shortcode, cookies_path)
-
-    # 5. Embed Sidecar Fallback (handles all public single posts & carousels)
+    # 4. Prefer the embed carousel over yt-dlp thumbnails.
     if not res:
         res = try_embed_sidecar(shortcode)
+
+    # 5. yt-dlp fallback
+    if not res:
+        res = try_ytdlp(shortcode, cookies_path)
 
     # 6. Direct media endpoint fallback (instant full-res image for single posts)
     if not res:
