@@ -535,7 +535,7 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
     // Facebook can serve a JPEG from a URL ending in .png.
     const mimeExt = contentType.match(/^image\/(jpeg|png|webp|avif|gif)\b/)?.[1];
     const urlExt = new URL(imageUrl).pathname.match(/\.(jpe?g|png|webp|avif|gif|bmp|heic|heif)$/i)?.[1];
-    const ext = mimeExt === 'jpeg' ? 'jpg' : mimeExt || urlExt || 'jpg';
+    const ext = contentType.startsWith('video/mp4') ? 'mp4' : contentType.startsWith('video/webm') ? 'webm' : mimeExt === 'jpeg' ? 'jpg' : mimeExt || urlExt || 'jpg';
     const finalPath = join(process.cwd(), 'data', 'library', `${id}.${ext}`);
     fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
     fs.writeFileSync(finalPath, buffer);
