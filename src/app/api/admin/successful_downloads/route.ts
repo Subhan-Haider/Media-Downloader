@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 export async function GET(req: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
 
   try {
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
 
   try {

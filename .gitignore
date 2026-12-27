@@ -52,6 +52,7 @@ next-env.d.ts
 *.mov
 *.jpg
 *.png
+!public/lootops.png
 *.gif
 
 # Test files

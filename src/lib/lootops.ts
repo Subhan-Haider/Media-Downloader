@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { getAdmins, readDB } from './db';
+import { lootOpsRole } from './roles';
+import { readDB } from './db';
 
 export const cookieName = process.env.NODE_ENV === 'production' ? '__Host-mediaload' : 'mediaload';
 const options = { path: '/', secure: process.env.NODE_ENV === 'production', httpOnly: true, sameSite: 'lax' as const };
@@ -23,7 +24,7 @@ export function failure(error: unknown) {
   return issue.status === 401 ? clearSession(response) : response;
 }
 
-type Endpoint = '/auth/login' | '/auth/register' | '/auth/me' | '/auth/forgot-password' | '/admin/users?limit=50';
+type Endpoint = '/auth/login' | '/auth/me' | '/auth/forgot-password' | '/admin/users?limit=50';
 export async function loot(path: Endpoint, method = 'GET', body?: object, token?: string): Promise<unknown> {
   const headers = new Headers({Accept: 'application/json'});
   if (path === '/admin/users?limit=50') {
@@ -48,9 +49,6 @@ export async function loot(path: Endpoint, method = 'GET', body?: object, token?
     if (code === 429) throw new AuthError(429, 'Too many requests. Please wait and try again.');
     if (path === '/auth/me' && (code === 401 || code === 403 || /expired|invalid token/i.test(text))) {
       throw new AuthError(401, 'Your session expired. Please sign in again.');
-    }
-    if (path === '/auth/register' && (code === 409 || /duplicate|already|email_exists/i.test(text))) {
-      throw new AuthError(409, 'That email is already registered. Sign in or reset your password.');
     }
     if (path === '/auth/login') throw new AuthError(400, 'Check your email and password and try again.');
     if (path.startsWith('/admin')) throw new AuthError(502, 'LootOps rejected the directory request.');
@@ -78,12 +76,12 @@ export async function identity(token: string) {
   const uid = profile?.uid ?? data?.uid;
   if (typeof email !== 'string' || !email.trim()) throw new AuthError(502, 'LootOps did not return a profile email.');
   const normalized = email.trim().toLowerCase();
-  const id = typeof uid === 'string' ? uid : '';
-  const superUser = !!id && process.env.LOOTOPS_ADMIN_UIDS?.split(',').some(value => value.trim() === id);
-  const role = superUser ? 'super' : (id && getAdmins().find(a => a.uid === id && a.email === normalized)?.role) || null;
+  const id = typeof uid === 'string' ? uid.trim() : '';
+  // Only the authenticated provider response can assign a role.
+  const role = id ? lootOpsRole(profile?.role ?? data?.role) : 'guest';
   return {
     uid: id, email: normalized, name: typeof profile?.name === 'string' ? profile.name : '',
-    avatar: avatarUrl(profile?.avatar), role, isAdmin: !!role, isSuperAdmin: role === 'super'
+    avatar: avatarUrl(profile?.avatar), role, isAdmin: role !== 'guest', isSuperAdmin: role === 'super'
   };
 }
 export async function session() {
@@ -95,11 +93,11 @@ export async function requireUser() {
   if (!user) throw new AuthError(401, 'Please sign in.');
   return user;
 }
-export async function guard(full = false, superOnly = false) {
+export async function guard() {
   try {
     const user = await session();
     if (!user) return json({error: 'Please sign in.'}, 401);
-    if (!user.isAdmin || (full && user.role === 'limited') || (superOnly && !user.isSuperAdmin)) {
+    if (!user.isAdmin) {
       return json({ error: 'Administrator access required.' }, 403);
     }
   } catch (error) { return failure(error); }

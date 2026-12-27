@@ -3,7 +3,7 @@ export type Account = {
   isAdmin: boolean; isSuperAdmin: boolean; space?: string;
 };
 
-export async function account(action: 'login' | 'register' | 'forgot-password' | 'logout' | 'me', body?: object): Promise<Account> {
+export async function account(action: 'login' | 'forgot-password' | 'logout' | 'me', body?: object): Promise<Account> {
   let response;
   try {
     response = await fetch('/api/auth/' + action, {

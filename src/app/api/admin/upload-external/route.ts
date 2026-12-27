@@ -8,7 +8,7 @@ import axios from 'axios';
 import FormData from 'form-data';
 
 export async function POST(request: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   try {
     const { id, isPrivate: uploadPrivate = false } = await request.json();

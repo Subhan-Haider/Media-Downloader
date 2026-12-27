@@ -3,6 +3,8 @@ import { AuthError, clearSession, cookieName, identity, json } from '@/lib/looto
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // Keep retired URLs from resolving as private access keys.
+  if (['/subscriptions', '/register', '/watermark.png'].includes(path)) return new NextResponse('Not found', { status: 404 });
   if (path.startsWith('/api/')) {
     const origin = request.headers.get('origin');
     const allowed = process.env.APP_ORIGIN || request.nextUrl.protocol + '//' + request.headers.get('host');
@@ -18,7 +20,7 @@ export async function proxy(request: NextRequest) {
   if (!token) return redirect('/login');
   try {
     const user = await identity(token);
-    if (path.startsWith('/settings') && (!user.isAdmin || user.role === 'limited')) return redirect('/profile');
+    if (path.startsWith('/settings') && !user.isAdmin) return redirect('/profile');
     if (path.startsWith('/admin') && !user.isAdmin) return redirect('/profile');
     return NextResponse.next();
   } catch (error) {
@@ -27,4 +29,4 @@ export async function proxy(request: NextRequest) {
   }
 }
 
-export const config = { matcher: ['/api/:path*','/admin/:path*','/settings/:path*','/profile/:path*'] };
+export const config = { matcher: ['/watermark.png','/register','/subscriptions','/api/:path*','/admin/:path*','/settings/:path*','/profile/:path*'] };

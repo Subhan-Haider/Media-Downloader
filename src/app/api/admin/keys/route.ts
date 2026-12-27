@@ -19,7 +19,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   try {
     const { action, keyData, keyId } = await request.json();

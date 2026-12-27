@@ -1,3 +1,4 @@
+import { instagramEmbed, instagramImages } from '@/lib/instagram';
 import { NextResponse } from 'next/server';
 import youtubedl from 'youtube-dl-exec';
 import { join } from 'path';
@@ -92,7 +93,14 @@ export async function POST(request: Request) {
       info = await youtubedl(url, options) as any;
     }
 
-    if (!info.formats) {
+    if (isInstagram && !info?.formats?.length) {
+      const video = info?.entries?.find((entry: any) => entry?.formats?.some(
+        (f: any) => f.vcodec !== 'none' && (f.height || f.vcodec)
+      ));
+      if (!video) throw new Error('No video formats found');
+      info = video;
+    }
+    if (!info?.formats) {
       return NextResponse.json({ qualities: [] });
     }
 
@@ -106,7 +114,9 @@ export async function POST(request: Request) {
 
     const qualities = Array.from(heights).sort((a, b) => b - a);
 
-    if (isYouTube && qualities.length === 0) {
+    const audioOnly = info.formats.some((f: any) => f.acodec && f.acodec !== 'none') &&
+      info.formats.every((f: any) => f.vcodec === 'none');
+    if (isYouTube && !audioOnly && qualities.length === 0) {
       throw new Error('Age-restricted video or blocked by YouTube. Please update your YouTube cookies in the Settings page. Current cookies might be expired.');
     }
 
@@ -117,6 +127,7 @@ export async function POST(request: Request) {
       title: realTitle.length > 100 ? realTitle.substring(0, 100) + '...' : realTitle,
       thumbnail: realThumbnail,
       duration: info.duration,
+      mediaType: audioOnly ? 'audio' : 'video',
       qualities 
     });
   } catch (error: any) {
@@ -124,70 +135,22 @@ export async function POST(request: Request) {
     
     // Fallback for Instagram images (yt-dlp fails with "No video formats found")
     if (url.includes('instagram.com')) {
-      let imageUrl: string | null = null;
-      let title = 'Instagram Post';
-
-      // 1. Try Instaloader first (handles private and carousels well if cookies are present)
-      try {
-        const { promisify } = require('util');
-        const execAsync = promisify(require('child_process').exec);
-        const urlObj = new URL(url);
-        const pathParts = urlObj.pathname.split('/').filter(Boolean);
-        const shortcodeIndex = pathParts.indexOf('p') > -1 ? pathParts.indexOf('p') + 1 : pathParts.indexOf('reel') > -1 ? pathParts.indexOf('reel') + 1 : 0;
-        const shortcode = pathParts[shortcodeIndex];
-        
-        if (shortcode) {
-          const helperPath = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
-          const igCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
-          const hasCookies = fs.existsSync(igCookiesPathAbs);
-          const cmd = hasCookies ? `python3 "${helperPath}" ${shortcode} "${igCookiesPathAbs}" || python "${helperPath}" ${shortcode} "${igCookiesPathAbs}"` : `python3 "${helperPath}" ${shortcode} || python "${helperPath}" ${shortcode}`;
-          const { stdout } = await execAsync(cmd);
-          const result = JSON.parse(stdout);
-          if (result.success && result.images && result.images.length > 0) {
-            imageUrl = result.images[0];
-            if (result.images.length > 1) {
-              title = `Instagram Post (${result.images.length} images)`;
-            }
-          }
-        }
-      } catch (e) {
-        console.error("Instaloader helper metadata failed:", e);
-      }
-
-      // 2. yt-dlp thumbnail fallback (single image posts, uses bundled binary + cookies)
-      if (!imageUrl) {
-        try {
-          const { promisify } = require('util');
-          const execAsync = promisify(require('child_process').exec);
-          const ytDlpBin = require('youtube-dl-exec/src/constants').YOUTUBE_DL_PATH;
-          const igCookiesPathAbs = join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'instagram_cookies.txt');
-          const hasCookies = fs.existsSync(igCookiesPathAbs);
-          
-          let cmd = `"${ytDlpBin}" --print thumbnail --skip-download --no-warnings`;
-          if (hasCookies) cmd += ` --cookies "${igCookiesPathAbs}"`;
-          else if (browserAuth && browserAuth !== 'none') cmd += ` --cookies-from-browser ${browserAuth}`;
-          cmd += ` --impersonate firefox`;
-          if (proxyUrl) cmd += ` --proxy "${proxyUrl}"`;
-          cmd += ` "${url}"`;
-          const { stdout } = await execAsync(cmd);
-          if (stdout && stdout.trim()) {
-            const urls = stdout.trim().split('\n').map((l: string) => l.trim()).filter((l: string) => l.startsWith('http'));
-            if (urls.length > 0) imageUrl = urls[0];
-          }
-        } catch (e) {
-          console.error("yt-dlp thumbnail fallback failed:", e);
-        }
-      }
-
-      if (imageUrl) {
-        return NextResponse.json({ 
-          title: title,
-          thumbnail: imageUrl,
-          duration: '',
-          qualities: [] 
+      const noVideo = /there is no video in this post|only photos|image post/i.test(errMsg);
+      const embed = await instagramEmbed(url);
+      if (embed || noVideo) {
+        return NextResponse.json({
+          title: 'Instagram post',
+          thumbnail: embed?.image,
+          isPhoto: noVideo || !/\/reels?\//.test(new URL(url).pathname),
+          qualities: [],
         });
-      } else {
-        console.log("Fallback failed: no image match found via instaloader or yt-dlp");
+      }
+      const images = await instagramImages(url, browserAuth, proxyUrl);
+      if (images.length) {
+        return NextResponse.json({
+          title: 'Instagram post', thumbnail: images[0], isPhoto: true,
+          photoCount: images.length, qualities: [],
+        });
       }
     }
 

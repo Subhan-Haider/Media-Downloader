@@ -2,12 +2,14 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
 import { account, logout, type Account } from '@/lib/account';
+import { roleLabel } from '@/lib/roles';
 import styles from './AccountForm.module.css';
 
 const titles = {
-  login: 'Welcome back', private: 'Private Space', register: 'Create account',
+  login: 'Welcome back', private: 'Private Space',
   'forgot-password': 'Reset password', profile: 'Your profile'
 };
 type Mode = keyof typeof titles;
@@ -26,7 +28,6 @@ export default function AccountForm({mode}: {mode: Mode}) {
   const [suffix,setSuffix] = useState('');
   const profile = mode === 'profile';
   const forgot = mode === 'forgot-password';
-  const register = mode === 'register';
   useEffect(() => {
     let live = true;
     account('me').then(data => {
@@ -69,7 +70,7 @@ export default function AccountForm({mode}: {mode: Mode}) {
         await account('forgot-password', fields);
         setMessage('Request received. Check your email for password reset instructions.');
       } else {
-        proceed(await account(register ? 'register' : 'login', fields));
+        proceed(await account('login', fields));
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); }
     finally { setPending(false); }
@@ -77,9 +78,12 @@ export default function AccountForm({mode}: {mode: Mode}) {
   return (
     <section className={styles.view}>
       <div className={styles.card}>
-        {user ? <Avatar user={user}/> : <ShieldCheck size={36} color="#1858cf"/>}
+        {user ? <Avatar user={user}/> : mode === 'login' ? (
+          <Image src="/lootops.png" alt="LootOps Cloud" width={44} height={44} unoptimized />
+        ) : <ShieldCheck size={36} color="#1858cf"/>}
         <h1>{titles[mode]}</h1>
-        <p>{user?.email || (forgot ? 'Enter the email on your LootOps account.' : register ? 'Set up your LootOps account.' : 'Sign in with your LootOps account.')}</p>
+        <p>{user?.email || (forgot ? 'Enter the email on your LootOps account.' : 'Sign in with your LootOps account.')}</p>
+        {user && <strong className={styles.role}>{roleLabel(user.role)}</strong>}
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         {pending && !user && <Loader2 aria-label="Loading" className="spinner" />}
@@ -87,18 +91,18 @@ export default function AccountForm({mode}: {mode: Mode}) {
           <button onClick={() => proceed(user)}>Continue as {user.name || user.email}</button>
           <button className={styles.secondary} onClick={logout}>Sign out</button>
         </> : ((!profile || user) && <form onSubmit={submit} key={user?.name + ':' + user?.avatar}>
-          {(register || profile) && <label>Name<input name="name" required autoComplete="name" maxLength={150} defaultValue={user?.name}/></label>}
+          {profile && <label>Name<input name="name" required autoComplete="name" maxLength={150} defaultValue={user?.name}/></label>}
           {profile ? <label>Avatar URL<input type="url" name="avatar" placeholder="https://…" defaultValue={user?.avatar}/></label> :
             <label>Email<input name="email" type="email" autoComplete="email" required /></label>}
-          {!profile && !forgot && <label>Password<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required /></label>}
-          {!register && !forgot && !profile && <Link href={'/forgot-password'+suffix}>Forgot password?</Link>}
-          <button disabled={pending}>{profile ? 'Save changes' : forgot ? 'Send reset instructions' : register ? 'Create account' : 'Sign in'} <ArrowRight size={17}/></button>
+          {!profile && !forgot && <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>}
+          {!forgot && !profile && <Link href={'/forgot-password'+suffix}>Forgot password?</Link>}
+          <button disabled={pending}>{profile ? 'Save changes' : forgot ? 'Send reset instructions' : 'Sign in'} <ArrowRight size={17}/></button>
         </form>)}
         {profile && user ? <>
           {user.uid && <p>LootOps UID <code>{user.uid}</code></p>}
           {user.space && <Link href={'/' + encodeURIComponent(user.space)}>Open private space</Link>}
           <button className={styles.secondary} onClick={logout}>Sign out</button>
-        </> : !user && <Link href={(register || forgot ? '/login' : '/register') + suffix}>{register || forgot ? 'Back to sign in' : 'Create account'}</Link>}
+        </> : forgot && <Link href={'/login' + suffix}>Back to sign in</Link>}
       </div>
     </section>
   );

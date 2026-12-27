@@ -2,18 +2,45 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Download, Music, Loader2, Link2, Plus, Clipboard, Film, ShieldCheck, CloudOff, Image as ImageIcon } from 'lucide-react';
+import { Check, ChevronDown, SlidersHorizontal, Download, Music, Loader2, Link2, Plus, Clipboard, Film, LockKeyhole, ShieldCheck, CloudOff, Image as ImageIcon } from 'lucide-react';
 import Link from 'next/link';
 import styles from './page.module.css';
 
+type Format = 'video' | 'audio' | 'image';
+
+function linkFormat(value: string): Format | undefined {
+  if (!URL.canParse(value)) return;
+  const { hostname, pathname } = new URL(value);
+  if (/\.(jpe?g|png|webp|gif|avif)$/i.test(pathname) || ['preview.redd.it', 'i.redd.it'].includes(hostname)) return 'image';
+  if (/\.(mp3|m4a|aac|wav|flac|oga|ogg|opus)$/i.test(pathname) || /(^|\.)soundcloud\.com$/.test(hostname)) return 'audio';
+  if (/\.(mp4|mkv|mov|m3u8|avi|webm)$/i.test(pathname)) return 'video';
+  if (/(^|\.)instagram\.com$/.test(hostname) && /^\/reels?\//.test(pathname)) return 'video';
+  if (/(^|\.)tiktok\.com$/.test(hostname) && pathname.includes('/photo/')) return 'image';
+}
+
+function qualityLabel(value: string) {
+  if (value === 'best') return 'Best quality';
+  return value === '2160' ? '4K (2160p)' : value === '1440' ? '2K (1440p)' : value + 'p';
+}
+
 export default function Home() {
-  const [format, setFormat] = useState<'video' | 'audio' | 'image'>('video');
+  const [manualFormat, setFormat] = useState<Format>();
   const [formError, setFormError] = useState('');
   const [urls, setUrls] = useState<string[]>(['']);
   const [quality, setQuality] = useState('best');
   const [availableQualities, setAvailableQualities] = useState<number[]>([]);
-  const [metadata, setMetadata] = useState<Record<number, { title?: string, thumbnail?: string, duration?: string, error?: string, isPhoto?: boolean, photoCount?: number }>>({});
+  const [metadata, setMetadata] = useState<Record<number, { mediaType?: Format, title?: string, thumbnail?: string, duration?: string, error?: string, isPhoto?: boolean, photoCount?: number }>>({});
+  const links = urls.map((value, index) => {
+    const url = value.trim();
+    const detected = metadata[index]?.mediaType ?? linkFormat(url);
+    const type: Format = manualFormat ?? detected ?? 'video';
+    return { url, type,
+      pending: !manualFormat && !detected && !metadata[index] && /^https?:\/\//i.test(url) && URL.canParse(url) };
+  }).filter(link => link.url);
+  const format = links[0]?.type ?? manualFormat ?? 'video';
+  const detecting = links.some(link => link.pending);
   const [fetchingQualities, setFetchingQualities] = useState(false);
+  const [queued, setQueued] = useState(false);
   const [loading, setLoading] = useState<'video' | 'audio' | 'image' | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isPrivate, setIsPrivate] = useState(false);
@@ -60,21 +87,27 @@ export default function Home() {
 
   // Fetch metadata for each valid URL
   useEffect(() => {
+    let cancelled = false;
+    setFetchingQualities(false);
     const timers: NodeJS.Timeout[] = [];
-    urls.forEach((url, i) => {
-      if (!url || !url.startsWith('http')) {
+    const controller = new AbortController();
+    urls.forEach((value, i) => {
+      const url = value.trim();
+      if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) {
         setMetadata(prev => { const next = { ...prev }; delete next[i]; return next; });
         // Only update qualities from the first URL
         if (i === 0) { setAvailableQualities([]); setQuality('best'); }
         return;
       }
+      if (linkFormat(url) === 'image' && !url.includes('tiktok.com')) return;
       const timer = setTimeout(async () => {
         if (i === 0) {
           setFetchingQualities(true);
-          setMetadata(prev => { const next = { ...prev }; if (next[i]) next[i].error = undefined; return next; });
+
         }
         try {
           const res = await fetch('/api/metadata', {
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url }),
@@ -82,6 +115,7 @@ export default function Home() {
           
           let data;
           const text = await res.text();
+          if (cancelled) return;
           try {
             data = JSON.parse(text);
           } catch (err) {
@@ -93,31 +127,35 @@ export default function Home() {
             throw new Error(data.error || 'Failed to fetch metadata');
           }
 
-          if (!data.title && !data.thumbnail) {
+          if (!data.title && !data.thumbnail && !data.isPhoto && !data.mediaType) {
             throw new Error('No metadata found for this URL');
           }
 
-          setMetadata(prev => ({ ...prev, [i]: { title: data.title, thumbnail: data.thumbnail, duration: data.duration, error: undefined } }));
+          const mediaType: Format = data.isPhoto ? 'image' : linkFormat(url) ??
+            (data.mediaType === 'audio' ? 'audio' : 'video');
+          setMetadata(prev => ({ ...prev, [i]: { mediaType, title: data.title, thumbnail: data.thumbnail,
+            duration: data.duration, isPhoto: data.isPhoto, photoCount: data.photoCount } }));
 
           if (i === 0 && data.qualities && data.qualities.length > 0) {
             setAvailableQualities(data.qualities);
             setQuality('best');
           }
         } catch (e: any) {
+          if (cancelled) return;
           console.error("Metadata fetch error:", e);
           setMetadata(prev => ({ ...prev, [i]: { error: e.message || 'Error loading metadata' } }));
           if (i === 0) setAvailableQualities([]);
         } finally {
-          if (i === 0) setFetchingQualities(false);
+          if (!cancelled && i === 0) setFetchingQualities(false);
         }
-      }, 1000);
+      }, 350);
       timers.push(timer);
     });
-    return () => timers.forEach(t => clearTimeout(t));
-  }, [JSON.stringify(urls)]);
+    return () => { cancelled = true; controller.abort(); timers.forEach(t => clearTimeout(t)); };
+  }, [urls]);
 
-  const handleDownload = async (type: 'video' | 'audio' | 'image') => {
-    if (loading) return;
+  const handleDownload = async () => {
+    if (loading || queued || detecting) return;
     const validUrls = urls.map(url => url.trim()).filter(Boolean);
     if (!validUrls.length || validUrls.some(url => !URL.canParse(url) || !/^https?:\/\//i.test(url))) {
       setFormError('Enter a complete link beginning with https:// or http:// in each filled field.');
@@ -125,9 +163,9 @@ export default function Home() {
     }
     setFormError('');
     
-    setLoading(type);
+    setLoading(format);
     try {
-      for (const url of validUrls) {
+      for (const { url, type } of links) {
         const res = await fetch('/api/queue', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -142,6 +180,7 @@ export default function Home() {
           throw new Error(data.error || 'Failed to queue');
         }
       }
+      setQueued(true);
       router.push('/queue');
     } catch (e: any) {
       setFormError(e.message || 'Could not queue your download. Try again.');
@@ -152,6 +191,11 @@ export default function Home() {
 
   const updateUrl = (index: number, value: string) => {
     setFormError('');
+    if (index === 0 && (!value.trim() || (URL.canParse(urls[0]) && !value.startsWith(urls[0])))) {
+      setFormat(undefined);
+    }
+    setMetadata(prev => { const next = { ...prev }; delete next[index]; return next; });
+    if (index === 0) { setAvailableQualities([]); setQuality('best'); }
     const newUrls = [...urls];
     newUrls[index] = value;
     setUrls(newUrls);
@@ -240,7 +284,7 @@ export default function Home() {
                 placeholder="Paste a link here"
                 value={url}
                 onChange={(e) => updateUrl(i, e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleDownload(format)}
+                onKeyDown={(e) => e.key === 'Enter' && handleDownload()}
                 autoFocus={i > 0 && i === urls.length - 1}
                 className={styles.input}
               />
@@ -261,6 +305,9 @@ export default function Home() {
                   onClick={() => {
                     const newUrls = [...urls];
                     newUrls.splice(i, 1);
+                    setMetadata({});
+                    setFormError('');
+                    if (i === 0) { setFormat(undefined); setAvailableQualities([]); setQuality('best'); }
                     setUrls(newUrls);
                   }}
                   style={{ position: 'absolute', right: '1.2rem', background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)', width: '36px', height: '36px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.2s', backdropFilter: 'blur(5px)' }}
@@ -275,7 +322,7 @@ export default function Home() {
           ))}
         </div>
 
-        {formError && <p role="alert" style={{color: '#ad2537'}}>{formError}</p>}
+        {formError && <p role="alert" className={styles.error}>{formError}</p>}
         {Object.keys(metadata).length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem' }}>
             {Object.entries(metadata).map(([idx, meta]) => (
@@ -288,7 +335,7 @@ export default function Home() {
                   <div style={{ flex: 1, display: 'flex', alignItems: 'center', color: '#ef4444', gap: '1rem', minWidth: 0 }}>
                     <CloudOff size={32} />
                     <div>
-                      <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.05rem', fontWeight: 600 }}>Failed to load video info</h3>
+                      <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.05rem', fontWeight: 600 }}>Couldn’t load media details</h3>
                       <p style={{ margin: 0, fontSize: '0.9rem', opacity: 0.9 }}>{meta.error}</p>
                     </div>
                   </div>
@@ -300,11 +347,11 @@ export default function Home() {
                       <div style={{ width: '140px', height: '79px', background: 'rgba(0,0,0,0.05)', borderRadius: '12px', flexShrink: 0 }} />
                     )}
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0 }}>
-                      <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '1.05rem', lineHeight: 1.3, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta.title || 'Unknown Video'}</h3>
+                      <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '1.05rem', lineHeight: 1.3, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta.title || 'Media preview'}</h3>
                       {meta.isPhoto ? (
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: '#10b981', fontWeight: 600 }}>
-                          <span>📸 Photo Slideshow</span>
-                          {meta.photoCount ? <span style={{ background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: '10px', fontSize: '0.75rem' }}>{meta.photoCount} Photos</span> : null}
+                          <span>{meta.photoCount && meta.photoCount > 1 ? 'Photo slideshow' : 'Image'}</span>
+                          {meta.photoCount && meta.photoCount > 1 ? <span style={{ background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: '10px', fontSize: '0.75rem' }}>{meta.photoCount} Photos</span> : null}
                         </div>
                       ) : meta.duration ? (
                         <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>
@@ -325,85 +372,50 @@ export default function Home() {
         )}
 
         {isAdmin && (
-          <div 
-            onClick={() => setIsPrivate(!isPrivate)}
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'space-between',
-              background: isPrivate ? 'rgba(99, 102, 241, 0.12)' : 'rgba(99, 102, 241, 0.05)', 
-              padding: '0.9rem 1.25rem', 
-              borderRadius: '16px', 
-              border: isPrivate ? '1.5px solid #6366f1' : '1px solid rgba(99, 102, 241, 0.2)', 
-              color: 'var(--foreground)',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-              userSelect: 'none'
-            }}
+          <button
+            id="privateToggle"
+            className={styles.privacy}
+            type="button"
+            role="switch"
+            aria-checked={isPrivate}
+            aria-labelledby="privacy-title"
+            aria-describedby="privacy-description"
+            disabled={!!loading || queued}
+            onClick={() => setIsPrivate(current => !current)}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '10px',
-                background: isPrivate ? '#6366f1' : 'rgba(99, 102, 241, 0.15)',
-                color: isPrivate ? '#ffffff' : '#6366f1',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transition: 'all 0.2s'
-              }}>
-                <ShieldCheck size={18} />
-              </div>
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--foreground)' }}>
-                  Download Privately <span style={{ fontSize: '0.75rem', background: '#6366f1', color: 'white', padding: '2px 6px', borderRadius: '6px', marginLeft: '4px', verticalAlign: 'middle' }}>ADMIN ONLY</span>
-                </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Hide this media from the public library (only administrators can view and stream it)
-                </div>
-              </div>
-            </div>
-
-            <input 
-              type="checkbox" 
-              id="privateToggle" 
-              checked={isPrivate} 
-              onChange={e => setIsPrivate(e.target.checked)} 
-              onClick={e => e.stopPropagation()}
-              style={{ cursor: 'pointer', width: '20px', height: '20px', accentColor: '#6366f1' }}
-            />
-          </div>
+            <span className={styles.lockIcon} aria-hidden="true"><LockKeyhole size={18} /></span>
+            <span className={styles.privacyText}>
+              <strong id="privacy-title">Private download</strong>
+              <span id="privacy-description">Only admins can view this media.</span>
+            </span>
+            <span className={styles.switchTrack} aria-hidden="true" />
+          </button>
         )}
 
         <div className={styles.actions}>
           {format === 'video' && (
-          <select 
-            value={quality} 
-            onChange={(e) => setQuality(e.target.value)}
-            disabled={fetchingQualities || availableQualities.length === 0}
-            aria-label="Video quality"
-          >
-            {fetchingQualities ? (
-              <option value="best">Loading...</option>
-            ) : availableQualities.length > 0 ? (
-              <>
-                <option value="best" style={{background: '#ffffff'}}>Best quality</option>
-                {availableQualities.map(h => (
-                  <option key={h} value={h} style={{background: '#ffffff'}}>
-                    {h >= 2160 ? `4K (${h}p)` : h >= 1440 ? `2K (${h}p)` : `${h}p`}
-                  </option>
+            <div className={styles.quality}>
+              <button type="button" popoverTarget="quality-menu" aria-label={`Video quality: ${qualityLabel(quality)}`} disabled={fetchingQualities || !!loading}>
+                {fetchingQualities ? <Loader2 size={18} className="spinner" /> : <SlidersHorizontal size={18} />}
+                {fetchingQualities ? 'Checking…' : qualityLabel(quality)}
+                <ChevronDown size={17} />
+              </button>
+              <div id="quality-menu" popover="auto" className={styles.menu}>
+                {['best', ...availableQualities.map(String)].map(value => (
+                  <button key={value} aria-pressed={quality === value} onClick={event => {
+                    setQuality(value);
+                    event.currentTarget.parentElement?.hidePopover();
+                  }}>
+                    {qualityLabel(value)} {quality === value && <Check size={16} />}
+                  </button>
                 ))}
-              </>
-            ) : (
-              <option value="best" style={{background: '#ffffff'}}>Best quality</option>
-            )}
-          </select>
-
+                {!availableQualities.length && <p>Paste a video link to see available resolutions.</p>}
+              </div>
+            </div>
           )}
-          <button onClick={() => handleDownload(format)} disabled={!!loading}>
-            {loading ? <Loader2 size={19} className="spinner" /> : <Download size={19} />}
-            {loading ? 'Adding to queue…' : 'Download'}
+          <button className={styles.download} onClick={() => handleDownload()} disabled={!!loading || queued || detecting} aria-live="polite" data-queued={queued}>
+            {queued ? <Check size={20} /> : loading || detecting ? <Loader2 size={19} className="spinner" /> : <Download size={19} />}
+            {queued ? 'Added to queue' : loading ? 'Adding to queue…' : detecting ? 'Detecting media…' : 'Download'}
             {!loading && urls.filter(u => u.trim()).length > 1 && ` (${urls.filter(u => u.trim()).length})`}
           </button>
         </div>

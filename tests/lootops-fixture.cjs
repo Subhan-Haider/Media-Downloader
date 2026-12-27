@@ -13,16 +13,11 @@ global.fetch = async (input, options = {}) => {
   if (url.pathname !== '/admin/users' && headers.has('x-api-key')) throw Error('Unexpected admin key');
   if (body.email === 'offline@example.invalid') throw Error('Offline');
   if (body.email === 'down@example.invalid') return reply({}, 500);
-  if (url.pathname === '/auth/register') {
-    if (body.email === 'duplicate@example.invalid') return reply({success:false},409);
-    if (!body.name) return reply({},400);
-    if (body.name === 'Fallback') return reply({success:true},201);
-  }
-  if (url.pathname === '/auth/login' || url.pathname === '/auth/register') {
+  if (url.pathname === '/auth/login') {
     if (body.password === 'incorrect') return reply({success:false},401);
     const uid = body.email.split('@')[0];
     const token = crypto.randomUUID();
-    profiles.set('Bearer '+token, {uid, email:body.email, name:body.name || 'Sample', role:'super'});
+    profiles.set('Bearer '+token, {uid, email:body.email, name:body.name || 'Sample', role:({owner:'super_admin', manager:'admin', sample:'guest'})[uid]});
     return reply({success:true,token,uid});
   }
   if (url.pathname === '/auth/forgot-password') return reply({success:true});

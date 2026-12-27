@@ -31,7 +31,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   const { action } = await request.json(); // 'clean_orphans' or 'remove_missing'
   

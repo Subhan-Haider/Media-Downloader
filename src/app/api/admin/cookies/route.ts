@@ -14,7 +14,7 @@ const ALLOWED_COOKIE_FILES: Record<string, string> = {
 
 // GET: returns status of each cookie file (exists / size)
 export async function GET() {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
 
   const status: Record<string, { exists: boolean; size: number; modified?: string }> = {};
@@ -34,7 +34,7 @@ export async function GET() {
 
 // POST: upload a cookie file content
 export async function POST(request: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
 
   try {
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
 
 // DELETE: remove a cookie file
 export async function DELETE(request: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
 
   try {

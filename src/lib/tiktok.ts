@@ -115,7 +115,7 @@ export async function getTikTokMedia(rawUrl: string): Promise<TikTokResult> {
         const images: string[] = photoLinks.map((l: any) => l.a || l.url || l.link).filter(Boolean);
 
         const isPhoto = images.length > 0 || url.includes('/photo/');
-        const videoLink = links.find((l: any) => l.t === 'nowatermark' || l.t === 'watermark')?.a;
+        const videoLink = links.find((l: any) => l.t === 'nowatermark')?.a;
         const audioLink = links.find((l: any) => l.t === 'audio')?.a;
 
         return {

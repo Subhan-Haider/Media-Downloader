@@ -1,3 +1,4 @@
+import { instagramImages } from '@/lib/instagram';
 import { guard, session, failure } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
 import { addToQueue, updateQueueItem, moveToLibrary, readDB, clearErrorsFromQueue, clearAllQueue, cleanupOldMedia, addFailedDownload } from '@/lib/db';
@@ -9,70 +10,6 @@ import fs from 'fs';
 import os from 'os';
 import { spawn } from 'child_process';
 import { notifyDiscord, getIp } from '@/lib/discord';
-
-const ffmpegPathGlobal = join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg' + (os.platform() === 'win32' ? '.exe' : ''));
-
-function applyWatermarkPromise(filePath: string, id: string): Promise<void> {
-  return new Promise((resolve) => {
-    const db = readDB();
-    if (db.settings?.enableWatermark === false) {
-      return resolve();
-    }
-
-    const isVideo = filePath.endsWith('.mp4') || filePath.endsWith('.mkv') || filePath.endsWith('.webm');
-    const isImage = filePath.endsWith('.jpg') || filePath.endsWith('.jpeg') || filePath.endsWith('.png') || filePath.endsWith('.webp');
-    
-    if (!isVideo && !isImage) return resolve();
-
-    const logoPath = join(process.cwd(), 'public', 'watermark.png');
-    if (!fs.existsSync(logoPath) || !fs.existsSync(ffmpegPathGlobal)) return resolve();
-
-    const position = db.settings?.watermarkPosition || 'bottom-right';
-    const opacity = db.settings?.watermarkOpacity !== undefined ? db.settings.watermarkOpacity : 1.0;
-    const size = db.settings?.watermarkSize || 120;
-
-    let overlayCoord = 'W-w-(W*0.03):H-h-(H*0.03)'; // bottom-right
-    if (position === 'bottom-left') overlayCoord = '(W*0.03):H-h-(H*0.03)';
-    else if (position === 'top-right') overlayCoord = 'W-w-(W*0.03):(H*0.03)';
-    else if (position === 'top-left') overlayCoord = '(W*0.03):(H*0.03)';
-    else if (position === 'center') overlayCoord = '(W-w)/2:(H-h)/2';
-
-    updateQueueItem(id, { progress: 'Applying Watermark (this takes time)...' });
-    const ext = filePath.split('.').pop();
-    const watermarkTemp = filePath.replace(`.${ext}`, `.watermark.${ext}`);
-
-    const watermarkArgs = [
-      '-i', filePath,
-      '-i', logoPath,
-      '-filter_complex', `[1:v]scale=-1:${size},format=rgba,colorchannelmixer=aa=${opacity}[logo];[0:v][logo]overlay=${overlayCoord}`,
-      ...(isVideo ? ['-c:a', 'copy', '-c:v', 'libx264', '-preset', 'fast'] : ['-frames:v', '1', '-update', '1']),
-      '-y',
-      watermarkTemp
-    ];
-
-    const wmProcess = spawn(ffmpegPathGlobal, watermarkArgs, { detached: true, stdio: 'ignore' });
-    
-    wmProcess.on('error', (err) => {
-      console.error('FFmpeg Spawn Error:', err);
-      updateQueueItem(id, { progress: `Watermark Failed: ${err.message}` });
-    });
-
-    wmProcess.on('close', (wmCode: number) => {
-      if (wmCode === 0 && fs.existsSync(watermarkTemp)) {
-        try { 
-          fs.unlinkSync(filePath); 
-          fs.renameSync(watermarkTemp, filePath); 
-          addLog(`Watermark applied successfully for ${id}`, 'info');
-        } catch(e: any) {
-          addLog(`File rename error after watermark: ${e.message}`, 'error');
-        }
-      } else {
-        addLog(`Watermark process failed or temp file missing. Code: ${wmCode}`, 'error');
-      }
-      resolve();
-    });
-  });
-}
 
 /**
  * Download an HLS (.m3u8) playlist using ffmpeg directly.
@@ -238,7 +175,7 @@ export async function GET(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   const urlObj = new URL(request.url);
   const id = urlObj.searchParams.get('id');
@@ -421,7 +358,6 @@ async function downloadImageUrl(id: string, imageUrl: string, userAgent: string 
     fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
     fs.writeFileSync(finalPath, buffer);
     
-    await applyWatermarkPromise(finalPath, id);
     
     updateQueueItem(id, { filename: `${id}.${ext}` });
     moveToLibrary(id);
@@ -503,7 +439,6 @@ async function startDownload(
 
     try {
       await downloadHlsWithFfmpeg(id, url, finalPath, collectedHeaders, ffmpegPath);
-      await applyWatermarkPromise(finalPath, id);
       updateQueueItem(id, {
         title: 'HLS Stream Download',
         filename: `${id}.mp4`,
@@ -568,10 +503,9 @@ async function startDownload(
         const fp = join(process.cwd(), 'data', 'library', `${id}.mp4`);
         const fpTs = join(process.cwd(), 'data', 'library', `${id}.ts`);
         const outputExists = fs.existsSync(fp) || fs.existsSync(fpTs);
-        if (code === 0 || outputExists) {
-          const resolvedPath = fs.existsSync(fp) ? fp : fpTs;
-          applyWatermarkPromise(resolvedPath, id).then(() => { moveToLibrary(id); });
-          updateQueueItem(id, { title: 'HLS Stream Download', filename: `${id}.mp4`, status: 'completed', progress: 'Completed' });
+        if (outputExists) {
+          updateQueueItem(id, { title: 'HLS Stream Download', filename: fs.existsSync(fp) ? `${id}.mp4` : `${id}.ts` });
+          moveToLibrary(id);
         } else {
           const lastLine = ytdlpStderr.trim().split('\n').pop()?.trim() || '';
           const errMsg = lastLine
@@ -667,9 +601,9 @@ async function startDownload(
 
   // --- Instagram image post special handling ---
   if (isInstagram && !isAudio) {
-    let fallbackToImageScraper = false;
+    let fallbackToImageScraper = isImage;
 
-    try {
+    if (!isImage) try {
       const metaOptions: any = { dumpJson: true, noWarnings: true, noCheckCertificates: true };
       if (hasCookies) metaOptions.cookies = igCookiesPath;
       else if (browserAuth && browserAuth !== 'none') metaOptions.cookiesFromBrowser = browserAuth;
@@ -702,66 +636,7 @@ async function startDownload(
 
     if (fallbackToImageScraper) {
       updateQueueItem(id, { progress: 'Fetching Instagram images...' });
-      let allImageUrls: string[] = [];
-
-      // 1. Try Instaloader first — handles all carousel images + private posts with cookies
-      try {
-        const { promisify } = require('util');
-        const execAsync = promisify(require('child_process').exec);
-        const urlObj = new URL(url);
-        const pathParts = urlObj.pathname.split('/').filter(Boolean);
-        const shortcodeIndex = pathParts.indexOf('p') > -1 ? pathParts.indexOf('p') + 1 : pathParts.indexOf('reel') > -1 ? pathParts.indexOf('reel') + 1 : 0;
-        const shortcode = pathParts[shortcodeIndex];
-
-        if (shortcode) {
-          const helperPath = join(/*turbopackIgnore: true*/ process.cwd(), 'instaloader_helper.py');
-          const cmd = hasCookies ? `python3 "${helperPath}" ${shortcode} "${igCookiesPath}" || python "${helperPath}" ${shortcode} "${igCookiesPath}"` : `python3 "${helperPath}" ${shortcode} || python "${helperPath}" ${shortcode}`;
-          const { stdout } = await execAsync(cmd);
-          const result = JSON.parse(stdout);
-          if (result.success && result.images && result.images.length > 0) {
-            allImageUrls = result.images;
-          }
-        }
-      } catch (e) {
-        console.error("Instaloader helper failed:", e);
-      }
-
-      // 2. yt-dlp thumbnail fallback (single image posts, uses bundled binary + cookies)
-      if (allImageUrls.length === 0) {
-        try {
-          const { promisify } = require('util');
-          const execAsync = promisify(require('child_process').exec);
-          const ytDlpBin = require('youtube-dl-exec/src/constants').YOUTUBE_DL_PATH;
-          let cmd = `"${ytDlpBin}" --print thumbnail --skip-download --no-warnings`;
-          if (hasCookies) cmd += ` --cookies "${igCookiesPath}"`;
-          else if (browserAuth && browserAuth !== 'none') cmd += ` --cookies-from-browser ${browserAuth}`;
-          cmd += ` "${url}"`;
-          const { stdout } = await execAsync(cmd);
-          if (stdout && stdout.trim()) {
-            const urls = stdout.trim().split('\n').map((l: string) => l.trim()).filter((l: string) => l.startsWith('http'));
-            if (urls.length > 0) allImageUrls = urls;
-          }
-        } catch (e) {
-          console.error("yt-dlp thumbnail fallback failed:", e);
-        }
-      }
-
-      // 3. Embed page fallback (single image, no auth required)
-      if (allImageUrls.length === 0) {
-        try {
-          const urlObj = new URL(url);
-          const embedUrl = `https://www.instagram.com${urlObj.pathname.replace(/\/$/, '')}/embed/`;
-          const response = await fetch(embedUrl, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.19045; en-US) PowerShell/5.1.19045.4412' }
-          });
-          const pageHtml = await response.text();
-          const imgMatch = pageHtml.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i) || pageHtml.match(/EmbeddedMediaImage[^>]+src="([^"]+)"/i);
-          if (imgMatch) {
-            allImageUrls = [imgMatch[1].replace(/&amp;/g, '&')];
-          }
-        } catch (e) {}
-      }
-
+      const allImageUrls = await instagramImages(url, browserAuth);
       if (allImageUrls.length === 0) {
         failItem('Could not fetch Instagram image. The post might be a private carousel or require login.');
         return;
@@ -961,7 +836,6 @@ async function startDownload(
                 const buffer = Buffer.from(await vRes.arrayBuffer());
                 fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
                 fs.writeFileSync(finalPath, buffer);
-                await applyWatermarkPromise(finalPath, id);
                 updateQueueItem(id, { filename: `${id}.mp4`, title: ttData.title, thumbnail: ttData.thumbnail, status: 'completed', progress: 'Completed' });
                 moveToLibrary(id);
                 return;
@@ -995,7 +869,6 @@ async function startDownload(
             });
             
             if (fs.existsSync(finalPath)) {
-              await applyWatermarkPromise(finalPath, id);
               updateQueueItem(id, { filename: `${id}.mp4`, title: bfData.title, thumbnail: bfData.thumbnail, status: 'completed', progress: 'Completed' });
               moveToLibrary(id);
               return;
@@ -1026,7 +899,6 @@ async function startDownload(
                   const buffer = Buffer.from(await vRes.arrayBuffer());
                   fs.mkdirSync(join(process.cwd(), 'data', 'library'), { recursive: true });
                   fs.writeFileSync(finalPath, buffer);
-                  await applyWatermarkPromise(finalPath, id);
                   updateQueueItem(id, { filename: `${id}.mp4`, title: fbData.title, thumbnail: fbData.thumbnail, status: 'completed', progress: 'Completed' });
                   moveToLibrary(id);
                   return;
@@ -1332,8 +1204,6 @@ subprocess.stderr.on('data', (data: Buffer) => {
             notifyDiscord({ event: 'large_file', title: currentTitle, url, id, type: isAudio ? 'audio' : isImage ? 'image' : 'video', fileSizeMB: sizeMB }).catch(() => {});
           }
         } catch (_) {}
-        notifyDiscord({ event: 'watermark', title: currentTitle, url, id, type: isAudio ? 'audio' : isImage ? 'image' : 'video' }).catch(() => {});
-        await applyWatermarkPromise(filePath, id);
         moveToLibrary(id);
         // 🔔 Discord: Completed notification
         const finalDb = readDB();

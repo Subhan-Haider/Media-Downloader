@@ -18,13 +18,6 @@ export interface MediaItem {
   ownerKey?: string;
 }
 
-export interface Subscription {
-  id: string;
-  url: string;
-  title: string;
-  addedAt: number;
-}
-
 export interface AccessKey {
   key: string;
   name: string;
@@ -52,11 +45,9 @@ export interface FailedDownloadItem {
 export interface DatabaseSchema {
   queue: MediaItem[];
   library: MediaItem[];
-  subscriptions: Subscription[];
   failedDownloads?: FailedDownloadItem[];
   settings: {
     autoDeleteDays: number;
-    enableWatermark?: boolean;
     themeColor?: string;
     siteTitle?: string;
     siteDescription?: string;
@@ -64,24 +55,18 @@ export interface DatabaseSchema {
     bannedIps?: string[];
     maxFileSizeMB?: number;
     sponsorHtml?: string;
-    watermarkPosition?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'center';
-    watermarkOpacity?: number;
-    watermarkSize?: number;
     proxyUrl?: string;
   };
   notificationPreferences: Record<string, boolean>;
-  admins: any[];
   accessKeys?: AccessKey[];
 }
 
 const defaultSchema: DatabaseSchema = {
   queue: [],
   library: [],
-  subscriptions: [],
   failedDownloads: [],
   settings: {
     autoDeleteDays: 2,
-    enableWatermark: true,
     themeColor: '#0070f3',
     siteTitle: 'Media Downloader',
     siteDescription: 'Download your favorite media easily.',
@@ -89,12 +74,8 @@ const defaultSchema: DatabaseSchema = {
     bannedIps: [],
     maxFileSizeMB: 500,
     sponsorHtml: '',
-    watermarkPosition: 'bottom-right',
-    watermarkOpacity: 1.0,
-    watermarkSize: 120,
   },
   notificationPreferences: {}, // empty = all enabled by default
-  admins: [],
   accessKeys: [],
 };
 
@@ -215,27 +196,6 @@ export function cleanupOldMedia() {
   if (changed) {
     writeDB(db);
   }
-}
-
-export type AdminRole = 'super' | 'full' | 'limited';
-
-export interface AdminUser {
-  uid: string;
-  email: string;
-  role: AdminRole;
-}
-
-// Legacy email-only entries cannot grant permissions in a new identity provider.
-export function getAdmins(): AdminUser[] {
-  return (readDB().admins || []).filter(a =>
-    a && typeof a.uid === 'string' && a.uid && typeof a.email === 'string' &&
-    (a.role === 'limited' || a.role === 'full'));
-}
-
-export function setAdmins(admins: AdminUser[]) {
-  const db = readDB();
-  db.admins = admins;
-  writeDB(db);
 }
 
 export function getFailedDownloads(): FailedDownloadItem[] {

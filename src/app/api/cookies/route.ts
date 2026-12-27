@@ -4,7 +4,7 @@ import fs from 'fs';
 import { join } from 'path';
 
 export async function POST(request: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   try {
     const { cookies, type } = await request.json();

@@ -13,7 +13,6 @@ export default function LibraryPage() {
   const [filter, setFilter] = useState<'All' | 'Video' | 'Audio' | 'Image'>('All');
   const [showSettings, setShowSettings] = useState(false);
   const [autoDeleteDays, setAutoDeleteDays] = useState<number>(2);
-  const [enableWatermark, setEnableWatermark] = useState<boolean>(true);
   const [repeatMode, setRepeatMode] = useState<'off' | 'one' | 'loop'>('off');
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
@@ -39,9 +38,6 @@ export default function LibraryPage() {
         const data = await res.json();
         if (data.settings) {
           setAutoDeleteDays(data.settings.autoDeleteDays);
-          if (data.settings.enableWatermark !== undefined) {
-            setEnableWatermark(data.settings.enableWatermark);
-          }
         }
       } catch(e) { }
     };
@@ -49,7 +45,7 @@ export default function LibraryPage() {
       try {
         const res = await fetch('/api/auth/me');
         const data = await res.json();
-        const canManage = data.isAdmin && data.role !== 'limited';
+        const canManage = data.isAdmin;
         setIsAdmin(canManage);
         if (canManage) fetchSettings();
         setIsSuperAdmin(data.isSuperAdmin);
@@ -62,15 +58,13 @@ export default function LibraryPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const saveSettings = async (days: number, watermark?: boolean) => {
-    const w = watermark !== undefined ? watermark : enableWatermark;
+  const saveSettings = async (days: number) => {
     setAutoDeleteDays(days);
-    setEnableWatermark(w);
     
     await fetch('/api/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ settings: { autoDeleteDays: days, enableWatermark: w } })
+      body: JSON.stringify({ settings: { autoDeleteDays: days } })
     });
   };
 
@@ -177,23 +171,6 @@ export default function LibraryPage() {
                   This affects all downloaded videos, audios, and images to save server space.
                 </p>
               </div>
-
-              <h3 style={{ margin: '0 0 1rem 0', fontSize: '1rem' }}>Processing Settings</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <input 
-                  type="checkbox" 
-                  id="watermarkToggle" 
-                  checked={enableWatermark}
-                  onChange={(e) => saveSettings(autoDeleteDays, e.target.checked)}
-                  style={{ cursor: 'pointer', width: '16px', height: '16px', accentColor: 'var(--primary)' }}
-                />
-                <label htmlFor="watermarkToggle" style={{ fontSize: '0.9rem', cursor: 'pointer' }}>
-                  Apply Watermark (Slow)
-                </label>
-              </div>
-              <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Applying watermarks requires re-encoding the entire video. Disable this if downloads are getting stuck.
-              </p>
             </div>
           )}
 

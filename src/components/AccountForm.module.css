@@ -13,3 +13,4 @@
 .card .secondary { background:#edf2f8; color:#154fa9; }
 .avatar { width:29px; height:29px; display:inline-grid; place-items:center; background:#e2ebff; color:#164995; border-radius:50%; object-fit:cover; flex-shrink:0; }
 .card .avatar { width:66px; height:66px; font-size:24px; }
+.role { color: #1255ba; background: #eaf3ff; border-radius: 20px; padding: 6px 14px; font-size: 13px; font-weight: 600; }

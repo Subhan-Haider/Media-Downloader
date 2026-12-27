@@ -1,9 +1,10 @@
 "use client";
 
+import { roleLabel } from '@/lib/roles';
 import { Avatar } from './AccountForm';
 import { account, logout, type Account } from '@/lib/account';
 import Link from 'next/link';
-import { Download, ListMusic, Tv, Rss, Settings, LogOut, Shield, Menu, X, LogIn } from 'lucide-react';
+import { Download, ListVideo, Library, Settings, LogOut, Shield, Menu, X, LogIn } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -68,16 +69,15 @@ export default function Navigation() {
 
   const profileLink = user && (
     <Link className="h-nav-item" onClick={() => setMobileOpen(false)} href="/profile" title={user.email}>
-      <Avatar user={user} /><span style={{maxWidth: 106, overflow: 'hidden', textOverflow: 'ellipsis'}}>{user.name || user.email}</span>
+      <Avatar user={user} /><span style={{display: "grid", gap: 2}}><span style={{maxWidth: 106, overflow: 'hidden', textOverflow: 'ellipsis'}}>{user.name || user.email}</span><small style={{color: "var(--primary)"}}>{roleLabel(user.role)}</small></span>
     </Link>
   );
   const navLinks = [
     { href: '/', icon: <Download size={17} />, label: 'Download' },
-    { href: '/queue', icon: <ListMusic size={17} />, label: 'Queue' },
-    { href: '/library', icon: <Tv size={17} />, label: 'Library' },
-    { href: '/subscriptions', icon: <Rss size={17} />, label: 'Subscriptions' },
+    { href: '/queue', icon: <ListVideo size={17} />, label: 'Queue' },
+    { href: '/library', icon: <Library size={17} />, label: 'Library' },
     ...(isAdmin ? [
-      ...(user?.role === 'limited' ? [] : [{ href: '/settings', icon: <Settings size={17} />, label: 'Settings' }]),
+      { href: '/settings', icon: <Settings size={17} />, label: 'Settings' },
       { href: '/admin', icon: <Shield size={17} />, label: 'Admin' },
     ] : []),
   ];
@@ -209,22 +209,27 @@ export default function Navigation() {
           font-size: 0.95rem;
         }
 
-        @media (max-width: 1160px) {
+        @media (max-width: 960px) {
           .header-nav { display: none; }
           .mobile-burger { display: flex; }
         }
+        @media (min-width: 961px) and (max-width: 1280px) {
+          .header-nav .h-nav-item { padding-inline: 8px; }
+          .header-nav:has(a[href="/admin"]) { display: none; }
+          .header-inner:has(a[href="/admin"]) .mobile-burger { display: flex; }
+        }
         .brand-mark { filter: drop-shadow(0 3px 5px #12469124); }
         .logo-text { letter-spacing: -.055em; }
-        .logo-text span { color: inherit; }
+        .logo-text span { color: #1765dc; }
         .site-header { height: 82px; }
         .site-header:not(.scrolled):has(+ .landing) {
-          background: transparent;
-          border-color: transparent;
+          background: #ffffffad;
+          border-color: #ffffff80;
         }
         .h-nav-item { color: #344966; border-radius: 12px; }
-        .h-nav-item.active { color: #1049ac; background: #ffffffad; box-shadow: 0 1px 5px #21396012; }
+        .h-nav-item.active { color: #125dcf; background: #e2efff; font-weight: 600; }
         .header-nav a[href="/login"] {
-          background: #112949; color: white !important; padding-inline: 19px; margin-left: 16px;
+          background: #ffffffcc; box-shadow: 0 2px 8px #19376310; color: #153963 !important; padding-inline: 19px; margin-left: 16px;
         }
         @media(max-width: 640px) {
           .site-header { height: 68px; padding-inline: 18px; }
@@ -246,7 +251,7 @@ export default function Navigation() {
               }
             }}
           >
-            <img className="brand-mark" src="/logo.svg" width={38} height={38} alt="" />
+            <img className="brand-mark" src="/lootops.png" width={38} height={38} alt="" />
             <span className="logo-text">Media<span>Load</span></span>
           </Link>
 

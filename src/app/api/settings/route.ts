@@ -4,24 +4,24 @@ import { readDB, writeDB } from '@/lib/db';
 import { notifyDiscord } from '@/lib/discord';
 
 export async function GET() {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   const db = readDB();
   return NextResponse.json({ 
-    settings: db.settings || { autoDeleteDays: 2, enableWatermark: true },
+    settings: db.settings || { autoDeleteDays: 2 },
     accessKeysRequired: db.accessKeys && db.accessKeys.length > 0
   });
 }
 
 export async function POST(req: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   try {
     const { settings } = await req.json();
     const db = readDB();
     
     if (!db.settings) {
-      db.settings = { autoDeleteDays: 2, enableWatermark: true };
+      db.settings = { autoDeleteDays: 2 };
     }
     
     if (typeof settings?.autoDeleteDays === 'number') {
@@ -41,19 +41,6 @@ export async function POST(req: Request) {
       }).catch(() => {});
     }
 
-    if (typeof settings?.enableWatermark === 'boolean') {
-      db.settings.enableWatermark = settings.enableWatermark;
-      
-      notifyDiscord({
-        event: 'settings_changed',
-        title: 'Watermark setting updated',
-        url: '',
-        id: 'settings',
-        settingKey: 'enableWatermark',
-        settingValue: settings.enableWatermark ? 'Enabled' : 'Disabled',
-      }).catch(() => {});
-    }
-
     if (settings?.themeColor !== undefined) db.settings.themeColor = settings.themeColor;
     if (settings?.siteTitle !== undefined) db.settings.siteTitle = settings.siteTitle;
     if (settings?.siteDescription !== undefined) db.settings.siteDescription = settings.siteDescription;
@@ -63,9 +50,6 @@ export async function POST(req: Request) {
     if (settings?.maxFileSizeMB !== undefined) db.settings.maxFileSizeMB = settings.maxFileSizeMB;
     if (settings?.sponsorHtml !== undefined) db.settings.sponsorHtml = settings.sponsorHtml;
 
-    if (settings?.watermarkPosition !== undefined) db.settings.watermarkPosition = settings.watermarkPosition;
-    if (settings?.watermarkOpacity !== undefined) db.settings.watermarkOpacity = settings.watermarkOpacity;
-    if (settings?.watermarkSize !== undefined) db.settings.watermarkSize = settings.watermarkSize;
     
     writeDB(db);
     return NextResponse.json({ success: true, settings: db.settings });

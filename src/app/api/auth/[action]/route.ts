@@ -17,7 +17,7 @@ export async function POST(request: Request, ctx: Context) {
   try {
     const { action } = await ctx.params;
     if (action === 'logout') return clearSession(json({ success: true }));
-    if (!['login','register','forgot-password'].includes(action)) return json({}, 404);
+    if (!['login','forgot-password'].includes(action)) return json({}, 404);
     const data = await input(request);
     const email = typeof data.email === 'string' ? data.email.trim() : '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw invalid('Enter a valid email address.');
@@ -28,17 +28,7 @@ export async function POST(request: Request, ctx: Context) {
     const password = data.password;
     if (typeof password !== 'string' || !password) throw invalid('Enter your password.');
     const credentials = { email, password };
-    let token: unknown;
-    if (action === 'register') {
-      token = record(await loot('/auth/register', 'POST', { ...credentials, name: nameField(data.name) }))?.token;
-    }
-    if (!token) {
-      try { token = record(await loot('/auth/login', 'POST', credentials))?.token; }
-      catch (error) {
-        if (action === 'register') throw invalid('Registration submitted. Please sign in to continue.');
-        throw error;
-      }
-    }
+    const token = record(await loot('/auth/login', 'POST', credentials))?.token;
     if (typeof token !== 'string' || !token || token.length > 3800) throw new AuthError(502, 'LootOps did not return a usable session.');
     return await profileResponse(token, true);
   } catch (error) { return failure(error); }

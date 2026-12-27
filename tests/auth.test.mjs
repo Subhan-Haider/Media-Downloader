@@ -13,7 +13,7 @@ before(async () => {
   portFinder.close();
   base = 'http://127.0.0.1:' + port;
   server = spawn(process.execPath,['--require','./tests/lootops-fixture.cjs','node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],{
-    env:{...process.env,NODE_ENV:'production',APP_ORIGIN:'',LOOTOPS_ADMIN_UIDS:'owner',LOOTOPS_ADMIN_API_KEY:randomUUID()},
+    env:{...process.env,NODE_ENV:'production',APP_ORIGIN:'',LOOTOPS_ADMIN_API_KEY:randomUUID()},
     stdio:'ignore',windowsHide:true
   });
   for (let i=0;i<100;i++) {
@@ -34,15 +34,21 @@ async function login(email=credentials.email) {
   assert.ok(!('token' in await r.json()));
   return header.split(';')[0];
 }
-test('registration with token and registration requiring login',async()=>{
-  for (const name of ['Sample','Fallback']) {
-    const r = await send('/api/auth/register',{...credentials,name});
-    assert.equal(r.status,200);
-    assert.equal((await r.json()).email,credentials.email);
+test('registration is disabled', async()=>{
+  assert.equal((await send('/register')).status,404);
+  assert.equal((await send('/api/auth/register',credentials)).status,404);
+});
+test('LootOps determines administrative access', async()=>{
+  for (const [uid,role] of [['owner','super'],['manager','admin'],['sample','guest'],['unknown','guest']]) {
+    const cookie = await login(uid+'@example.invalid');
+    const me = await (await send('/api/auth/me',null,cookie)).json();
+    assert.equal(me.role,role);
+    assert.equal(me.isSuperAdmin,role === 'super');
+    assert.equal(me.isAdmin,role !== 'guest');
+    assert.equal((await send('/api/admin/users',null,cookie)).status,role === 'guest' ? 403 : 200);
   }
 });
-test('invalid input, duplicate account and incorrect password', async()=>{
-  assert.equal((await send('/api/auth/register',{...credentials,name:'Sample',email:'duplicate@example.invalid'})).status,409);
+test('invalid input and incorrect password', async()=>{
   assert.equal((await send('/api/auth/login',{...credentials,email:'bad'})).status,400);
   assert.equal((await send('/api/auth/login',{...credentials,password:'incorrect'})).status,400);
 });

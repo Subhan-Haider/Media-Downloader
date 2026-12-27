@@ -24,7 +24,7 @@ export default function QueuePage() {
       try {
         const res = await fetch('/api/auth/me');
         const data = await res.json();
-        setIsAdmin(data.isAdmin && data.role !== 'limited');
+        setIsAdmin(data.isAdmin);
       } catch (e) {}
     };
 

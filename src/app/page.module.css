@@ -7,22 +7,22 @@
   display: flex;
   align-items: center;
   flex-direction: column;
-  padding: clamp(128px, 21svh, 245px) 18px 120px;
+  padding: clamp(128px, 22svh, 245px) 18px 120px;
 }
 .hero header { text-align: center; margin-bottom: 38px; }
-.hero h1 { font-size: clamp(48px, 6.1vw, 92px); font-weight: 600; letter-spacing: -.075em; line-height: 1.04; }
-.hero h1 span { font: italic 1.07em/1 Georgia, serif; letter-spacing: -.059em; color: #164995; }
+.hero h1 { font-size: clamp(34px, 5vw, 72px); font-weight: 600; letter-spacing: -.055em; line-height: 1.04; }
+.hero h1 span { color: #1665df; }
 .hero header p { font-size: clamp(16px,1.35vw,19px); color: #405772; margin-top: 18px; line-height: 1.55; letter-spacing: -.02em; }
 .panel, .lock {
-  width: min(100%, 675px);
-  background: #fffffff5;
+  width: min(100%, 680px);
+  background: #fffffffa;
   border: 1px solid white;
-  padding: 26px;
-  border-radius: 26px;
-  box-shadow: 0 0 0 6px #ffffff48, 0 24px 70px -16px #0a38734a, 0 3px 8px #163b6510;
+  padding: 24px;
+  border-radius: 24px;
+  box-shadow: 0 24px 70px -16px #0a38734a, 0 3px 8px #163b6510;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 .lock { max-width: 500px; text-align: center; }
 .lock input { min-width: 0; }
@@ -40,15 +40,15 @@
   min-height: 36px;
   transition: background .16s, color .16s;
 }
-.formats { background: #edf2f8; border-radius: 13px; padding: 4px; gap: 2px; }
+.formats { background: #f0f5fb; border-radius: 13px; padding: 4px; gap: 2px; }
 .formats button { text-transform: capitalize; padding: 0 16px; border-radius: 10px; }
-.formats [aria-pressed=true] { background: white; box-shadow: 0 1px 5px #132c5224; color: #114fc3; }
+.formats [aria-pressed=true] { background: #1967e7; box-shadow: 0 2px 5px #125bc12b; color: white; }
 .row > button { padding-inline: 8px; color: #154fa9; }
-.panel button:hover { color: #0c47a7; }
+.panel button:not([aria-pressed=true]):hover { color: #0c47a7; }
 .links { display: grid; gap: 10px; }
 .links > div > svg { position: absolute; left: 18px; color: #68809d; }
 .input {
-  width: 100%; min-width: 0; height: 66px;
+  width: 100%; min-width: 0; height: 62px;
   font: inherit; font-size: 17px; color: inherit;
   padding: 0 62px 0 50px;
   background: white;
@@ -60,40 +60,162 @@
 .input:placeholder-shown { padding-right: 96px; }
 .panel .paste { position: absolute; right: 12px; background: #f0f4fa; border-radius: 9px; padding: 0 12px; }
 .panel .paste:hover { background: #e3edff; }
+.input:focus {
+  outline: none;
+  border-color: #5597fb;
+  box-shadow: 0 0 0 4px #eaf3ff;
+}
+.error {
+  color: #a82e40;
+  font-size: 14px;
+  background: #fff2f3;
+  border-radius: 12px;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
 .actions { gap: 14px; }
-.actions > * { height: 52px; border-radius: 13px; cursor: pointer; }
-.actions select { width: 36%; padding-inline: 16px; color: #273d5b; opacity: 1; background: white; font-size: 15px; font-weight: 500; border: 1px solid #d3ddea; }
-.actions select:disabled { cursor: default; }
-.actions button { flex: 1; color: white; font-size: 16px; background: linear-gradient(#2769eb,#1151ce); box-shadow: inset 0 1px 2px #ffffff5e, 0 4px 9px #0e52d224; }
-.actions button:hover { color: white; filter: brightness(.94); }
+.quality { width: 36%; }
+.quality > button, .actions .download {
+  width: 100%;
+  height: 52px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.quality > button {
+  anchor-name: --quality;
+  border: 1px solid #d5e0ee;
+  padding: 0 16px;
+  background: #f8faff;
+  color: #243e60;
+  gap: 10px;
+}
+.quality > button svg:last-child { margin-left: auto; }
+.quality > button:hover, .menu button:hover { background: #edf5ff; }
+.menu {
+  margin: auto;
+  width: min(240px,90vw);
+  border: 1px solid #dae5f1;
+  padding: 6px;
+  border-radius: 16px;
+  box-shadow: 0 12px 36px #12386a26;
+  max-height: min(290px,45svh);
+}
+@supports (top: anchor(bottom)) {
+  .menu {
+    position-anchor: --quality;
+    inset: auto;
+    left: anchor(left);
+    top: calc(anchor(bottom) + 6px);
+    margin: 0;
+    position-try-fallbacks: flip-block;
+  }
+}
+.menu button {
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+.menu [aria-pressed=true] { background: #eaf3ff; color: #135dcf; }
+.menu p { padding: 10px 12px; font-size: 13px; color: var(--text-muted); }
+.actions .download {
+  flex: 1;
+  color: white;
+  background: linear-gradient(115deg,#2579fa,#1358da);
+  box-shadow: inset 0 1px 1px #ffffff40, 0 4px 10px #0c5bdb26;
+  font-size: 16px;
+  transition: transform .18s, box-shadow .18s;
+}
+.actions .download:not(:disabled):hover {
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 15px #0c5bdb40;
+}
+.actions .download:disabled { opacity: 1; color: white; cursor: progress; }
+.actions .download[data-queued=true] { background: #087e68; }
+.hero header p { text-wrap: balance; }
 @media(max-width: 760px) {
   .home { background-size: cover, auto 100%; }
-  .hero { padding-block: 122px 110px; }
-  .hero header { margin-bottom: 30px; }
-  .hero header p { max-width: 330px; margin-inline: auto; }
-  .panel, .lock { padding: 16px; gap: 14px; border-radius: 21px; }
+  .hero { padding: max(116px,18svh) 14px 110px; }
+  .hero header { margin-bottom: 26px; }
+  .hero header p { max-width: 330px; margin: 12px auto 0; }
+  .panel, .lock { padding: 16px; gap: 14px; border-radius: 20px; }
   .formats button { padding-inline: 9px; }
   .lock > div { flex-direction: column; }
   .lock button { min-height: 44px; }
+  .quality { width: 43%; }
 }
-@media(max-width: 490px) {
-  .home { background-size: cover, 185% 100%; }
-  .hero h1 span { display: block; }
-  .row { flex-wrap: wrap; }
+@media(max-width: 520px) {
+  .home { background-size: cover, 190% 100%; }
+  .row { flex-wrap: wrap; gap: 6px; }
   .formats { width: 100%; }
   .formats button { flex: 1; padding: 0; gap: 5px; font-size: 13px; }
-  .row > button { padding: 0 3px; min-height: 30px; }
-  .input { font-size: 16px; padding-left: 39px; height: 57px; }
+  .row > button { margin-left: auto; padding: 0 3px; min-height: 32px; }
+  .links { margin-top: -8px; }
+  .input { font-size: 16px; padding-left: 39px; height: 56px; }
   .links > div > svg { left: 12px; }
   .panel .paste { padding-inline: 8px; right: 8px; }
-  .actions { gap: 8px; }
-  .actions select { padding-inline: 5px; width: 43%; font-size: 13px; }
-  .actions button { font-size: 14px; gap: 5px; }
+  .actions { gap: 10px; flex-direction: column; }
+  .quality, .actions .download { width: 100%; flex: none; }
+  .quality > button { height: 46px; }
+  .panel img { max-width: 28%; height: auto !important; }
 }
 @media(max-width: 370px) {
   .formats svg, .paste svg { display: none; }
   .input:placeholder-shown { padding-right: 66px; }
-  .actions { flex-direction: column; }
-  .actions > * { width: 100% !important; min-height: 46px; }
 }
-.hero header p { text-wrap: balance; }
+
+.panel .privacy {
+  --switch-color: #1767e8;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 12px;
+  padding: 12px 16px;
+  color: var(--foreground);
+  background: #f7faff;
+  border: 1px solid #e0e9f5;
+  border-radius: 15px;
+  transition: background .18s, border-color .18s;
+}
+.panel .privacy:not(:disabled):hover { border-color: #b5d2fc; color: var(--foreground); }
+.panel .privacy[aria-checked=true] { background: #edf5ff; border-color: #abcdfb; }
+.lockIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: #155bc7;
+  background: #e5efff;
+  transition: color .18s, background .18s;
+}
+.privacyText { display: grid; gap: 2px; line-height: 1.35; }
+.privacyText strong { font-weight: 600; font-size: 15px; }
+.privacyText span { color: #526782; font-size: 13px; font-weight: 400; letter-spacing: 0; }
+.switchTrack {
+  flex: 0 0 42px;
+  margin-left: auto;
+  border-radius: 24px;
+  background: #8193ab;
+  padding: 3px;
+  transition: background .18s;
+}
+.switchTrack::after {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #15366233;
+  transition: transform .18s;
+}
+.privacy[aria-checked=true] :is(.switchTrack, .lockIcon) { background: var(--switch-color); color: white; }
+.privacy[aria-checked=true] .switchTrack::after { transform: translateX(18px); }
+@media(max-width: 520px) {
+  .panel .privacy { padding: 12px 10px; gap: 9px; }
+  .privacyText strong { font-size: 14px; }
+  .privacyText span { font-size: 12px; }
+  .lockIcon { flex-basis: 30px; height: 32px; }
+}

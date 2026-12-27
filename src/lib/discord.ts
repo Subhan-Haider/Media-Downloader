@@ -1,6 +1,6 @@
 /**
  * Discord Webhook Notifier
- * Sends rich embed notifications for all server events — downloads, visitors, library, subscriptions.
+ * Sends rich embed notifications for all server events — downloads, visitors, library.
  */
 import { readDB } from '@/lib/db';
 
@@ -10,7 +10,6 @@ const COLORS: Record<string, number> = {
   // Download lifecycle
   queued:              0x5865F2,
   started:             0xF59E0B,
-  watermark:           0x8B5CF6,
   completed:           0x22C55E,
   error:               0xEF4444,
   cancelled:           0x6B7280,
@@ -42,10 +41,6 @@ const COLORS: Record<string, number> = {
   subtitles_embedded:  0xF472B6,
   rate_limit_error:    0xDC2626,
   browser_auth_used:   0x78716C,
-  // Subscriptions
-  subscription_added:  0x22C55E,
-  subscription_removed:0xEF4444,
-  subscriptions_synced:0x3B82F6,
   // Settings
   settings_changed:    0x64748B,
 };
@@ -102,11 +97,7 @@ interface NotifyOptions {
   visitorDevice?: string;
   visitorCountry?: string;
   referer?: string;
-  // Subscription / playlist info
-  subCount?: number;
   playlistCount?: number;
-  channelName?: string;
-  newVideoCount?: number;
   // Settings
   settingKey?: string;
   settingValue?: string;
@@ -134,7 +125,6 @@ export async function notifyDiscord(opts: NotifyOptions): Promise<void> {
     // Download lifecycle
     queued:               `${icon} New Download Queued`,
     started:              `${icon} Download Started`,
-    watermark:            `💧 Applying Watermark`,
     completed:            `${icon} Download Completed ✅`,
     error:                `❌ Download Failed`,
     cancelled:            `🚫 Download Cancelled`,
@@ -162,10 +152,6 @@ export async function notifyDiscord(opts: NotifyOptions): Promise<void> {
     subtitles_embedded:   `💬 Subtitles Embedded`,
     rate_limit_error:     `🚦 Rate Limit Hit`,
     browser_auth_used:    `🍪 Browser Cookies Used for Auth`,
-    // Subscriptions
-    subscription_added:   `➕ Channel Subscribed`,
-    subscription_removed: `➖ Channel Unsubscribed`,
-    subscriptions_synced: `🔄 Subscriptions Synced`,
     // Settings
     settings_changed:     `⚙️ Settings Updated`,
   };
@@ -173,7 +159,7 @@ export async function notifyDiscord(opts: NotifyOptions): Promise<void> {
   const fields: Array<{ name: string; value: string; inline?: boolean }> = [];
 
   // Source URL for download/lookup events
-  if (opts.url && !['share_visit','file_download','media_streamed','media_not_found','file_deleted','library_cleared','subscription_added','subscription_removed','subscriptions_synced','settings_changed'].includes(opts.event)) {
+  if (opts.url && !['share_visit','file_download','media_streamed','media_not_found','file_deleted','library_cleared','settings_changed'].includes(opts.event)) {
     fields.push({ name: '- Source URL', value: `[Open Link](${opts.url})`, inline: false });
   }
 
@@ -210,16 +196,6 @@ export async function notifyDiscord(opts: NotifyOptions): Promise<void> {
   // Playlist info
   if (opts.playlistCount !== undefined) {
     fields.push({ name: '📋 Items in Playlist', value: `${opts.playlistCount}`, inline: true });
-  }
-  // Subscription info
-  if (opts.channelName) {
-    fields.push({ name: '📡 Channel', value: opts.channelName, inline: true });
-  }
-  if (opts.newVideoCount !== undefined) {
-    fields.push({ name: '🆕 New Videos Queued', value: `${opts.newVideoCount}`, inline: true });
-  }
-  if (opts.subCount !== undefined) {
-    fields.push({ name: '📋 Total Subscriptions', value: `${opts.subCount}`, inline: true });
   }
   // Settings
   if (opts.settingKey) {

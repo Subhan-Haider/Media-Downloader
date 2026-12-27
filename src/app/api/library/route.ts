@@ -50,7 +50,7 @@ export async function GET(request: Request) {
 }
 
 export async function DELETE() {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   const fs = require('fs');
   const path = require('path');

@@ -124,7 +124,7 @@ export async function GET(
 }
 
 export async function DELETE(request: Request, context: any) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   const params = await context.params;
   const id = params.id;
@@ -161,7 +161,7 @@ export async function DELETE(request: Request, context: any) {
 }
 
 export async function PATCH(request: Request, context: any) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   try {
     const params = await context.params;

@@ -20,7 +20,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '',
     '/library',
     '/queue',
-    '/subscriptions',
     '/privacy',
     '/terms',
     '/about',

@@ -20,7 +20,7 @@ export async function GET() {
 
 // POST: Retry, delete, or clear failed downloads
 export async function POST(request: Request) {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
 
   try {

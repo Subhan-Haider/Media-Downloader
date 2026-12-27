@@ -1,7 +1,7 @@
 import { failure, guard, json, loot, record } from '@/lib/lootops';
 
 export async function GET() {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   try {
     const data = await loot('/admin/users?limit=50');

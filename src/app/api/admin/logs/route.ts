@@ -9,7 +9,7 @@ export async function GET() {
 }
 
 export async function DELETE() {
-  const denied = await guard(true);
+  const denied = await guard();
   if (denied) return denied;
   clearLogs();
   return NextResponse.json({ success: true });
