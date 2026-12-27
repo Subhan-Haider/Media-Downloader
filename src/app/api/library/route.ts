@@ -1,10 +1,8 @@
+import { guard, session, failure } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
 import { readDB, cleanupOldMedia } from '@/lib/db';
 import { notifyDiscord } from '@/lib/discord';
 
-import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
-import { getAdmins } from '@/lib/db';
 
 export async function GET(request: Request) {
   cleanupOldMedia();
@@ -13,27 +11,16 @@ export async function GET(request: Request) {
   const urlObj = new URL(request.url);
   const accessKey = urlObj.searchParams.get('accessKey');
   
-  let isAdmin = false;
-  let userEmail: string | null = null;
-  try {
-    const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
-    if (session) {
-      const decodedToken = await adminAuth.verifySessionCookie(session);
-      userEmail = decodedToken.email || null;
-      
-      const admins = getAdmins();
-      if (userEmail && admins.some(a => a.email.toLowerCase() === (userEmail as string).toLowerCase())) {
-        isAdmin = true;
-      }
-    }
-  } catch (e) {}
+  let user;
+  try { user = await session(); } catch (error) { return failure(error); }
+  const userEmail = user?.email;
+  const isAdmin = user?.isAdmin;
 
   let filteredLibrary = db.library;
   if (!isAdmin) {
     if (accessKey) {
       const keyObj = db.accessKeys?.find(k => k.key === accessKey);
-      // Secure it: if claimed, verify the userEmail matches
+      if (!keyObj?.ownerEmail || keyObj.isActive === false) return NextResponse.json({error: 'Access denied'}, {status: 403});
       if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
         const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
         if (!isAllowed) {
@@ -44,12 +31,12 @@ export async function GET(request: Request) {
     } else {
       // Global library requested by non-admin
       filteredLibrary = db.library.filter(item => {
-        if (!item.isPrivate) return true;
+        if (!item.isPrivate && !item.ownerKey) return true;
         // If it is private, check if the user has access to its ownerKey space
         if (item.ownerKey) {
           const keyObj = db.accessKeys?.find(k => k.key === item.ownerKey);
           if (!keyObj) return false;
-          if (!keyObj.ownerEmail) return true; // Unclaimed space
+          if (!keyObj.ownerEmail || keyObj.isActive === false) return false;
           if (keyObj.ownerEmail.toLowerCase() === userEmail?.toLowerCase()) return true;
           const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
           if (isAllowed) return true;
@@ -63,6 +50,8 @@ export async function GET(request: Request) {
 }
 
 export async function DELETE() {
+  const denied = await guard(true);
+  if (denied) return denied;
   const fs = require('fs');
   const path = require('path');
   const { readDB, writeDB } = require('@/lib/db');

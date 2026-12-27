@@ -35,6 +35,8 @@ export default function AdminDashboard() {
   const [authLoaded, setAuthLoaded] = useState(false);
 
   // User Management
+  const [directoryError, setDirectoryError] = useState('');
+  const [newUid, setNewUid] = useState('');
   const [users, setUsers] = useState<any[]>([]);
 
   // Access Keys
@@ -175,8 +177,9 @@ export default function AdminDashboard() {
     try {
       const res = await fetch('/api/admin/users');
       const data = await res.json();
+      setDirectoryError(res.ok ? '' : data.error);
       setUsers(data.users || []);
-    } catch (e) {}
+    } catch { setDirectoryError('Directory unavailable.'); }
   };
 
   const fetchSettings = async () => {
@@ -255,42 +258,16 @@ export default function AdminDashboard() {
       const res = await fetch('/api/admin/whitelist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, email, role })
+        body: JSON.stringify({ action, email, role, uid: newUid })
       });
       const data = await res.json();
       if (data.error) alert(data.error);
       else setAdmins(data.admins);
       setNewAdminEmail('');
+      setNewUid('');
       fetchUsers(); // Refresh users list too
     } catch (e) {
       alert('Failed to update admins');
-    }
-  };
-
-  const handleUserAction = async (action: 'disable_2fa' | 'change_email' | 'delete' | 'toggle_2fa_requirement', email: string) => {
-    let newEmail = undefined;
-    if (action === 'delete' && !confirm(`Are you sure you want to completely delete ${email}?`)) return;
-    if (action === 'disable_2fa' && !confirm(`Are you sure you want to disable 2FA for ${email}?`)) return;
-    if (action === 'change_email') {
-      newEmail = prompt(`Enter new email for ${email}:`);
-      if (!newEmail) return;
-    }
-
-    try {
-      const res = await fetch('/api/admin/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, email, newEmail })
-      });
-      const data = await res.json();
-      if (data.error) alert(data.error);
-      else {
-        fetchUsers();
-        fetchAdmins();
-        fetchKeys();
-      }
-    } catch (e) {
-      alert('Failed to manage user');
     }
   };
 
@@ -434,17 +411,17 @@ export default function AdminDashboard() {
     setTimeout(() => setCopiedUrl(null), 2000);
   };
 
-  const hasAdminAccess = isAdmin || userRole === 'super' || userRole === 'full' || isSuperAdmin;
+  const hasAdminAccess = isAdmin && (userRole === 'super' || userRole === 'full');
   const hasSuperAdminAccess = isSuperAdmin || userRole === 'super';
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto', color: 'var(--text-primary)' }}>
+    <div className="admin-workspace">
       {/* Header & Status */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <ShieldAlert size={32} color="var(--primary)" />
           <div>
-            <h1 style={{ fontSize: '2rem', margin: 0, lineHeight: 1.2 }}>Admin Dashboard</h1>
+            <h1 style={{ fontSize: '2rem', margin: 0, lineHeight: 1.2 }}>Admin dashboard</h1>
             <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>System metrics, queue health, cookies, and access control</p>
           </div>
         </div>
@@ -1253,13 +1230,14 @@ export default function AdminDashboard() {
               <h3 style={{ margin: 0 }}>Admin Whitelist</h3>
             </div>
             <p style={{ margin: '0 0 1.5rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              Users in this list can access the Admin Dashboard and change system settings via Google Login.
+              Super admins can delegate MediaLoad access to a LootOps UID and matching email.
             </p>
 
-            <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
+            {isSuperAdmin && <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:16}}>
+              <input placeholder="LootOps UID" aria-label="LootOps UID" value={newUid} onChange={e => setNewUid(e.target.value)} style={{padding:12,border:'1px solid var(--border)',borderRadius:8}}/>
               <input 
                 type="email" 
-                placeholder="user@gmail.com" 
+                placeholder="LootOps email"
                 value={newAdminEmail}
                 onChange={e => setNewAdminEmail(e.target.value)}
                 style={{ flex: 1, padding: '0.7rem 1rem', borderRadius: '8px', border: '1px solid var(--border)', background: '#ffffff', color: '#111' }}
@@ -1274,14 +1252,13 @@ export default function AdminDashboard() {
               </select>
               <button 
                 onClick={() => handleAdminAction('add', newAdminEmail, newAdminRole)}
-                disabled={!newAdminEmail.includes('@')}
+                disabled={!newUid.trim() || !newAdminEmail.includes('@')}
                 style={{ padding: '0.7rem 1.5rem', borderRadius: '8px', border: 'none', background: 'var(--primary)', color: 'white', cursor: 'pointer', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '8px' }}
               >
                 <UserPlus size={18} />
                 Add Admin
               </button>
-            </div>
-
+            </div>}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {admins.map(admin => (
                 <div key={admin.email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.8rem 1rem', background: '#ffffff', borderRadius: '8px', border: '1px solid var(--border)' }}>
@@ -1291,7 +1268,7 @@ export default function AdminDashboard() {
                     {admin.role === 'full' && <span style={{ color: '#10b981', fontSize: '0.8rem', marginLeft: '8px', fontWeight: 700 }}>(FULL ADMIN)</span>}
                     {admin.role === 'limited' && <span style={{ color: '#f59e0b', fontSize: '0.8rem', marginLeft: '8px', fontWeight: 700 }}>(LIMITED ADMIN)</span>}
                   </span>
-                  {admin.role !== 'super' && (
+                  {isSuperAdmin && admin.role !== 'super' && (
                     <button 
                       onClick={() => handleAdminAction('remove', admin.email)}
                       title="Remove Admin"
@@ -1317,65 +1294,16 @@ export default function AdminDashboard() {
               <h3 style={{ margin: 0 }}>Registered Users</h3>
             </div>
             <p style={{ margin: '0 0 1.5rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              Manage all registered accounts, change emails, and disable 2FA if users lose access.
+              LootOps directory · Up to 50 accounts
             </p>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {users.map(u => (
-                <div key={u.email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.8rem 1rem', background: '#ffffff', borderRadius: '8px', border: '1px solid var(--border)' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {u.email} 
-                      {u.role === 'super' && <span style={{ color: 'var(--primary)', fontSize: '0.7rem', fontWeight: 700 }}>(SUPER ADMIN)</span>}
-                      {u.role === 'full' && <span style={{ color: '#10b981', fontSize: '0.7rem', fontWeight: 700 }}>(FULL ADMIN)</span>}
-                      {u.role === 'limited' && <span style={{ color: '#f59e0b', fontSize: '0.7rem', fontWeight: 700 }}>(LIMITED ADMIN)</span>}
-                      {u.role === 'regular' && <span style={{ color: '#8b5cf6', fontSize: '0.7rem', fontWeight: 700 }}>(USER)</span>}
-                    </span>
-                    <span style={{ fontSize: '0.75rem', color: u.totpEnabled ? '#10b981' : (u.totpRequired ? '#ef4444' : '#9ca3af') }}>
-                      2FA: {u.totpEnabled ? 'Active' : (u.totpRequired ? 'Required (Pending Setup)' : 'Bypassed')}
-                    </span>
-                  </div>
-                  
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    {u.totpEnabled && (
-                      <button 
-                        onClick={() => handleUserAction('disable_2fa', u.email)}
-                        style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', color: '#f59e0b', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem' }}
-                        title="Disable 2FA"
-                      >
-                        Disable 2FA
-                      </button>
-                    )}
-                    <button 
-                      onClick={() => handleUserAction('toggle_2fa_requirement', u.email)}
-                      style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', color: u.totpRequired ? '#f59e0b' : '#10b981', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem' }}
-                      title={u.totpRequired ? "Make 2FA optional for this user" : "Force this user to set up 2FA"}
-                    >
-                      {u.totpRequired ? "Don't Require 2FA" : "Require 2FA"}
-                    </button>
-                    {u.role !== 'super' && (
-                      <button 
-                        onClick={() => handleUserAction('change_email', u.email)}
-                        style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--primary)', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem' }}
-                        title="Change Email"
-                      >
-                        Change Email
-                      </button>
-                    )}
-                    {u.role !== 'super' && (
-                      <button 
-                        onClick={() => handleUserAction('delete', u.email)}
-                        style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', color: '#ef4444', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem' }}
-                        title="Delete User"
-                      >
-                        Delete
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {users.length === 0 && <p style={{ color: 'var(--text-muted)' }}>No users found.</p>}
-            </div>
+            {directoryError && <p role="alert">{directoryError}</p>}
+            {users.map(u => (
+              <div key={u.uid || u.email} style={{padding:16,borderBottom:'1px solid var(--border)'}}>
+                <strong>{u.name || u.email}</strong> {u.email} {u.role}
+                <div>{u.uid}</div>
+              </div>
+            ))}
+            {!directoryError && !users.length && <p>No users found.</p>}
           </div>
         </div>
       )}

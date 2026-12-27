@@ -26,12 +26,9 @@ export default function Home() {
   useEffect(() => {
     const fetchAuthAndSettings = async () => {
       try {
-        const [authRes, settingsRes] = await Promise.all([
-          fetch('/api/auth/me', { cache: 'no-store' }),
-          fetch('/api/settings', { cache: 'no-store' })
-        ]);
+        const authRes = await fetch('/api/auth/me', { cache: 'no-store' });
         const authData = await authRes.json();
-        const settingsData = await settingsRes.json();
+        const settingsData = authData;
         
         setIsAdmin(!!authData.isAdmin);
         setAccessKeysRequired(!!settingsData.accessKeysRequired);
@@ -42,7 +39,7 @@ export default function Home() {
         // If we have an access key saved in local storage, use it
         const savedKey = localStorage.getItem('accessKey');
         if (savedKey && settingsData.accessKeysRequired && !authData.isAdmin) {
-          router.push('/' + savedKey);
+          router.push('/' + encodeURIComponent(savedKey));
         }
       } catch (e) {
         console.error('Failed to fetch auth/settings:', e);
@@ -168,9 +165,9 @@ export default function Home() {
         body: JSON.stringify({ key: accessKey })
       });
       const data = await res.json();
-      if (res.ok && data.valid) {
+      if ((res.ok && data.valid) || (res.status === 403 && data.claimed)) {
         localStorage.setItem('accessKey', accessKey);
-        router.push('/' + accessKey);
+        router.push('/' + encodeURIComponent(accessKey));
       } else {
         alert(data.error || 'Invalid key');
       }

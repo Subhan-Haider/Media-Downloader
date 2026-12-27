@@ -1,7 +1,6 @@
+import { guard } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
-import { getAdmins, readDB } from '@/lib/db';
+import { readDB } from '@/lib/db';
 import { notifyDiscord } from '@/lib/discord';
 import fs from 'fs';
 import path from 'path';
@@ -9,23 +8,9 @@ import axios from 'axios';
 import FormData from 'form-data';
 
 export async function POST(request: Request) {
+  const denied = await guard(true);
+  if (denied) return denied;
   try {
-    const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const decodedToken = await adminAuth.verifySessionCookie(session);
-    const admins = getAdmins();
-    const adminObj = admins.find(a => a.email === decodedToken.email);
-
-    // Allow super and full admins to upload to the external server
-    if (!adminObj || (adminObj.role !== 'super' && adminObj.role !== 'full')) {
-      return NextResponse.json({ error: 'Forbidden: Admin only' }, { status: 403 });
-    }
-
     const { id, isPrivate: uploadPrivate = false } = await request.json();
     if (!id) {
       return NextResponse.json({ error: 'Media ID is required' }, { status: 400 });
@@ -44,7 +29,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'File does not exist on disk' }, { status: 404 });
     }
 
-    const apiKey = process.env.LOOTOPS_API_KEY || 'admin2009';
+    const apiKey = process.env.LOOTOPS_API_KEY;
+    if (!apiKey) return NextResponse.json({ error: 'Upload key not configured' }, { status: 503 });
     const folder = process.env.LOOTOPS_UPLOAD_FOLDER || 'api_uploads';
 
     const form = new FormData();
@@ -59,11 +45,11 @@ export async function POST(request: Request) {
           'x-api-key': apiKey,
           ...form.getHeaders()
         },
-        timeout: 120000 // 2 min timeout
+        maxRedirects: 0, timeout: 120000 // 2 min timeout
       });
       resData = response.data;
     } catch (err: any) {
-      const errorMsg = err.response?.data ? JSON.stringify(err.response.data) : err.message;
+      const errorMsg = 'Storage rejected the upload.';
       console.error('Upload failed:', errorMsg);
       notifyDiscord({
         event: 'external_upload_failed',
@@ -76,15 +62,14 @@ export async function POST(request: Request) {
     }
 
     if (!resData.success) {
-      console.error('Upload server error:', resData);
       notifyDiscord({
         event: 'external_upload_failed',
         title: `❌ External Upload Failed`,
         url: request.url,
         id: 'error',
-        errorMessage: JSON.stringify(resData)
+        errorMessage: 'Storage rejected the upload.'
       }).catch(() => {});
-      return NextResponse.json({ error: `Server error: ${JSON.stringify(resData)}` }, { status: 500 });
+      return NextResponse.json({ error: 'Storage rejected the upload.' }, { status: 500 });
     }
 
     const fileUrl = resData.url ? `https://storage.lootops.me${resData.url}` : null;
@@ -97,7 +82,7 @@ export async function POST(request: Request) {
       thumbnail: mediaItem.thumbnail
     }).catch(() => {});
 
-    return NextResponse.json({ success: true, fileUrl, data: resData });
+    return NextResponse.json({ success: true, fileUrl });
 
   } catch (error: any) {
     console.error('External upload error:', error.message);

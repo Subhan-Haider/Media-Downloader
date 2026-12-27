@@ -49,12 +49,13 @@ export default function LibraryPage() {
       try {
         const res = await fetch('/api/auth/me');
         const data = await res.json();
-        setIsAdmin(data.isAdmin);
+        const canManage = data.isAdmin && data.role !== 'limited';
+        setIsAdmin(canManage);
+        if (canManage) fetchSettings();
         setIsSuperAdmin(data.isSuperAdmin);
       } catch(e) { }
     };
     fetchLibrary();
-    fetchSettings();
     fetchAuth();
     
     const interval = setInterval(fetchLibrary, 2000);

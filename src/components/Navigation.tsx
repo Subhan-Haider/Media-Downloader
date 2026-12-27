@@ -1,45 +1,47 @@
 "use client";
 
+import { Avatar } from './AccountForm';
+import { account, logout, type Account } from '@/lib/account';
 import Link from 'next/link';
 import { Download, ListMusic, Tv, Rss, Settings, LogOut, Shield, Menu, X, LogIn } from 'lucide-react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: boolean }) {
+export default function Navigation() {
   const pathname = usePathname();
-  const router = useRouter();
+
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(initialIsAdmin || false);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-
+  const [user, setUser] = useState<Account | null>(null);
+  const [checking, setChecking] = useState(true);
+  const userEmail = user?.email;
+  const isAdmin = user?.isAdmin;
+  const handleLogout = logout;
   useEffect(() => {
+    let live = true;
+    let sequence = 0;
     async function checkAuth() {
+      const request = ++sequence;
       try {
-        const res = await fetch('/api/auth/me');
-        if (res.ok) {
-          const data = await res.json();
-          setIsAdmin(!!data.isAdmin);
-          setUserEmail(data.email || null);
+        const data = await account('me');
+        if (live && request === sequence) {
+          if (userEmail && !data.email && pathname !== '/login') location.replace('/login?expired=1');
+          setUser(data.email ? data : null);
         }
-      } catch (e) {
-        console.error(e);
-      }
+      } catch { /* A transient outage does not end the server session. */ }
+      finally { if (live) setChecking(false); }
     }
     checkAuth();
-  }, [pathname, initialIsAdmin]);
-
-  const handleLogout = async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      setIsAdmin(false);
-      setUserEmail(null);
-      router.push('/login');
-      router.refresh();
-    } catch (e) {
-      console.error(e);
-    }
-  };
+    window.addEventListener('account-update', checkAuth);
+    window.addEventListener('focus', checkAuth);
+    const timer = setInterval(checkAuth, 60000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      window.removeEventListener('account-update', checkAuth);
+      window.removeEventListener('focus', checkAuth);
+    };
+  }, [pathname, userEmail]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -50,18 +52,35 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
   // Close mobile menu on route change
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        document.querySelector<HTMLButtonElement>('.mobile-burger')?.focus();
+      }
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [mobileOpen]);
+
   // Hide navigation on public share pages
   if (pathname?.startsWith('/v/')) return null;
 
   const isActive = (href: string) => pathname === href;
 
+  const profileLink = user && (
+    <Link className="h-nav-item" href="/profile" title={user.email}>
+      <Avatar user={user} /><span style={{maxWidth: 106, overflow: 'hidden', textOverflow: 'ellipsis'}}>{user.name || user.email}</span>
+    </Link>
+  );
   const navLinks = [
     { href: '/', icon: <Download size={17} />, label: 'Download' },
     { href: '/queue', icon: <ListMusic size={17} />, label: 'Queue' },
     { href: '/library', icon: <Tv size={17} />, label: 'Library' },
     { href: '/subscriptions', icon: <Rss size={17} />, label: 'Subscriptions' },
     ...(isAdmin ? [
-      { href: '/settings', icon: <Settings size={17} />, label: 'Settings' },
+      ...(user?.role === 'limited' ? [] : [{ href: '/settings', icon: <Settings size={17} />, label: 'Settings' }]),
       { href: '/admin', icon: <Shield size={17} />, label: 'Admin' },
     ] : []),
   ];
@@ -74,13 +93,13 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           top: 0; 
           width: 100%;
           z-index: 100;
-          height: 60px;
+          height: 70px;
           display: flex;
           align-items: center;
           padding: 0 1.5rem;
           transition: background 0.3s, box-shadow 0.3s, border-color 0.3s;
           background: var(--background, #fff);
-          border-bottom: 1px solid transparent;
+          border-bottom: 1px solid var(--border);
         }
         .site-header.scrolled {
           background: var(--card-bg, rgba(255,255,255,0.92));
@@ -94,7 +113,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           align-items: center;
           justify-content: space-between;
           width: 100%;
-          max-width: 1280px;
+          max-width: 1160px;
           margin: 0 auto;
         }
 
@@ -127,7 +146,7 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           display: flex;
           align-items: center;
           gap: 0.4rem;
-          padding: 0.45rem 0.85rem;
+          padding: 0.7rem 0.85rem;
           border-radius: 8px;
           color: var(--text-muted, #888);
           text-decoration: none;
@@ -193,9 +212,26 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           font-size: 0.95rem;
         }
 
-        @media (max-width: 768px) {
+        @media (max-width: 1160px) {
           .header-nav { display: none; }
           .mobile-burger { display: flex; }
+        }
+        .brand-mark { filter: drop-shadow(0 3px 5px #12469124); }
+        .logo-text { letter-spacing: -.055em; }
+        .logo-text span { color: inherit; }
+        .site-header { height: 82px; }
+        .site-header:not(.scrolled):has(+ .landing) {
+          background: transparent;
+          border-color: transparent;
+        }
+        .h-nav-item { color: #344966; border-radius: 12px; }
+        .h-nav-item.active { color: #1049ac; background: #ffffffad; box-shadow: 0 1px 5px #21396012; }
+        .header-nav a[href="/login"] {
+          background: #112949; color: white !important; padding-inline: 19px; margin-left: 16px;
+        }
+        @media(max-width: 640px) {
+          .site-header { height: 68px; padding-inline: 18px; }
+          .mobile-burger { background: #ffffff90; }
         }
       `}</style>
 
@@ -212,19 +248,20 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
               }
             }}
           >
-            <img src="/logo.png" alt="Logo" style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'contain', flexShrink: 0 }} />
+            <img className="brand-mark" src="/logo.svg" width={38} height={38} alt="" />
             <span className="logo-text">Media<span>Load</span></span>
           </Link>
 
           {/* Desktop nav */}
           <nav className="header-nav">
             {navLinks.map(({ href, icon, label }) => (
-              <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
+              <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined} onClick={() => setMobileOpen(false)} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
                 {icon}
                 {label}
               </Link>
             ))}
-            {(isAdmin || userEmail) ? (
+            {profileLink}
+          {checking ? <span className="spinner" aria-label="Checking session" /> : userEmail ? (
               <button onClick={handleLogout} className="h-nav-item logout" title={userEmail ? `Signed in as ${userEmail}` : 'Sign Out'}>
                 <LogOut size={17} />
                 Logout
@@ -240,20 +277,21 @@ export default function Navigation({ isAdmin: initialIsAdmin }: { isAdmin?: bool
           </nav>
 
           {/* Mobile burger */}
-          <button className="mobile-burger" onClick={() => setMobileOpen(o => !o)} aria-label="Toggle menu">
+          <button className="mobile-burger" onClick={() => setMobileOpen(o => !o)} aria-label="Toggle menu" aria-expanded={mobileOpen} aria-controls="mobile-nav">
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
 
         {/* Mobile drawer */}
-        <div className={`mobile-drawer${mobileOpen ? ' open' : ''}`}>
+        <div id="mobile-nav" className={`mobile-drawer${mobileOpen ? ' open' : ''}`}>
           {navLinks.map(({ href, icon, label }) => (
-            <Link key={href} href={href} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
+            <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined} onClick={() => setMobileOpen(false)} className={`h-nav-item${isActive(href) ? ' active' : ''}`}>
               {icon}
               {label}
             </Link>
           ))}
-          {(isAdmin || userEmail) ? (
+          {profileLink}
+          {checking ? <span className="spinner" aria-label="Checking session" /> : userEmail ? (
             <button onClick={handleLogout} className="h-nav-item logout">
               <LogOut size={17} />
               Logout

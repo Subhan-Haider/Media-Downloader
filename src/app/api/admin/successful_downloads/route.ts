@@ -1,25 +1,10 @@
+import { guard } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
-import { readDB } from '@/lib/db';
-
-// Simple admin auth check
-function checkAdmin(req: Request) {
-  const token = req.headers.get('cookie')?.split('auth_token=')[1]?.split(';')[0];
-  if (!token) return false;
-  try {
-    const db = readDB();
-    const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
-    return db.whitelist?.some(a => a.email === payload.email && (a.role === 'full' || a.role === 'super')) || false;
-  } catch (e) {
-    return false;
-  }
-}
-
 export async function GET(req: Request) {
-  if (!checkAdmin(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = await guard(true);
+  if (denied) return denied;
 
   try {
     const logPath = path.join(process.cwd(), 'data', 'successful_downloads.txt');
@@ -35,9 +20,8 @@ export async function GET(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  if (!checkAdmin(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = await guard(true);
+  if (denied) return denied;
 
   try {
     const logPath = path.join(process.cwd(), 'data', 'successful_downloads.txt');

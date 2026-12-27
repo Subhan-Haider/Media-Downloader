@@ -1,16 +1,12 @@
+import { guard } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
 import { join } from 'path';
 import fs from 'fs';
-import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
 
 export async function POST(request: Request) {
+  const denied = await guard(true);
+  if (denied) return denied;
   try {
-    const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    await adminAuth.verifySessionCookie(session);
-
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
     if (!file) {

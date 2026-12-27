@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import Link from 'next/link';
-import { Download, ListMusic, Tv, Rss } from 'lucide-react';
-import { cookies } from 'next/headers';
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -16,9 +13,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: db.settings?.siteTitle || "Media Server",
     description: db.settings?.siteDescription || "Universal Media Downloader and Server",
-    icons: {
-      icon: "/logo.png",
-    }
   }
 }
 
@@ -27,8 +21,6 @@ import type { Viewport } from 'next';
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 import MainLayout from '@/components/MainLayout';
@@ -38,12 +30,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieStore = await cookies();
-  const session = cookieStore.get('session')?.value;
-  const isAdmin = !!session;
-  
   const db = readDB();
-  const themeColor = db.settings?.themeColor || '#0070f3';
+  const themeColor = db.settings?.themeColor || '#4945dc';
   const announcement = db.settings?.announcementText;
 
   return (
@@ -61,7 +49,7 @@ export default async function RootLayout({
             {announcement}
           </div>
         )}
-        <MainLayout isAdmin={isAdmin}>
+        <MainLayout>
           {children}
         </MainLayout>
       </body>

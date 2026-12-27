@@ -1,8 +1,11 @@
+import { guard } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import { join } from 'path';
 
 export async function POST(request: Request) {
+  const denied = await guard(true);
+  if (denied) return denied;
   try {
     const { cookies, type } = await request.json();
 

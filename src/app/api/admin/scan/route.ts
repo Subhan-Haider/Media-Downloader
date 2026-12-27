@@ -1,9 +1,12 @@
+import { guard } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
 import { readDB, writeDB } from '@/lib/db';
 import fs from 'fs';
 import path from 'path';
 
 export async function GET() {
+  const denied = await guard();
+  if (denied) return denied;
   const db = readDB();
   const libraryDir = path.join(process.cwd(), 'data', 'library');
   
@@ -28,6 +31,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = await guard(true);
+  if (denied) return denied;
   const { action } = await request.json(); // 'clean_orphans' or 'remove_missing'
   
   const db = readDB();

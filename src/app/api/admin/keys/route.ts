@@ -1,15 +1,11 @@
+import { guard } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
 import { readDB, writeDB } from '@/lib/db';
-import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
 
 export async function GET() {
-  const cookieStore = await cookies();
-  const session = cookieStore.get('session')?.value;
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
+  const denied = await guard();
+  if (denied) return denied;
   try {
-    await adminAuth.verifySessionCookie(session);
     const db = readDB();
     const keysWithStats = (db.accessKeys || []).map(k => {
       const downloadsCount = db.library.filter(m => m.ownerKey === k.key).length + 
@@ -23,12 +19,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const cookieStore = await cookies();
-  const session = cookieStore.get('session')?.value;
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
+  const denied = await guard(true);
+  if (denied) return denied;
   try {
-    await adminAuth.verifySessionCookie(session);
     const { action, keyData, keyId } = await request.json();
     const db = readDB();
 

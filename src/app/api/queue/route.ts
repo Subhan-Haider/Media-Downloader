@@ -1,5 +1,6 @@
+import { guard, session, failure } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
-import { addToQueue, updateQueueItem, moveToLibrary, readDB, clearErrorsFromQueue, clearAllQueue, cleanupOldMedia, getAdmins, addFailedDownload } from '@/lib/db';
+import { addToQueue, updateQueueItem, moveToLibrary, readDB, clearErrorsFromQueue, clearAllQueue, cleanupOldMedia, addFailedDownload } from '@/lib/db';
 import { addLog } from '@/lib/logs';
 import youtubedl from 'youtube-dl-exec';
 import { join } from 'path';
@@ -8,8 +9,6 @@ import fs from 'fs';
 import os from 'os';
 import { spawn } from 'child_process';
 import { notifyDiscord, getIp } from '@/lib/discord';
-import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
 
 const ffmpegPathGlobal = join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg' + (os.platform() === 'win32' ? '.exe' : ''));
 
@@ -200,27 +199,16 @@ export async function GET(request: Request) {
   const urlObj = new URL(request.url);
   const accessKey = urlObj.searchParams.get('accessKey');
   
-  let isAdmin = false;
-  let userEmail: string | null = null;
-  try {
-    const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
-    if (session) {
-      const decodedToken = await adminAuth.verifySessionCookie(session);
-      userEmail = decodedToken.email || null;
-      
-      const admins = getAdmins();
-      if (userEmail && admins.some(a => a.email.toLowerCase() === (userEmail as string).toLowerCase())) {
-        isAdmin = true;
-      }
-    }
-  } catch (e) {}
+  let user;
+  try { user = await session(); } catch (error) { return failure(error); }
+  const userEmail = user?.email;
+  const isAdmin = user?.isAdmin;
 
   let filteredQueue = db.queue;
   if (!isAdmin) {
     if (accessKey) {
       const keyObj = db.accessKeys?.find(k => k.key === accessKey);
-      // Secure it: if claimed, verify the userEmail matches
+      if (!keyObj?.ownerEmail || keyObj.isActive === false) return NextResponse.json({error: 'Access denied'}, {status: 403});
       if (keyObj && keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
         const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
         if (!isAllowed) {
@@ -231,12 +219,12 @@ export async function GET(request: Request) {
     } else {
       // Global queue requested by non-admin
       filteredQueue = db.queue.filter(item => {
-        if (!item.isPrivate) return true;
+        if (!item.isPrivate && !item.ownerKey) return true;
         // If it is private, check if the user has access to its ownerKey space
         if (item.ownerKey) {
           const keyObj = db.accessKeys?.find(k => k.key === item.ownerKey);
           if (!keyObj) return false;
-          if (!keyObj.ownerEmail) return true; // Unclaimed space
+          if (!keyObj.ownerEmail || keyObj.isActive === false) return false;
           if (keyObj.ownerEmail.toLowerCase() === userEmail?.toLowerCase()) return true;
           const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
           if (isAllowed) return true;
@@ -250,6 +238,8 @@ export async function GET(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const denied = await guard(true);
+  if (denied) return denied;
   const urlObj = new URL(request.url);
   const id = urlObj.searchParams.get('id');
   const action = urlObj.searchParams.get('action');
@@ -309,23 +299,14 @@ export async function POST(request: Request) {
     }
 
     // Access Key Check
-    let isAdmin = false;
-    let userEmail: string | null = null;
-    try {
-      const cookieStore = await cookies();
-      const session = cookieStore.get('session')?.value;
-      if (session) {
-        const decodedToken = await adminAuth.verifySessionCookie(session);
-        userEmail = decodedToken.email || null;
-        const admins = getAdmins();
-        if (userEmail && admins.some(a => a.email === userEmail)) {
-          isAdmin = true;
-        }
-      }
-    } catch (e) {}
+    let user;
+    try { user = await session(); } catch (error) { return failure(error); }
+    const userEmail = user?.email;
+    const isAdmin = user?.isAdmin;
 
     let matchedKey: string | undefined = undefined;
-    if (db.accessKeys && db.accessKeys.length > 0 && !isAdmin) {
+    if (isPrivate && !isAdmin && (!accessKey || !db.accessKeys?.length)) return NextResponse.json({error:'Admin access required'}, {status:403});
+    if (db.accessKeys && db.accessKeys.length > 0 && (!isAdmin || accessKey)) {
       if (!accessKey) {
         return NextResponse.json({ error: 'Access key is required' }, { status: 403 });
       }
@@ -338,8 +319,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Access key is disabled' }, { status: 403 });
       }
       
+      if (!keyObj.ownerEmail) return NextResponse.json({error:'Claim this space first'}, {status:403});
       // Verify claim
-      if (keyObj.ownerEmail && keyObj.ownerEmail !== userEmail) {
+      if (!isAdmin && keyObj.ownerEmail && keyObj.ownerEmail.toLowerCase() !== userEmail) {
         const isAllowed = keyObj.allowedEmails?.some(e => e.toLowerCase() === userEmail?.toLowerCase());
         if (!isAllowed) {
           return NextResponse.json({ error: 'Unauthorized to use this space' }, { status: 403 });

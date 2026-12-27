@@ -1,3 +1,4 @@
+import { guard } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
 import os from 'os';
 import fs from 'fs/promises';
@@ -6,6 +7,8 @@ import fs from 'fs/promises';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const denied = await guard();
+  if (denied) return denied;
   try {
     // Memory stats
     const totalMem = os.totalmem();

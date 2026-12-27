@@ -1,34 +1,15 @@
+import { guard } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
-import { getFailedDownloads, removeFailedDownload, clearFailedDownloads, incrementFailedDownloadRetry, getAdmins, readDB, addToQueue } from '@/lib/db';
-import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
-import { randomBytes } from 'crypto';
+import { getFailedDownloads, removeFailedDownload, clearFailedDownloads, incrementFailedDownloadRetry } from '@/lib/db';
+import { POST as enqueue } from '../../queue/route';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-async function checkAdmin() {
-  try {
-    const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
-    if (!session) return false;
-
-    const decodedToken = await adminAuth.verifySessionCookie(session);
-    const email = decodedToken.email;
-    if (!email) return false;
-
-    const admins = getAdmins();
-    return admins.some(a => a.email.toLowerCase() === email.toLowerCase());
-  } catch (e) {
-    return false;
-  }
-}
-
 // GET: Fetch all failed downloads
 export async function GET() {
-  if (!(await checkAdmin())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = await guard();
+  if (denied) return denied;
 
   const failedDownloads = getFailedDownloads();
   return NextResponse.json(
@@ -39,9 +20,8 @@ export async function GET() {
 
 // POST: Retry, delete, or clear failed downloads
 export async function POST(request: Request) {
-  if (!(await checkAdmin())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = await guard(true);
+  if (denied) return denied;
 
   try {
     const body = await request.json();
@@ -75,16 +55,12 @@ export async function POST(request: Request) {
       incrementFailedDownloadRetry(item.id);
 
       // Trigger re-download by queuing it up via internal API call
-      const origin = new URL(request.url).origin;
-      const cookieStore = await cookies();
-      const session = cookieStore.get('session')?.value;
 
       try {
-        await fetch(`${origin}/api/queue`, {
+        await enqueue(new Request('https://internal.invalid/api/queue', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            ...(session ? { 'Cookie': `session=${session}` } : {})
+            'Content-Type': 'application/json'
           },
           body: JSON.stringify({
             url: item.url,
@@ -93,7 +69,7 @@ export async function POST(request: Request) {
             isPrivate: !!item.isPrivate,
             accessKey: item.ownerKey
           })
-        });
+        }));
       } catch (err: any) {
         console.error('Failed to trigger retry:', err);
       }
@@ -103,18 +79,14 @@ export async function POST(request: Request) {
 
     if (action === 'retry-all') {
       const all = getFailedDownloads();
-      const origin = new URL(request.url).origin;
-      const cookieStore = await cookies();
-      const session = cookieStore.get('session')?.value;
 
       for (const item of all) {
         incrementFailedDownloadRetry(item.id);
         try {
-          await fetch(`${origin}/api/queue`, {
+          await enqueue(new Request('https://internal.invalid/api/queue', {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
-              ...(session ? { 'Cookie': `session=${session}` } : {})
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({
               url: item.url,
@@ -123,7 +95,7 @@ export async function POST(request: Request) {
               isPrivate: !!item.isPrivate,
               accessKey: item.ownerKey
             })
-          });
+          }));
         } catch (err) {
           console.error(`Failed to retry ${item.url}:`, err);
         }

@@ -1,7 +1,7 @@
+import { guard } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
 import { join } from 'path';
 import fs from 'fs';
-import { cookies } from 'next/headers';
 
 const DATA_DIR = join(process.cwd(), 'data');
 
@@ -12,16 +12,10 @@ const ALLOWED_COOKIE_FILES: Record<string, string> = {
   tiktok: 'tiktok_cookies.txt',
 };
 
-async function isAuthorized() {
-  const cookieStore = await cookies();
-  return !!cookieStore.get('session')?.value;
-}
-
 // GET: returns status of each cookie file (exists / size)
 export async function GET() {
-  if (!(await isAuthorized())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = await guard(true);
+  if (denied) return denied;
 
   const status: Record<string, { exists: boolean; size: number; modified?: string }> = {};
 
@@ -40,9 +34,8 @@ export async function GET() {
 
 // POST: upload a cookie file content
 export async function POST(request: Request) {
-  if (!(await isAuthorized())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = await guard(true);
+  if (denied) return denied;
 
   try {
     const { platform, content } = await request.json();
@@ -77,9 +70,8 @@ export async function POST(request: Request) {
 
 // DELETE: remove a cookie file
 export async function DELETE(request: Request) {
-  if (!(await isAuthorized())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = await guard(true);
+  if (denied) return denied;
 
   try {
     const { platform } = await request.json();

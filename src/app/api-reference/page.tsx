@@ -21,12 +21,12 @@ export default function ApiReference() {
           <span className={styles.url}>https://storage.lootops.me/upload</span>
         </div>
 
-        <p style={{ color: '#a3a3a3', marginBottom: '2rem', lineHeight: '1.6' }}>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '2rem', lineHeight: '1.6' }}>
           Uploads a new file to the storage server. This endpoint expects a <code style={{color: '#fff', background: '#000', padding: '2px 6px', borderRadius: '4px'}}>multipart/form-data</code> request.
         </p>
 
         <h2 className={styles.sectionTitle}>Headers</h2>
-        <table className={styles.table}>
+        <div className={styles.scroller}><table className={styles.table}>
           <thead>
             <tr>
               <th>Name</th>
@@ -38,13 +38,13 @@ export default function ApiReference() {
             <tr>
               <td><code>x-api-key</code></td>
               <td><span className={`${styles.badge} ${styles.badgeRequired}`}>Required</span></td>
-              <td>Your API key (e.g. <code>admin2009</code>).</td>
+              <td>Your API key (e.g. <code>YOUR_UPLOAD_KEY</code>).</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
 
         <h2 className={styles.sectionTitle}>Form Data Parameters</h2>
-        <table className={styles.table}>
+        <div className={styles.scroller}><table className={styles.table}>
           <thead>
             <tr>
               <th>Parameter</th>
@@ -69,7 +69,7 @@ export default function ApiReference() {
               <td>Set to <code>'true'</code> or <code>'false'</code>. Determines if the file is publicly accessible.</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
 
         <h2 className={styles.sectionTitle}>Example Requests</h2>
         <div className={styles.exampleTabs}>
@@ -104,7 +104,7 @@ export default function ApiReference() {
             <code>
 <span className={styles.keyword}>curl</span> <span className={styles.string}>-X POST</span> \
   https://storage.lootops.me/upload \
-  <span className={styles.string}>-H</span> <span className={styles.string}>"x-api-key: admin2009"</span> \
+  <span className={styles.string}>-H</span> <span className={styles.string}>"x-api-key: YOUR_UPLOAD_KEY"</span> \
   <span className={styles.string}>-F</span> <span className={styles.string}>"file=@/path/to/your/image.jpg"</span> \
   <span className={styles.string}>-F</span> <span className={styles.string}>"folder=api_uploads"</span> \
   <span className={styles.string}>-F</span> <span className={styles.string}>"public=true"</span>
@@ -127,7 +127,7 @@ form.<span className={styles.property}>append</span>(<span className={styles.str
 <span className={styles.property}>fetch</span>(<span className={styles.string}>'https://storage.lootops.me/upload'</span>, {'{'}
   <span className={styles.property}>method</span>: <span className={styles.string}>'POST'</span>,
   <span className={styles.property}>headers</span>: {'{'}
-    <span className={styles.string}>'x-api-key'</span>: <span className={styles.string}>'admin2009'</span>,
+    <span className={styles.string}>'x-api-key'</span>: <span className={styles.string}>'YOUR_UPLOAD_KEY'</span>,
     ...form.<span className={styles.property}>getHeaders</span>()
   {'}'},
   <span className={styles.property}>body</span>: form
@@ -144,7 +144,7 @@ form.<span className={styles.property}>append</span>(<span className={styles.str
 <span className={styles.keyword}>import</span> requests
 
 url = <span className={styles.string}>"https://storage.lootops.me/upload"</span>
-headers = {'{'} <span className={styles.string}>"x-api-key"</span>: <span className={styles.string}>"admin2009"</span> {'}'}
+headers = {'{'} <span className={styles.string}>"x-api-key"</span>: <span className={styles.string}>"YOUR_UPLOAD_KEY"</span> {'}'}
 
 files = {'{'}
     <span className={styles.string}>'file'</span>: (<span className={styles.string}>'image.jpg'</span>, <span className={styles.property}>open</span>(<span className={styles.string}>'image.jpg'</span>, <span className={styles.string}>'rb'</span>)),
@@ -178,7 +178,7 @@ curl_setopt(<span className={styles.keyword}>$ch</span>, CURLOPT_URL, <span clas
 curl_setopt(<span className={styles.keyword}>$ch</span>, CURLOPT_POST, <span className={styles.keyword}>true</span>);
 curl_setopt(<span className={styles.keyword}>$ch</span>, CURLOPT_POSTFIELDS, <span className={styles.keyword}>$data</span>);
 curl_setopt(<span className={styles.keyword}>$ch</span>, CURLOPT_HTTPHEADER, <span className={styles.keyword}>array</span>(
-    <span className={styles.string}>"x-api-key: admin2009"</span>
+    <span className={styles.string}>"x-api-key: YOUR_UPLOAD_KEY"</span>
 ));
 curl_setopt(<span className={styles.keyword}>$ch</span>, CURLOPT_RETURNTRANSFER, <span className={styles.keyword}>true</span>);
 

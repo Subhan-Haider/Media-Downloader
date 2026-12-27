@@ -24,7 +24,7 @@ export default function QueuePage() {
       try {
         const res = await fetch('/api/auth/me');
         const data = await res.json();
-        setIsAdmin(data.isAdmin);
+        setIsAdmin(data.isAdmin && data.role !== 'limited');
       } catch (e) {}
     };
 
@@ -66,7 +66,7 @@ export default function QueuePage() {
             </button>
           )}
 
-          {queue.some(i => i.status === 'error' || i.status === 'completed') && (
+          {isAdmin && queue.some(i => i.status === 'error' || i.status === 'completed') && (
             <button 
               onClick={handleClear}
               style={{
@@ -169,7 +169,7 @@ export default function QueuePage() {
                 </a>
               )}
               
-              {(item.status === 'downloading' || item.status === 'queued') && (
+              {isAdmin && (item.status === 'downloading' || item.status === 'queued') && (
                 <button
                   onClick={async () => {
                     await fetch(`/api/queue?id=${item.id}`, { method: 'DELETE' });

@@ -1,10 +1,11 @@
+import { guard } from '@/lib/lootops';
 import { NextResponse } from 'next/server';
-import { getAdmins, readDB, writeDB } from '@/lib/db';
+import { readDB, writeDB } from '@/lib/db';
 import { notifyDiscord } from '@/lib/discord';
-import { cookies } from 'next/headers';
-import { adminAuth } from '@/lib/firebaseAdmin';
 
 export async function GET() {
+  const denied = await guard(true);
+  if (denied) return denied;
   const db = readDB();
   return NextResponse.json({ 
     settings: db.settings || { autoDeleteDays: 2, enableWatermark: true },
@@ -13,19 +14,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const denied = await guard(true);
+  if (denied) return denied;
   try {
-    const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    const decodedToken = await adminAuth.verifySessionCookie(session);
-    const admins = getAdmins();
-    const callerRole = admins.find(a => a.email.toLowerCase() === decodedToken.email?.toLowerCase())?.role;
-
-    if (callerRole !== 'super' && callerRole !== 'full') {
-      return NextResponse.json({ error: 'Forbidden: You do not have permission to change settings' }, { status: 403 });
-    }
-
     const { settings } = await req.json();
     const db = readDB();
     
