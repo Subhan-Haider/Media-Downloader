@@ -284,7 +284,7 @@ export default function PersonalSpacePage() {
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <input 
                   type="email" 
-                  placeholder="Enter LootOps email to invite..." 
+                  placeholder="Enter LootOps email to invite..."
                   value={inviteEmail}
                   onChange={e => setInviteEmail(e.target.value)}
                   style={{ flex: '1 1 200px', padding: '0.8rem 1rem', borderRadius: '8px', border: '1px solid rgba(0,0,0,0.1)', background: 'rgba(255,255,255,0.8)' }}

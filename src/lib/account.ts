@@ -20,7 +20,7 @@ export async function account(action: 'login' | 'register' | 'forgot-password' |
 export async function logout() {
   try {
     await account('logout');
-    localStorage.removeItem('accessKey');
+    try { localStorage.removeItem('accessKey'); } catch { /* Storage may be disabled. */ }
     location.replace('/login');
   } catch { alert('Could not sign out. Please reconnect and try again.'); }
 }

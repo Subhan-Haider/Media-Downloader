@@ -42,7 +42,7 @@ export async function loot(path: Endpoint, method = 'GET', body?: object, token?
   const text = await response.text();
   let data: unknown;
   try { data = text ? JSON.parse(text) : null; } catch { data = undefined; }
-  if (!response.ok || record(data)?.success === false) {
+  if (!response.ok || record(data)?.success === false || record(data)?.error) {
     const code = response.status;
     if (code >= 500) throw new AuthError(503, 'LootOps is unavailable. Please try again.');
     if (code === 429) throw new AuthError(429, 'Too many requests. Please wait and try again.');
@@ -56,7 +56,7 @@ export async function loot(path: Endpoint, method = 'GET', body?: object, token?
     if (path.startsWith('/admin')) throw new AuthError(502, 'LootOps rejected the directory request.');
     throw new AuthError(400, 'LootOps could not process this request. Check your details and try again.');
   }
-  if (data === undefined) throw new AuthError(502, 'Unexpected response from LootOps.');
+  if (data === undefined || (!data && ![201, 204].includes(response.status))) throw new AuthError(502, 'Unexpected response from LootOps.');
   return data;
 }
 

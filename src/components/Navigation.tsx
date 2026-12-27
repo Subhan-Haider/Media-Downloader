@@ -49,9 +49,6 @@ export default function Navigation() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close mobile menu on route change
-  useEffect(() => { setMobileOpen(false); }, [pathname]);
-
   useEffect(() => {
     if (!mobileOpen) return;
     const close = (event: KeyboardEvent) => {
@@ -70,7 +67,7 @@ export default function Navigation() {
   const isActive = (href: string) => pathname === href;
 
   const profileLink = user && (
-    <Link className="h-nav-item" href="/profile" title={user.email}>
+    <Link className="h-nav-item" onClick={() => setMobileOpen(false)} href="/profile" title={user.email}>
       <Avatar user={user} /><span style={{maxWidth: 106, overflow: 'hidden', textOverflow: 'ellipsis'}}>{user.name || user.email}</span>
     </Link>
   );
@@ -242,6 +239,7 @@ export default function Navigation() {
             href="/" 
             className="header-logo"
             onClick={(e) => {
+              setMobileOpen(false);
               if (pathname === '/') {
                 e.preventDefault();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -268,7 +266,7 @@ export default function Navigation() {
               </button>
             ) : (
               !pathname?.startsWith('/login') && !pathname?.startsWith('/private') && (
-                <Link href="/login" className="h-nav-item" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+                <Link href="/login" onClick={() => setMobileOpen(false)} className="h-nav-item" style={{ color: 'var(--primary)', fontWeight: 600 }}>
                   <LogIn size={17} />
                   Sign In
                 </Link>
@@ -298,7 +296,7 @@ export default function Navigation() {
             </button>
           ) : (
             !pathname?.startsWith('/login') && !pathname?.startsWith('/private') && (
-              <Link href="/login" className="h-nav-item" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+              <Link href="/login" onClick={() => setMobileOpen(false)} className="h-nav-item" style={{ color: 'var(--primary)', fontWeight: 600 }}>
                 <LogIn size={17} />
                 Sign In
               </Link>

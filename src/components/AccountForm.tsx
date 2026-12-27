@@ -29,14 +29,14 @@ export default function AccountForm({mode}: {mode: Mode}) {
   const register = mode === 'register';
   useEffect(() => {
     let live = true;
-    const query = new URLSearchParams(location.search);
-    const key = query.get('space');
-    if (key) setSuffix('?space=' + encodeURIComponent(key));
-    else if (mode === 'private' || query.has('private')) setSuffix('?private=1');
-    if (query.has('expired')) setError('Your session expired. Please sign in again.');
-    if (query.has('unavailable')) setError('LootOps is unavailable. Please retry.');
     account('me').then(data => {
       if (!live) return;
+      const query = new URLSearchParams(location.search);
+      const key = query.get('space');
+      if (key) setSuffix('?space=' + encodeURIComponent(key));
+      else if (mode === 'private' || query.has('private')) setSuffix('?private=1');
+      if (query.has('expired')) setError('Your session expired. Please sign in again.');
+      if (query.has('unavailable')) setError('LootOps is unavailable. Please retry.');
       if (data.email) setUser(data);
       else if (profile) location.replace('/login');
     }).catch(e => { if (live) setError(e.message); })
@@ -95,6 +95,7 @@ export default function AccountForm({mode}: {mode: Mode}) {
           <button disabled={pending}>{profile ? 'Save changes' : forgot ? 'Send reset instructions' : register ? 'Create account' : 'Sign in'} <ArrowRight size={17}/></button>
         </form>)}
         {profile && user ? <>
+          {user.uid && <p>LootOps UID <code>{user.uid}</code></p>}
           {user.space && <Link href={'/' + encodeURIComponent(user.space)}>Open private space</Link>}
           <button className={styles.secondary} onClick={logout}>Sign out</button>
         </> : !user && <Link href={(register || forgot ? '/login' : '/register') + suffix}>{register || forgot ? 'Back to sign in' : 'Create account'}</Link>}
