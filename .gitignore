@@ -73,3 +73,6 @@ venv/
 !.env.example
 .env.local
 .env*.local
+
+# README screenshots
+!docs/screenshots/*.jpg

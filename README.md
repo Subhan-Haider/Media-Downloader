@@ -1,269 +1,90 @@
 <div align="center">
-  <img src="public/logo.png" alt="Ultimate Media Downloader Logo" width="200" />
+  <img src="public/lootops.png" width="52" alt="LootOps Cloud">
+  <h1>MediaLoad</h1>
+  <p>A self-hosted downloader for video, audio, and images.</p>
+  <p>
+    <a href="#quick-start">Quick start</a> ·
+    <a href="#mobile-preview">Mobile preview</a> ·
+    <a href="AUTHENTICATION.md">Authentication</a> ·
+    <a href="#deployment">Deployment</a>
+  </p>
 </div>
 
-# Ultimate Media Downloader
+![MediaLoad desktop downloader with format tabs, URL field, and quality selector](docs/screenshots/desktop.jpg)
 
-A modern, high-performance web application that allows you to easily download media from **YouTube**, **Instagram**, and **TikTok**. Built with Next.js, React, and `yt-dlp`, this application features a beautiful UI, a background download queue, and a persistent media library.
+## From link to library
 
-## ✨ Features
+1. **Paste a link.** MediaLoad checks the URL and available metadata to select Video, Audio, or Image. Choose a tab yourself to override detection.
+2. **Choose quality.** Keep Best quality or select a resolution offered by the source. Use **Add link** to queue several files together.
+3. **Follow progress in Queue.** Downloads run on the server. Open **Library** to play a completed file or save it to your device.
 
-- **Multi-Platform Support:** Download videos, audio, and images from YouTube, Instagram (Posts & Reels), and TikTok.
-- **Background Queue System:** Don't wait for large files! Add videos to the queue and let the server download them in the background. You can track progress in real-time.
-- **Media Library:** All your downloaded files are saved to the server and organized in a beautiful Library gallery for easy viewing, playing, and redownloading.
-- **Best Quality Auto-Merging:** Automatically grabs the absolute highest quality video available (up to 4K) and merges it with the best audio track using `ffmpeg`.
-- **Beautiful Modern UI:** Glassmorphism-inspired aesthetic with dark mode and smooth micro-animations.
+MediaLoad uses yt-dlp and FFmpeg for media extraction and processing. Supported sources include YouTube, Instagram, and TikTok. Available formats depend on the source and its access restrictions. Only download content you have permission to save.
 
----
+## Quick start
 
-## 🚀 Getting Started & Setup Guide
+Install **Node.js 20.9 or later**, **npm**, and **Python 3 with pip**. Run the following from a terminal.
 
-### 1. Prerequisites
-Make sure you have [Node.js](https://nodejs.org/) installed on your machine.
-You must also have **Python (3.7+)** installed on your system to use the advanced Instagram image scraper.
-
-### 2. Installation
-Clone this repository to your local machine:
-```bash
+```sh
 git clone https://github.com/Subhan-Haider/Media-Downloader.git
 cd Media-Downloader
+python -m venv .venv
 ```
 
-Then, install the required Node and Python dependencies:
-```bash
-npm install
-pip install instaloader curl-cffi
-```
+Activate the virtual environment before installing dependencies. On macOS or Linux, use `python3` above if needed.
 
-### 3. Running the App
-Start the development server:
-```bash
+| Terminal | Activation command |
+| --- | --- |
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| macOS or Linux | `source .venv/bin/activate` |
+
+```sh
+npm ci
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser to start downloading!
 
----
+Open [localhost:3000](http://localhost:3000). The npm install hook attempts to install the Python packages in [requirements.txt](requirements.txt). If it reports a failure, run `python -m pip install -r requirements.txt` inside the activated environment.
 
-## 🛠 Troubleshooting
+## Mobile preview
 
-### Python `pip install` Error (`externally-managed-environment`)
-Modern Linux distributions block system-wide `pip install` commands by default. You have a few options to fix this:
+<p align="center">
+  <img src="docs/screenshots/mobile.jpg" width="38%" alt="Mobile download form with stacked quality and download controls">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/login.jpg" width="38%" alt="LootOps sign-in form on a phone">
+</p>
 
-**Option A: Use a Virtual Environment (Recommended)**
-This keeps your Python dependencies isolated for this specific project.
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install instaloader curl-cffi
-```
-or
+## Access and storage
 
-```bash
-git pull
-rm -rf node_modules venv .next
-npm install
+- **Sign-in** uses existing LootOps accounts. MediaLoad has no registration page. See [Authentication](AUTHENTICATION.md) for role mapping, server configuration, and session handling.
+- **Admin** lets administrators retry failed downloads, review download history, manage access keys, browse LootOps users, and scan the library. Creating an access key restricts downloads to key holders and administrators.
+- **Private download** lets administrators keep a file out of the public library. **Settings** controls Discord notifications.
+- **Storage** lives under `data/`. Back up this directory before moving or updating the server. It contains the media library, database, and download history. Keep it out of version control and check the library’s automatic deletion interval before relying on long-term storage.
+
+## Deployment
+
+Use a Node.js host with persistent writable storage and support for background processes. Keep the Python environment active when starting the server. Configure HTTPS for production sign-in.
+
+```sh
 npm run build
-python3 -m venv venv
-source venv/bin/activate
-pip install instaloader curl-cffi
-pm2 restart media-downloader
-```
-*(Note: You will need to run `source venv/bin/activate` every time you open a new terminal to work on this project before running your python scripts.)*
-
-**Option B: Use `pipx`**
-If `instaloader` is meant to be used as a standalone command-line tool, `pipx` is a great way to install it system-wide without breaking the environment.
-```bash
-sudo apt install pipx
-pipx install instaloader
+npm test
+npm start
 ```
 
-### Next.js Warning (`multiple lockfiles`)
-You might see a Turbopack warning: `Next.js inferred your workspace root, but it may not be correct.` 
+The authentication tests start a temporary local server with simulated LootOps responses. Run the build first. To use a different port, replace the last command with `npm start -- -p 8080`.
 
-This happens if Next.js finds a stray `package-lock.json` file in your home directory (e.g., `~/package-lock.json`), in addition to the one inside your project.
+<details>
+<summary>Running with PM2</summary>
 
-**How to fix it:**
-If you didn't intentionally set up a Node project in your root home directory, you can simply delete the stray lockfile:
-```bash
-rm ~/package-lock.json
-```
-After deleting it, restart your Next.js dev server, and the warning should be gone!
+If PM2 is installed, start the production build from the project root.
 
----
-
-## 🍪 YouTube Cookies (Age-Restricted & Private Videos)
-
-Some YouTube videos require you to be signed in to download them (e.g. age-restricted content). You can fix this by providing your browser's YouTube cookies to the app.
-
-### How to Get Your Cookies
-
-1. Open **Chrome** and make sure you are **signed into YouTube**
-2. Install the [Get cookies.txt LOCALLY](https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc) browser extension
-3. Navigate to [youtube.com](https://youtube.com)
-4. Click the extension icon → **Export** → save as `youtube_cookies.txt`
-
-### Where to Save the File on Your Server
-
-Place the file at:
-```
-~/Media-Downloader/data/youtube_cookies.txt
-```
-
-Using the terminal:
-```bash
-cd ~/Media-Downloader/data
-nano youtube_cookies.txt
-# Paste your cookie content, then Ctrl+O → Enter to save, Ctrl+X to exit
-```
-
-### Using the Admin Dashboard (Easiest Way)
-
-You can also upload cookies directly from the web UI — no SSH needed:
-1. Go to your **Admin Dashboard → Settings**
-2. Find the **YouTube Cookies** section
-3. Paste the contents of your `youtube_cookies.txt` file and save
-
-> **Note:** Cookies expire after about 1 year. If age-restricted downloads stop working, just export fresh cookies from your browser and re-upload them.
-
----
-
-
-
-If you want to run this application permanently on a Linux server (like an Ubuntu VPS) or run it on a different port, follow these steps:
-
-### Full Server Installation & Update Script (Copy & Paste)
-Run this entire block in your server's terminal from inside the `Media-Downloader` directory to pull the latest code, install dependencies, build the app, and restart it in the background:
-
-```bash
-# 1. Pull the latest code
-git stash
-git pull
-
-# 2. Clean install
-rm -rf node_modules .next
-npm install
-
-# 3. Delete venv BEFORE building (prevents Turbopack symlink panic on Linux)
-deactivate 2>/dev/null; rm -rf venv
-
-# 4. Build the Next.js production app
-npm run build
-
-# 5. Recreate the Python virtual environment AFTER build
-python3 -m venv venv
-source venv/bin/activate
-pip install instaloader curl-cffi
-
-# 6. Install PM2 globally (if you haven't already)
-sudo npm install -g pm2
-
-# 7. Start the app in the background using PM2
-pm2 restart media-downloader || pm2 start npm --name "media-downloader" -- run start
-
-# 8. Save the PM2 process so it restarts if the server reboots
+```sh
+pm2 start npm --name media-downloader -- run start
 pm2 save
 ```
 
-### Running Continuously with PM2
-To keep the app running in the background even after you close your SSH terminal, use `pm2`.
+After rebuilding, run `pm2 restart media-downloader`.
 
-1. Install PM2 globally:
-   ```bash
-   npm install -g pm2
-   ```
-2. Build the app for production:
-   ```bash
-   npm run build
-   ```
-3. Start the app with PM2:
-   ```bash
-   pm2 start npm --name "media-downloader" -- run start
-   ```
-4. Configure PM2 to start on server boot:
-   ```bash
-   pm2 startup
-   pm2 save
-   ```
+</details>
 
-### Changing the Port
-By default, Next.js runs on port `3000`. If you want to change the port (e.g., to port `8080`), you can pass the port flag when starting the app:
+## Contributing
 
-**For Development:**
-```bash
-npm run dev -- -p 8080
-```
-
-**For Production / PM2:**
-```bash
-# Start directly
-npm run start -- -p 8080
-
-# Or start with PM2
-pm2 start npm --name "media-downloader" -- run start -- -p 8080
-```
-
-### 🎨 Rebranding Tool (Customizer)
-Want to change the app name, description, or GitHub links to your own? We've included a standalone Windows graphical tool that automatically finds and replaces branding strings across the entire project safely!
-
-<a href="https://apps.microsoft.com/detail/9P3HKF1XTMW2?hl=en&gl=CA&ocid=pdpshare">
-  <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft"/>
-</a>
-
-1. Download or locate `RebrandTool.exe` in the root of the repository.
-2. Double-click the `.exe` file to open the modern UI.
-3. Enter your old values (pre-filled with defaults) and your new values.
-4. Select optional Image Assets to replace the logo and favicon (automatically converts images to `.png`!)
-5. Click **Start Rebranding**.
-
----
-
-## 📂 Project Structure
-
-- `src/app/page.tsx` - The main downloader interface.
-- `src/app/queue/page.tsx` - The background download queue monitor.
-- `src/app/library/page.tsx` - Your personal gallery of downloaded media.
-- `src/app/api/queue/route.ts` - The backend engine handling yt-dlp, format selection, and ffmpeg merging.
-- `data/` - Secure storage for the `db.json` database and the `/library/` where all downloaded media is saved.
-
-## 🛠️ Technology Stack
-- **Frontend:** Next.js (App Router), React 19, Lucide React Icons
-- **Backend:** Node.js, Next.js API Routes, Local JSON Database
-- **Extraction & Merging:** `youtube-dl-exec` (yt-dlp interface), `ffmpeg-static`, `instaloader` (Python)
-
----
-
-## 🧠 How It Works (The Tri-Layer Extraction Engine)
-
-The backend uses a smart routing system to ensure your media is downloaded flawlessly. When you submit a URL, it goes through a multi-stage fallback process:
-
-```mermaid
-flowchart TD
-    A[User Submits URL] --> B{Is it a Video/Audio?}
-    B -- Yes --> C[yt-dlp Engine]
-    C --> D{Success?}
-    D -- Yes --> E[Merge with ffmpeg & Save]
-    D -- No --> F[Throw specific error]
-    
-    B -- No (It's an Image/Carousel) --> G[Instaloader Python Scraper]
-    G --> H{Rate Limited?}
-    H -- No --> I[Download High-Res Image]
-    H -- Yes --> J[Public Embed HTML Scraper]
-    J --> K{Image Found in DOM?}
-    K -- Yes --> I
-    K -- No --> L[Throw private account error]
-```
-
----
-
-## ⚖️ Disclaimer
-
-**Educational Purposes Only.** This application is designed as a personal utility for downloading publicly available, non-copyrighted content or content you hold the rights to. 
-- You are solely responsible for ensuring that you do not violate the terms of service of YouTube, Instagram, or TikTok.
-- Do not use this tool to download copyrighted material without the explicit permission of the creator.
-- The developers of this tool are not responsible for any misuse, account bans, or copyright infringements caused by the user.
-
----
-
-## 🤝 Contributing
-Contributions, issues, and feature requests are welcome! 
-Feel free to check out the [issues page](https://github.com/Subhan-Haider/Media-Downloader/issues) if you want to contribute.
+Run `npm run build` and `npm test` before submitting changes. For download issues, include the source platform, selected format, and error message in a [bug report](https://github.com/Subhan-Haider/Media-Downloader/issues). Remove private links, tokens, and cookies first.
