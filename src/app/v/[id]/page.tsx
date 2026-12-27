@@ -129,15 +129,15 @@ export default async function SharedMediaPage({ params }: { params: Promise<{ id
             )}
             
             {isAudioFile && (
-              <div style={{ padding: '5rem 2rem', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '3rem' }}>
+              <div style={{ padding: 'clamp(24px, 6vw, 72px)', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '3rem' }}>
                 {item.thumbnail ? (
-                  <img src={item.thumbnail} alt="Cover" style={{ width: '350px', height: '350px', objectFit: 'cover', borderRadius: '24px', boxShadow: '0 15px 30px -5px rgba(0, 0, 0, 0.15)' }} />
+                  <img src={item.thumbnail} alt="Cover" style={{ width: 'min(350px, 100%)', aspectRatio: '1', objectFit: 'cover', borderRadius: '24px', boxShadow: '0 15px 30px -5px rgba(0, 0, 0, 0.15)' }} />
                 ) : (
                   <div style={{ width: '200px', height: '200px', background: 'var(--border)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <Music size={64} color="var(--text-muted)" />
                   </div>
                 )}
-                <audio src={`/api/media/${item.id}`} controls autoPlay style={{ width: '100%', maxWidth: '800px', height: '54px', transform: 'scale(1.25)', transformOrigin: 'center', marginTop: '1.5rem' }} />
+                <audio src={`/api/media/${item.id}`} controls autoPlay style={{ width: '100%', maxWidth: '800px', height: '54px', marginTop: '1.5rem' }} />
               </div>
             )}
           </div>
@@ -146,7 +146,7 @@ export default async function SharedMediaPage({ params }: { params: Promise<{ id
           <div style={{ padding: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1.5rem', borderTop: '1px solid var(--border)' }}>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: '1 1 300px', minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 600, lineHeight: 1.3, color: 'var(--foreground)' }}>
+              <h1 style={{ margin: 0, overflowWrap: 'anywhere', fontSize: 'clamp(18px, 3vw, 24px)', fontWeight: 600, lineHeight: 1.3, color: 'var(--foreground)' }}>
                 {item.title}
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>

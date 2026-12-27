@@ -1,10 +1,13 @@
 'use client';
 
+import { CollectionState } from '@/components/CollectionState';
 import { useEffect, useState } from 'react';
 import type { MediaItem } from '@/lib/db';
 import { Play, Download, Trash2, X, ArrowUpRight, Wand2, Music, Volume2, Share2, Settings, Repeat, Repeat1, Lock, Unlock, Cloud } from 'lucide-react';
 
 export default function LibraryPage() {
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [search, setSearch] = useState('');
   const [library, setLibrary] = useState<MediaItem[]>([]);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'All' | 'Video' | 'Audio' | 'Image'>('All');
@@ -24,9 +27,11 @@ export default function LibraryPage() {
     const fetchLibrary = async () => {
       try {
         const res = await fetch('/api/library');
+        if (!res.ok) throw new Error();
         const data = await res.json();
+        setState('ready');
         setLibrary(data.library || []);
-      } catch (e) { }
+      } catch { setState('error'); }
     };
     const fetchSettings = async () => {
       try {
@@ -112,6 +117,7 @@ export default function LibraryPage() {
   };
 
   const filteredLibrary = library.filter(item => {
+    if (!(item.title || item.filename || '').toLowerCase().includes(search.trim().toLowerCase())) return false;
     if (filter === 'All') return true;
     if (!item.filename) return false;
     const ext = item.filename.toLowerCase();
@@ -126,9 +132,9 @@ export default function LibraryPage() {
   });
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 0.5rem', boxSizing: 'border-box' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2.5rem', padding: '1rem 0' }}>
-        <h1 style={{ fontSize: '2.5rem', fontWeight: 800, margin: 0, background: 'linear-gradient(135deg, var(--foreground) 0%, var(--text-muted) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.02em' }}>Media Library</h1>
+    <div className="workspace">
+      <div className="page-header">
+        <h1 className="page-title">Media library</h1>
         <div style={{ display: 'flex', gap: '1rem', position: 'relative' }}>
           {isAdmin && (
             <button
@@ -215,76 +221,14 @@ export default function LibraryPage() {
         </div>
       </div>
 
-      {/* Image Converter Promo Banner */}
-      <a
-        href="https://www.lootops.website/converter"
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          display: 'flex', alignItems: 'center', gap: '1rem',
-          background: 'linear-gradient(135deg, rgba(139,92,246,0.08), rgba(236,72,153,0.08))',
-          border: '1px solid rgba(139,92,246,0.2)', borderRadius: '16px',
-          padding: '1.1rem 1.5rem', marginBottom: '2rem', textDecoration: 'none',
-          color: 'var(--foreground)', transition: 'all 0.25s', backdropFilter: 'blur(10px)',
-        }}
-        onMouseEnter={e => {
-          e.currentTarget.style.background = 'linear-gradient(135deg, rgba(139,92,246,0.14), rgba(236,72,153,0.14))';
-          e.currentTarget.style.borderColor = 'rgba(139,92,246,0.4)';
-          e.currentTarget.style.transform = 'translateY(-2px)';
-          e.currentTarget.style.boxShadow = '0 8px 30px rgba(139,92,246,0.12)';
-        }}
-        onMouseLeave={e => {
-          e.currentTarget.style.background = 'linear-gradient(135deg, rgba(139,92,246,0.08), rgba(236,72,153,0.08))';
-          e.currentTarget.style.borderColor = 'rgba(139,92,246,0.2)';
-          e.currentTarget.style.transform = 'translateY(0)';
-          e.currentTarget.style.boxShadow = 'none';
-        }}
-      >
-        <div style={{
-          width: '40px', height: '40px', borderRadius: '12px', flexShrink: 0,
-          background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white'
-        }}>
-          <Wand2 size={20} />
-        </div>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 700, fontSize: '1rem', marginBottom: '0.15rem' }}>
-            Need to convert your image format?
-          </div>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-            Visit our free Image Converter — No download limits, AVIF & more supported!
-          </div>
-        </div>
-        <ArrowUpRight size={20} color="var(--text-muted)" />
-      </a>
-
-      {/* Filters */}
       {library.length > 0 && (
-        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '2.5rem', overflowX: 'auto', paddingBottom: '0.5rem', WebkitOverflowScrolling: 'touch' }}>
-          {(['All', 'Video', 'Audio', 'Image'] as const).map(f => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              style={{
-                padding: '0.6rem 1.5rem',
-                borderRadius: '9999px',
-                border: filter === f ? '1px solid rgba(var(--primary-rgb), 0.5)' : '1px solid var(--border)',
-                background: filter === f ? 'var(--primary)' : 'rgba(255, 255, 255, 0.4)',
-                color: filter === f ? 'white' : 'var(--foreground)',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                backdropFilter: 'blur(12px)',
-                boxShadow: filter === f ? '0 8px 20px rgba(var(--primary-rgb, 0, 112, 243), 0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
-                transform: filter === f ? 'translateY(-1px)' : 'none',
-                flexShrink: 0
-              }}
-              onMouseEnter={e => { if (filter !== f) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.08)'; } }}
-              onMouseLeave={e => { if (filter !== f) { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.04)'; } }}
-            >
-              {f === 'All' ? 'All' : f + 's'}
-            </button>
-          ))}
+        <div className="library-tools">
+          <div role="group" aria-label="Media type">
+            {(['All', 'Video', 'Audio', 'Image'] as const).map(f => (
+              <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>
+            ))}
+          </div>
+          <input type="search" aria-label="Search library" placeholder="Search your library" value={search} onChange={event => setSearch(event.target.value)} />
         </div>
       )}
 
@@ -473,9 +417,11 @@ export default function LibraryPage() {
         </div>
       )}
 
-      {filteredLibrary.length === 0 ? (
-        <div style={{ padding: '3rem', textAlign: 'center', background: 'var(--card-bg)', borderRadius: '12px' }}>
-          <p style={{ color: 'var(--text-muted)' }}>{filter === 'All' ? 'Your library is empty. Go download something!' : `You don't have any downloaded ${filter.toLowerCase()}s.`}</p>
+      {state !== 'ready' || !library.length ? (
+        <CollectionState state={state} kind="library" />
+      ) : !filteredLibrary.length ? (
+        <div className="surface empty"><h2>No matching media</h2>
+          <button onClick={() => { setSearch(''); setFilter('All'); }}>Clear filters</button>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '1.5rem' }}>
@@ -629,6 +575,7 @@ export default function LibraryPage() {
           })}
         </div>
       )}
+      <a className="converter" href="https://www.lootops.website/converter" target="_blank" rel="noopener noreferrer"><Wand2 size={16} /> Image converter <ArrowUpRight size={16} /></a>
     </div>
   );
 }

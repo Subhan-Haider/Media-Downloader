@@ -5,15 +5,12 @@ export default function AboutPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minHeight: '80vh', padding: '0 1rem' }}>
       
-      {/* Background Decorator */}
-      <div style={{ position: 'absolute', top: '10%', left: '50%', transform: 'translateX(-50%)', width: '600px', height: '400px', background: 'radial-gradient(circle, rgba(79,70,229,0.08) 0%, rgba(236,72,153,0) 70%)', filter: 'blur(60px)', zIndex: -1, pointerEvents: 'none' }} />
-
       <div style={{ textAlign: 'center', marginBottom: '4rem', marginTop: '4rem', position: 'relative' }}>
         <div style={{ display: 'inline-block', padding: '0.4rem 1.2rem', background: 'rgba(0,0,0,0.03)', border: '1px solid rgba(0,0,0,0.05)', borderRadius: '100px', color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 600, letterSpacing: '0.05em', marginBottom: '1.5rem', backdropFilter: 'blur(10px)' }}>
           OUR STORY
         </div>
         <h1 className="about-title" style={{ fontWeight: 800, margin: 0, letterSpacing: '-0.04em', lineHeight: 1.1, textShadow: '0 10px 30px rgba(0,0,0,0.05)' }}>
-          About <span style={{ background: 'linear-gradient(135deg, var(--primary), var(--accent))', WebkitBackgroundClip: 'text', color: 'transparent', textShadow: '0 0 40px rgba(79, 70, 229, 0.2)' }}>Media Server</span>
+          About <span style={{ background: 'linear-gradient(135deg, var(--primary), var(--accent))', WebkitBackgroundClip: 'text', color: 'transparent', textShadow: '0 0 40px rgba(79, 70, 229, 0.2)' }}>MediaLoad</span>
         </h1>
         <p style={{ color: 'var(--text-muted)', fontSize: '1.3rem', marginTop: '1.5rem', opacity: 0.9, maxWidth: '700px', margin: '1.5rem auto 0 auto', lineHeight: 1.6 }}>
           Building a desktop-class media processing suite that respects your privacy, your bandwidth, and your time.

@@ -158,3 +158,21 @@
   color: #00f2fe;
   border-bottom-color: #00f2fe;
 }
+
+.container { background: transparent; color: var(--foreground); padding: clamp(32px, 6vw, 72px) 4%; font-family: inherit; }
+.header { margin-bottom: 36px; }
+.title { font-size: clamp(32px, 5vw, 54px); letter-spacing: -.05em; background: none; -webkit-text-fill-color: currentColor; }
+.subtitle, .table th, .tab, .badge { color: var(--text-muted); }
+.card, .card:hover { background: white; border-color: var(--border); padding: clamp(16px,4vw,40px); box-shadow: 0 10px 32px -18px #25274d33; transform: none; }
+.table td, .sectionTitle { color: var(--foreground); border-color: var(--border); }
+.table th { border-color: var(--border); }
+.scroller { overflow-x: auto; }
+.table { min-width: 580px; }
+.endpoint, .codeBlock { background: #141a30; color: #e5eaff; overflow-x: auto; }
+.exampleTabs { gap: 4px; flex-wrap: wrap; }
+.tab { padding: 10px; }
+.tab:hover, .tabActive { color: var(--primary); }
+.tabActive { border-color: currentColor; }
+.badgeRequired { color: #a51d32; background: #ffe8ec; }
+
+.url { overflow-wrap: anywhere; }

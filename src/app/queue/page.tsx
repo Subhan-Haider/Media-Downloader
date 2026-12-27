@@ -1,10 +1,12 @@
 'use client';
 
+import { CollectionState } from '@/components/CollectionState';
 import { useEffect, useState } from 'react';
 import { Loader2, AlertCircle, CheckCircle, Video, Image as ImageIcon, Lock } from 'lucide-react';
 import type { MediaItem } from '@/lib/db';
 
 export default function QueuePage() {
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [queue, setQueue] = useState<MediaItem[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -12,9 +14,11 @@ export default function QueuePage() {
     const fetchQueue = async () => {
       try {
         const res = await fetch('/api/queue');
+        if (!res.ok) throw new Error();
         const data = await res.json();
+        setState('ready');
         setQueue(data.queue || []);
-      } catch (e) {}
+      } catch { setState('error'); }
     };
     const fetchAuth = async () => {
       try {
@@ -38,9 +42,9 @@ export default function QueuePage() {
   const filteredQueue = queue;
 
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '0 0.5rem', boxSizing: 'border-box' }}>
+    <div className="workspace">
       <div className="page-header">
-        <h1 className="page-title">Downloads Queue</h1>
+        <h1 className="page-title">Download queue</h1>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           {isAdmin && queue.length > 0 && (
             <button 
@@ -58,7 +62,7 @@ export default function QueuePage() {
               onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
               onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
             >
-              Kill All Processes
+              Cancel all
             </button>
           )}
 
@@ -73,16 +77,14 @@ export default function QueuePage() {
               onMouseEnter={e => e.currentTarget.style.background = 'var(--hover)'}
               onMouseLeave={e => e.currentTarget.style.background = 'var(--card-bg)'}
             >
-              Clear History
+              Clear history
             </button>
           )}
         </div>
       </div>
 
-      {filteredQueue.length === 0 ? (
-        <div style={{ padding: '3rem', textAlign: 'center', background: 'var(--card-bg)', borderRadius: '12px' }}>
-          <p style={{ color: 'var(--text-muted)' }}>The queue is empty.</p>
-        </div>
+      {state !== 'ready' || !filteredQueue.length ? (
+        <CollectionState state={state} kind="queue" />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {filteredQueue.map(item => (
@@ -145,8 +147,12 @@ export default function QueuePage() {
                     </span>
                   )}
                 </div>
+                {item.status === 'downloading' && (
+                  <progress aria-label={item.title || 'Download progress'} max={100}
+                    value={item.progress?.match(/([0-9.]+)%/)?.[1]} />
+                )}
               </div>
-              
+
               {item.status === 'completed' && (
                 <a 
                   href={`/api/media/${item.id}?download=true`} 

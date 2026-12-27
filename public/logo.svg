@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>MediaLoad</title>
+  <defs>
+    <linearGradient id="lake" x1=".18" y1="0" x2=".78" y2="1">
+      <stop stop-color="#319aff"/>
+      <stop offset=".48" stop-color="#1661e5"/>
+      <stop offset="1" stop-color="#073aaf"/>
+    </linearGradient>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#b9eaff"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="26" fill="url(#lake)"/>
+  <g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M50 47V76M36 63L50 77 64 63" stroke="url(#ice)"/>
+    <path d="M16 65L31 25 50 48 69 25 84 65" stroke="white"/>
+  </g>
+</svg>
