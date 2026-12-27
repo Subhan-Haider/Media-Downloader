@@ -1,4 +1,6 @@
 import os
+import sys
+from pathlib import Path
 import shutil
 import customtkinter as ctk
 from tkinter import filedialog, messagebox
@@ -103,7 +105,9 @@ class RebrandApp(ctk.CTk):
         
         self.path_entry = ctk.CTkEntry(self.path_frame)
         self.path_entry.grid(row=0, column=1, padx=(0, 10), pady=10, sticky="ew")
-        self.path_entry.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        tool_dir = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).resolve().parent
+        project_dir = next((p for p in tool_dir.parents if (p / 'package.json').is_file() and (p / 'src/app').is_dir()), tool_dir)
+        self.path_entry.insert(0, str(project_dir))
         
         self.browse_btn = ctk.CTkButton(self.path_frame, text="Browse...", command=self.browse_path, width=100)
         self.browse_btn.grid(row=0, column=2, padx=(0, 10), pady=10)

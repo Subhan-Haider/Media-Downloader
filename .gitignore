@@ -53,9 +53,11 @@ next-env.d.ts
 *.jpg
 *.png
 !public/lootops.png
+!RebrandTool/S_Tech_Studio_Logo.png
 *.gif
 
 # Test files
+/tests/
 test*.js
 test*.mkv
 *-player-script.js
@@ -73,6 +75,9 @@ venv/
 !.env.example
 .env.local
 .env*.local
+
+# Local Markdown documentation
+/docs/**/*.md
 
 # README screenshots
 !docs/screenshots/*.jpg

@@ -5,7 +5,7 @@
   <p>
     <a href="#quick-start">Quick start</a> ·
     <a href="#mobile-preview">Mobile preview</a> ·
-    <a href="AUTHENTICATION.md">Authentication</a> ·
+    <a href="#access-and-storage">Access</a> ·
     <a href="#deployment">Deployment</a>
   </p>
 </div>
@@ -54,7 +54,7 @@ Open [localhost:3000](http://localhost:3000). The npm install hook attempts to i
 
 ## Access and storage
 
-- **Sign-in** uses existing LootOps accounts. MediaLoad has no registration page. See [Authentication](AUTHENTICATION.md) for role mapping, server configuration, and session handling.
+- **Sign-in** uses existing LootOps accounts. MediaLoad has no registration page. LootOps assigns administrator access through the Admin and Super Admin roles.
 - **Admin** lets administrators retry failed downloads, review download history, manage access keys, browse LootOps users, and scan the library. Creating an access key restricts downloads to key holders and administrators.
 - **Private download** lets administrators keep a file out of the public library. **Settings** controls Discord notifications.
 - **Storage** lives under `data/`. Back up this directory before moving or updating the server. It contains the media library, database, and download history. Keep it out of version control and check the library’s automatic deletion interval before relying on long-term storage.
