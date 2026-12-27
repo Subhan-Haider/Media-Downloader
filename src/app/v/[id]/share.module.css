@@ -1,0 +1,53 @@
+.page { min-height: 100svh; background: linear-gradient(#eaf4ff, #f7faff 420px); }
+.header {
+  width: min(1120px, 100% - 32px);
+  margin-inline: auto;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand, .back, .save { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: inherit; }
+.brand { font-size: 21px; font-weight: 700; letter-spacing: -.04em; }
+.brand strong { color: var(--primary); }
+.back { color: var(--text-muted); padding: 10px 0; font-size: 14px; font-weight: 600; }
+.back:hover { color: var(--primary); }
+.content { width: min(780px, 100% - 32px); margin-inline: auto; padding: clamp(18px, 5vw, 64px) 0 32px; }
+.card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 18px 48px -26px #16396345;
+}
+.details { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: clamp(16px, 4vw, 28px); }
+.info { min-width: 0; }
+.info p { color: var(--text-muted); font-size: 13px; font-weight: 500; }
+.info h1 { font-size: clamp(22px, 4vw, 32px); line-height: 1.15; margin-top: 5px; overflow-wrap: anywhere; }
+.save {
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(115deg, #2678f4, #1455d2);
+  color: white;
+  border-radius: 12px;
+  min-height: 46px;
+  padding-inline: 20px;
+  font-weight: 600;
+}
+.save:hover { filter: brightness(.94); }
+.preview { display: grid; place-items: center; background: #eff5fc; border-top: 1px solid var(--border); }
+.preview > :is(img, video) { display: block; max-width: 100%; max-height: 65svh; object-fit: contain; }
+.preview > video { width: 100%; background: #0d2038; }
+.audio { display: grid; justify-items: center; gap: 20px; width: min(420px, 100%); padding: 24px 16px; }
+.audio img { width: min(180px, 100%); border-radius: 14px; }
+.audio audio { width: 100%; }
+.phone { margin-top: 16px; background: white; border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; }
+.phone summary { cursor: pointer; font-weight: 600; }
+.phone img { display: block; margin-top: 12px; }
+.footer { display: flex; gap: 8px 16px; flex-wrap: wrap; padding: 20px 0 0; color: var(--text-muted); font-size: 13px; }
+.footer a { color: inherit; }
+@media (max-width: 520px) {
+  .details { align-items: stretch; flex-direction: column; gap: 14px; }
+  .footer span { flex-basis: 100%; }
+}

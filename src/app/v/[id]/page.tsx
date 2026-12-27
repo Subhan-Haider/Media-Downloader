@@ -1,7 +1,8 @@
 import { readDB } from '@/lib/db';
 import { notFound } from 'next/navigation';
-import { Download, Music, ShieldCheck, ArrowLeft, Info } from 'lucide-react';
+import { Download, Music, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import styles from './share.module.css';
 import { Metadata } from 'next';
 import { notifyDiscord } from '@/lib/discord';
 import { headers } from 'next/headers';
@@ -60,152 +61,62 @@ export default async function SharedMediaPage({ params }: { params: Promise<{ id
   const isAudioFile = ['.mp3', '.m4a'].some(e => ext.endsWith(e));
   const isVideoFile = ['.mp4', '.webm', '.mkv', '.mov'].some(e => ext.endsWith(e));
 
+  const mediaUrl = `/api/media/${item.id}`;
+  const shareUrl = `https://m.subhanh.com/v/${encodeURIComponent(item.id)}`;
+
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'transparent', color: 'var(--foreground)', fontFamily: 'inherit' }}>
-      
-      {/* Clean Transparent Header */}
-      <header style={{ padding: '1.5rem 2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', zIndex: 50 }}>
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', textDecoration: 'none', cursor: 'pointer' }}>
-          <img src="/logo.png" alt="Logo" style={{ width: '80px', height: 'auto', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.1))' }} />
-          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div style={{ fontWeight: 900, fontSize: '1.75rem', letterSpacing: '0.02em', lineHeight: 1, textTransform: 'uppercase' }}>
-              <span style={{ color: 'var(--foreground)' }}>MEDIA</span>
-              <span style={{ color: '#2563eb', marginLeft: '0.4rem' }}>DOWNLOADER</span>
-            </div>
-            <div style={{ fontWeight: 700, fontSize: '0.65rem', letterSpacing: '0.4em', color: 'var(--foreground)', opacity: 0.7, textTransform: 'uppercase', marginTop: '0.3rem' }}>
-              SECURE FILE SHARE
-            </div>
-          </div>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <Link href="/" className={styles.brand}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/lootops.png" width={30} height={30} alt="" />
+          <span>Media<strong>Load</strong></span>
         </Link>
-        <Link 
-          href="/library" 
-          style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1.5rem', background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: '12px', color: 'var(--foreground)', textDecoration: 'none', fontWeight: 600, fontSize: '1.1rem', transition: 'all 0.2s', boxShadow: '0 4px 10px rgba(0,0,0,0.05)' }}
-        >
-          <ArrowLeft size={20} />
-          Back to Library
-        </Link>
+        <Link href="/library" className={styles.back}><ArrowLeft size={16} /> Library</Link>
       </header>
 
-      {/* Main Content (Clean Theme-Matched Layout) */}
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '1rem 2rem 1rem 2rem' }}>
-        
-        {/* Page Title / Context */}
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <h1 style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--foreground)', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
-            Ready to Download
-          </h1>
-          <p style={{ fontSize: '1.1rem', color: 'var(--text-muted)', margin: 0 }}>
-            Someone securely shared this media file with you.
-          </p>
-        </div>
-
-        <div style={{ 
-          width: '100%', 
-          maxWidth: '1200px', 
-          background: 'var(--card-bg)', 
-          borderRadius: '24px', 
-          overflow: 'hidden', 
-          border: '1px solid var(--border)', 
-          boxShadow: '0 20px 40px -15px rgba(0, 0, 0, 0.05)',
-          display: 'flex',
-          flexDirection: 'column',
-          backdropFilter: 'blur(10px)'
-        }}>
-          
-          {/* Media Player Area */}
-          <div style={{ width: '100%', background: 'rgba(0,0,0,0.03)', display: 'flex', justifyContent: 'center', position: 'relative' }}>
-            {isImageFile && (
-              <img src={`/api/media/${item.id}`} alt={item.title} style={{ display: 'block', maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain' }} />
-            )}
-            
-            {isVideoFile && (
-              <video 
-                src={`/api/media/${item.id}`} 
-                poster={item.thumbnail} 
-                controls 
-                autoPlay 
-                style={{ display: 'block', width: '100%', maxHeight: '70vh' }} 
-              />
-            )}
-            
-            {isAudioFile && (
-              <div style={{ padding: 'clamp(24px, 6vw, 72px)', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '3rem' }}>
-                {item.thumbnail ? (
-                  <img src={item.thumbnail} alt="Cover" style={{ width: 'min(350px, 100%)', aspectRatio: '1', objectFit: 'cover', borderRadius: '24px', boxShadow: '0 15px 30px -5px rgba(0, 0, 0, 0.15)' }} />
-                ) : (
-                  <div style={{ width: '200px', height: '200px', background: 'var(--border)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Music size={64} color="var(--text-muted)" />
-                  </div>
-                )}
-                <audio src={`/api/media/${item.id}`} controls autoPlay style={{ width: '100%', maxWidth: '800px', height: '54px', marginTop: '1.5rem' }} />
-              </div>
-            )}
-          </div>
-          
-          {/* Media Info Footer Panel */}
-          <div style={{ padding: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1.5rem', borderTop: '1px solid var(--border)' }}>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: '1 1 300px', minWidth: 0 }}>
-              <h1 style={{ margin: 0, overflowWrap: 'anywhere', fontSize: 'clamp(18px, 3vw, 24px)', fontWeight: 600, lineHeight: 1.3, color: 'var(--foreground)' }}>
-                {item.title}
-              </h1>
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'var(--hover)', padding: '0.3rem 0.8rem', borderRadius: '8px' }}><ShieldCheck size={16} /> Securely Shared</span>
-                <span style={{ background: 'var(--hover)', padding: '0.3rem 0.8rem', borderRadius: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{ext.split('.').pop()} FILE</span>
-              </div>
+      <section className={styles.content} aria-labelledby="media-title">
+        <div className={styles.card}>
+          <div className={styles.details}>
+            <div className={styles.info}>
+              <p>Shared file · {ext.split('.').pop()?.toUpperCase()}</p>
+              <h1 id="media-title">{item.title || 'Shared media'}</h1>
             </div>
-
-            <a 
-              href={`/api/media/${item.id}?download=true`} 
-              download 
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', background: 'var(--primary)', color: 'white', padding: '0.75rem 1.5rem', borderRadius: '12px', textDecoration: 'none', fontWeight: 600, fontSize: '1rem', transition: 'background 0.2s', boxShadow: '0 4px 12px -2px rgba(79, 70, 229, 0.3)', flexShrink: 0, flexGrow: 1, textAlign: 'center', maxWidth: '300px' }}
-            >
-              <Download size={18} />
-              Save File
+            <a className={styles.save} href={`${mediaUrl}?download=true`} download>
+              <Download size={19} /> Save file
             </a>
-            
           </div>
-        </div>
-
-        {/* QR Code Section */}
-        <div style={{ marginTop: '2rem', maxWidth: '850px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '2rem', padding: '1.5rem 2rem', background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: '16px', flexWrap: 'wrap' }}>
-          <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-            <img
-              src={`https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=8&color=4f46e5&bgcolor=ffffff&data=https://media.subhan.tech/v/${item.id}`}
-              alt="QR Code"
-              width={140}
-              height={140}
-              style={{ borderRadius: '12px', border: '1px solid var(--border)' }}
-            />
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase' }}>Scan to open</span>
-          </div>
-          <div style={{ flex: 1, minWidth: '200px' }}>
-            <div style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--foreground)', marginBottom: '0.4rem' }}>
-              📱 Open on your phone
+          {(isImageFile || isVideoFile || isAudioFile) && (
+            <div className={styles.preview}>
+              {isImageFile && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={mediaUrl} alt={item.title || 'Shared image'} />
+              )}
+              {isVideoFile && <video src={mediaUrl} poster={item.thumbnail} controls playsInline preload="metadata" />}
+              {isAudioFile && (
+                <div className={styles.audio}>
+                  {item.thumbnail ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.thumbnail} alt="" />
+                  ) : <Music size={36} aria-hidden="true" />}
+                  <audio src={mediaUrl} controls preload="none" />
+                </div>
+              )}
             </div>
-            <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-              Scan this QR code with your phone camera to instantly open and download this media file on any device - no typing required.
-            </p>
-          </div>
+          )}
         </div>
-
-        {/* Disclaimer Box */}
-        <div style={{ marginTop: '2.5rem', maxWidth: '850px', padding: '1.25rem 2rem', background: 'rgba(239, 68, 68, 0.05)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '1.25rem', color: 'var(--text-muted)' }}>
-          <Info size={28} color="#ef4444" style={{ flexShrink: 0 }} />
-          <p style={{ margin: 0, fontSize: '0.95rem', lineHeight: 1.6 }}>
-            <strong style={{ color: '#ef4444' }}>Disclaimer:</strong> This application is created strictly for educational purposes only. The developers do not endorse, encourage, or support the downloading of copyrighted material. You are solely responsible for ensuring you have the legal right or permission to download and store any media using this tool.
-          </p>
-        </div>
-      </main>
-
-      {/* Minimal Footer for Public Share Page */}
-      <footer style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 500 }}>
-        <div>&copy; {new Date().getFullYear()} Media Downloader. All rights reserved.</div>
-        <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
-          <Link href="/privacy" style={{ color: 'var(--text-muted)', textDecoration: 'none', transition: 'color 0.2s' }}>Privacy Policy</Link>
-          <Link href="/terms" style={{ color: 'var(--text-muted)', textDecoration: 'none', transition: 'color 0.2s' }}>Terms of Service</Link>
-        </div>
-      </footer>
+        <details className={styles.phone}>
+          <summary>Open on your phone</summary>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=8&data=${encodeURIComponent(shareUrl)}`}
+            width={140} height={140} loading="lazy" alt="QR code for this shared file" />
+        </details>
+        <footer className={styles.footer}>
+          <span>Only save files you have permission to use.</span>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+        </footer>
+      </section>
     </div>
   );
 }
